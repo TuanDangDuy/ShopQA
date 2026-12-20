@@ -60,7 +60,10 @@ export function createApp() {
   // Tài liệu API
   const spec = YAML.parse(fs.readFileSync(path.join(__dirname, 'openapi.yaml'), 'utf8'));
   app.get('/api-docs.json', (req, res) => res.json(spec));
-  app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(spec, { customSiteTitle: 'ShopQA API', swaggerOptions: { persistAuthorization: true } }));
+  // swagger-ui-express chèn spec vào JS bằng String.replace nên "$`", "$'", "$&" trong mô tả (ví dụ regex ...$`) bị
+  // hiểu là mẫu thay thế và làm hỏng trang. Nhân đôi "$" để nó được trả về đúng nguyên văn.
+  const uiSpec = JSON.parse(JSON.stringify(spec).replace(/\$/g, '$$$$'));
+  app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(uiSpec, { customSiteTitle: 'ShopQA API', swaggerOptions: { persistAuthorization: true } }));
 
   app.use('/uploads', express.static(UPLOAD_DIR, { maxAge: '1h' }));
   app.use('/mockpay', mockpay);
