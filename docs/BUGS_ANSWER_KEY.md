@@ -1,0 +1,78 @@
+# Đáp án: 30 lỗi cố ý của ShopQA
+
+> **Dừng lại!** Chỉ mở file này sau khi bạn đã bật chế độ lỗi, chạy lại bộ test case và tự viết bug report. Mục tiêu là luyện khả năng phát hiện lỗi chứ không phải đọc đáp án.
+
+## Cách bật / tắt
+
+| Cách | Lệnh |
+|---|---|
+| Bật tất cả khi đang chạy | `PUT http://localhost:4000/api/v1/test/bugs` · header `X-Test-Key: qa-secret-key` · body `{"mode":"on"}` |
+| Bật một vài lỗi | body `{"enable":["B07","B12"]}` |
+| Tắt một vài lỗi | body `{"disable":["B07"]}` |
+| Tắt tất cả | body `{"mode":"off"}` |
+| Xem đang bật lỗi nào | `GET http://localhost:4000/api/v1/test/bugs` (header `X-Test-Key`) |
+| Bật ngay khi khởi động | trong `.env`: `BUG_MODE=on` hoặc `BUGS=B01,B07` rồi khởi động lại backend |
+
+Khi có ít nhất một lỗi bật, chân trang hiện nhãn **"Chế độ lỗi: BẬT"**. Lỗi giao diện (B01, B02, B03, B04, B06, B22, B27) được frontend đọc qua `GET /api/v1/config` lúc tải trang: sau khi bật/tắt hãy **tải lại trang**.
+
+Lời khuyên: bật **từng nhóm nhỏ** (ví dụ 3–5 lỗi) để luyện tìm nguyên nhân, rồi mới bật tất cả để luyện bug bash.
+
+## Bảng đáp án
+
+Cột "Mức độ" là đề xuất Severity / Priority. Cột "Case phát hiện" là test case trong `testcases/ShopQA_TestCases.xlsx` sẽ **Không đạt** khi lỗi bật.
+
+| Mã | Tầng | Lỗi | Cách tái hiện nhanh | Mong đợi (SPEC) | Thực tế khi lỗi bật | Requirement | Mức độ | Case phát hiện |
+|---|---|---|---|---|---|---|---|---|
+| B01 | UI | Badge giỏ hàng đếm số dòng thay vì tổng số lượng | Đăng nhập `customer01` (giỏ có FM-001 × 2 và AC-004 × 1), quan sát biểu tượng giỏ ở header | Hiện `3` | Hiện `2` | REQ-CART-06 | Trung bình / Trung bình | TC-CART-001, TC-CART-002, TC-CART-004, TC-CART-005, TC-CART-008, TC-CART-012 và 1 case khác |
+| B02 | UI | Form đăng ký không kiểm tra "Nhập lại mật khẩu" | Mở `/register`, nhập mật khẩu `Abc@1234`, nhập lại `Abc@9999`, bấm "Đăng ký" | Lỗi `Mật khẩu nhập lại không khớp`, không gửi request | Tạo tài khoản thành công | REQ-AUTH-06 | Trung bình / Cao | TC-AUTH-006 |
+| B03 | UI | Nút "Trang sau" vẫn bật ở trang cuối | `/products` (47 sản phẩm đang bán, 12/trang) → sang trang 4 | Nút "Trang sau" bị vô hiệu | Nút vẫn bật, bấm vào ra "Trang 5/4" với dòng "Không tìm thấy sản phẩm phù hợp" | REQ-CAT-08 | Thấp / Thấp | TC-CAT-011 |
+| B04 | UI | Định dạng tiền sai ở khối tóm tắt giỏ hàng | Mở `/cart` khi giỏ có hàng | `1.250.000 ₫` | `1,250,000 ₫` (chỉ ở khối tóm tắt; bảng sản phẩm vẫn đúng) | Quy ước tiền tệ (SPEC mục 0), REQ-PRC-05 | Thấp / Trung bình | TC-CART-002, TC-CART-004, TC-CART-017, TC-CPN-001, TC-CPN-002, TC-CPN-003 và 8 case khác |
+| B05 | API | Sắp xếp "Giá giảm dần" theo chuỗi | `GET /api/v1/products?sort=price_desc&limit=50` | Giá giảm dần theo số | Thứ tự kiểu chữ: 9.990.000, 99.000, 99.000, 8.990.000, 890.000… | REQ-CAT-07 | Trung bình / Cao | TC-CAT-016, TC-CAT-021 |
+| B06 | UI | Giờ trên trang chi tiết đơn là giờ UTC | Đặt đơn lúc 10:00 giờ VN, mở `/orders/<mã>` | "Ngày đặt" 10:00 | 03:00 (chậm 7 tiếng) ở Ngày đặt, lịch sử trạng thái, hạn thanh toán; danh sách đơn vẫn đúng | Quy ước thời gian (SPEC mục 0), REQ-ORD-14 | Trung bình / Trung bình | TC-ORD-020 |
+| B07 | API | Đơn tối thiểu của mã giảm giá dùng `>` thay vì `>=` | Giỏ chỉ có DC-003 × 2 (tạm tính đúng 300.000 ₫), áp `GIAM50K` (đơn tối thiểu 300.000 ₫). Tương tự: DC-003 × 1 (150.000 ₫) + `FREESHIP` | Áp dụng được (giảm 50.000 ₫) | 422 `COUPON_MIN_ORDER` | REQ-CPN-03 | Cao / Cao | TC-CPN-010, TC-CPN-012, TC-CPN-013, TC-CPN-014, TC-CPN-017, TC-PRC-010 |
+| B08 | API | PATCH số lượng không giới hạn 10 | `PATCH /api/v1/cart/items/{id}` body `{"quantity":50}` (sản phẩm tồn ≥ 50) | 400 số lượng 1–10 | 200, giỏ có 50 sản phẩm | REQ-CART-05 | Cao / Cao | TC-CART-010 |
+| B09 | API | Mã % không áp mức giảm tối đa | Giỏ 1.000.000 ₫ + `WELCOME10` (10%, tối đa 50.000 ₫) | Giảm 50.000 ₫ | Giảm 100.000 ₫ (giỏ và đơn) | REQ-PRC-02 | Cao / Cao | TC-PRC-006, TC-PRC-007, TC-ORD-033 |
+| B10 | API | Ngưỡng miễn phí vận chuyển tính trước giảm giá | AC-001 (500.000 ₫) + mã `GIAM50K` | Tạm tính − giảm = 450.000 < 500.000 → phí 30.000 ₫ | Miễn phí vận chuyển | REQ-PRC-03 | Cao / Cao | TC-PRC-006, TC-PRC-007, TC-PRC-008, TC-ORD-033 |
+| B11 | API | Đặt hàng không kiểm tra lại tồn kho | Khách thêm AC-006 × 3 vào giỏ (tồn 3), admin điều chỉnh tồn AC-006 −2 (còn 1), khách đặt hàng | 422 `INSUFFICIENT_STOCK` | 500 `INTERNAL_ERROR` (vi phạm ràng buộc `stock >= 0`) | REQ-ORD-03 | Cao / Cao | TC-ORD-025 |
+| B12 | API/DB | Race condition khi đặt hàng đồng thời | Hai khách cùng có PH-006 (tồn 1) trong giỏ, gửi `POST /orders` cùng lúc | 1 đơn 201, 1 đơn 422 `INSUFFICIENT_STOCK`, tồn = 0 | Cả hai 201: bán 2 chiếc trong khi chỉ có 1; `products.stock` = 0 nhưng tổng `inventory_movements.change` = −1 | REQ-ORD-03, REQ-DATA-02 | Nghiêm trọng / Cao | TC-ORD-032 |
+| B13 | API | Khách hủy đơn không hoàn tồn kho | Khách đặt 2 cái rồi tự hủy, xem tồn kho | Tồn tăng lại 2, có `inventory_movements` CANCEL | Tồn giữ nguyên (admin hủy thì vẫn hoàn) | REQ-ORD-11 | Cao / Cao | TC-ORD-017, TC-DATA-009, TC-E2E-003 |
+| B14 | API | Bỏ qua Idempotency-Key | Gửi `POST /orders` 2 lần với cùng `Idempotency-Key` | Lần 2 trả lại đơn cũ, header `Idempotent-Replayed: true` | Lần 2 trả 422 `CART_EMPTY` (nếu giỏ còn hàng thì tạo đơn trùng) | REQ-ORD-08 | Cao / Cao | TC-ORD-027, TC-ORD-028 |
+| B15 | Bảo mật | Webhook không kiểm tra chữ ký | Gửi `POST /payments/webhook` với `X-MockPay-Signature: abc` | 401 `INVALID_SIGNATURE` | 200, đơn chuyển "Đã xác nhận" — ai cũng giả mạo được thanh toán | REQ-PAY-05 | Nghiêm trọng / Cao | TC-PAY-012, TC-PAY-013 |
+| B16 | API | Webhook trùng event bị xử lý lại | Gửi lại cùng event id lần 2 (hoặc thẻ test `4000 0000 0000 0119`) | `{"duplicate":true}`, không đổi gì | Lịch sử trạng thái, thông báo, email bị nhân đôi | REQ-PAY-05 | Trung bình / Cao | TC-PAY-010, TC-PAY-014 |
+| B17 | Bảo mật | IDOR xem đơn người khác | Đăng nhập `customer02`, `GET /orders/<mã đơn của customer01>` | 404 `Không tìm thấy đơn hàng` | 200, lộ địa chỉ, SĐT, sản phẩm của người khác | REQ-ORD-13 | Nghiêm trọng / Cao | TC-ORD-031, TC-SEC-011 |
+| B18 | Bảo mật | SQL injection ở ô tìm kiếm | `GET /products?q=x'))) OR 1=1 --` | 0 kết quả (chuỗi được coi là văn bản) | Trả toàn bộ 50 sản phẩm, kể cả sản phẩm ngừng bán và đã xóa; `q='` → 500 | REQ-SEC-05, REQ-CAT-05 | Nghiêm trọng / Cao | TC-CAT-020 |
+| B19 | Bảo mật | Thiếu kiểm tra quyền khi sửa sản phẩm | Đăng nhập `staff` (hoặc customer), `PUT /admin/products/1` | 403 `FORBIDDEN` | 200, sản phẩm bị sửa | REQ-RBAC-01, 02 | Nghiêm trọng / Cao | TC-RBAC-010 |
+| B20 | Bảo mật | Token đặt lại mật khẩu dùng lại được | Dùng cùng link đặt lại mật khẩu 2 lần | Lần 2: `Liên kết không hợp lệ hoặc đã hết hạn` | Lần 2 vẫn đổi được mật khẩu | REQ-AUTH-21 | Cao / Cao | TC-AUTH-025 |
+| B21 | Bảo mật | Không khóa đăng nhập sau 5 lần sai | Đăng nhập sai 6 lần liên tiếp | Lần 5 trở đi: 423 `ACCOUNT_TEMP_LOCKED` | Luôn 401, dò mật khẩu không giới hạn | REQ-AUTH-13 | Cao / Cao | TC-AUTH-015 |
+| B22 | Bảo mật | XSS lưu trữ ở đánh giá | Viết đánh giá `<img src=x onerror=alert('XSS')>` rồi mở trang sản phẩm | Hiện nguyên văn chuỗi | Trình duyệt chạy script (hiện hộp alert) | REQ-REV-03 | Nghiêm trọng / Cao | TC-REV-009 |
+| B23 | Bảo mật | Lộ mã băm mật khẩu | `GET /users/me` | Không có trường mật khẩu | Có `passwordHash` (bcrypt) | REQ-SEC-04 | Cao / Cao | TC-SEC-002 |
+| B24 | Bảo mật | Mass assignment đổi vai trò | `PATCH /users/me` body `{"fullName":"Khách","role":"admin"}` rồi đăng nhập lại | `role` bị bỏ qua | Tài khoản thành admin, vào được `/admin` | REQ-ACC-02 | Nghiêm trọng / Cao | TC-SEC-010 |
+| B25 | API | Làm tròn giảm giá khác nhau giữa giỏ và đơn | AC-009 (245.995 ₫) × 1 + `WELCOME10`, so tổng giỏ và tổng đơn | Giảm 24.599 ₫ ở cả hai (làm tròn xuống) | Giỏ 24.599 ₫, đơn 24.600 ₫ → tổng lệch 1 ₫ | REQ-PRC-02, REQ-PRC-05 | Trung bình / Trung bình | TC-PRC-013, TC-ORD-021, TC-PAY-018, TC-E2E-001 |
+| B26 | API | Sản phẩm đã xóa vẫn hiện khi tìm kiếm | Tìm "dong ho" (DC-005 "Đồng hồ treo tường vintage" đã xóa mềm) | Không có DC-005 | Có DC-005 trong kết quả (danh sách không từ khóa vẫn đúng) | REQ-CAT-02, REQ-ADM-02 | Trung bình / Trung bình | TC-CAT-017, TC-ADM-014 |
+| B27 | UI | Badge giỏ không cập nhật sau khi đặt hàng | Đặt hàng COD trên giao diện, quan sát biểu tượng giỏ trước khi tải lại trang | `0` | Vẫn số cũ tới khi tải lại trang | REQ-CART-06 | Thấp / Trung bình | TC-PRC-013, TC-ORD-009, TC-E2E-001 |
+| B28 | API | Không áp giới hạn lượt dùng mỗi khách | `customer01` (đã dùng `MOTLAN`) áp lại `MOTLAN` | 422 `COUPON_USER_LIMIT` | Áp dụng được, đặt đơn được | REQ-CPN-03 | Cao / Cao | TC-CPN-009, TC-CPN-015 |
+| B29 | Hiệu năng | Danh sách sản phẩm chậm (N+1 + trễ) | `GET /products?limit=12`, đo thời gian; test tải 20 người dùng | P95 < 500 ms | Mỗi sản phẩm thêm 1 truy vấn + 120 ms: trang 12 sản phẩm mất khoảng 1,5 giây; P95 vượt xa ngưỡng | REQ-NFR-01 | Cao / Trung bình | TC-NFR-007, TC-NFR-008 |
+| B30 | Bảo mật | Lộ thông tin debug khi lỗi 500 | `GET /api/v1/test/error` (header `X-Test-Key`), hoặc bất kỳ lỗi 500 nào khác khi bật kèm B11/B18 | Chỉ `code`, `message`, `requestId` | Có `error.debug` chứa câu SQL, stack trace | REQ-SEC-01 | Cao / Cao | TC-SEC-012 |
+
+## Gợi ý phân tích nguyên nhân (để luyện đọc code)
+
+| Mã | Vị trí trong code |
+|---|---|
+| B01, B27 | `frontend/src/components/Layout.jsx`, `frontend/src/pages/Shopping.jsx` |
+| B02 | `frontend/src/pages/Auth.jsx` |
+| B03 | `frontend/src/components/ui.jsx` (Pagination) |
+| B04, B06 | `frontend/src/pages/Shopping.jsx`, `frontend/src/utils/format.js` |
+| B22 | `frontend/src/pages/Catalog.jsx` (dangerouslySetInnerHTML) |
+| B05, B18, B26, B29 | `backend/src/routes/catalog.js` |
+| B07, B28 | `backend/src/services/coupons.js` |
+| B08 | `backend/src/routes/cart.js` |
+| B09, B10, B25 | `backend/src/services/pricing.js`, `backend/src/services/orders.js` |
+| B11, B12, B13 | `backend/src/services/orders.js` |
+| B14, B17 | `backend/src/routes/orders.js` |
+| B15, B16 | `backend/src/services/payments.js` |
+| B19 | `backend/src/routes/admin/products.js` |
+| B20, B21 | `backend/src/routes/auth.js` |
+| B23, B24 | `backend/src/routes/users.js` |
+| B30 | `backend/src/middleware/common.js` |
+
+Mỗi lỗi được bật/tắt bằng hàm `bug('Bxx')` (backend) hoặc `flag('Bxx')` (frontend): tìm chuỗi này để thấy đúng dòng gây lỗi.

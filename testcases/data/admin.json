@@ -1,0 +1,3892 @@
+[
+  {
+    "id": "TC-ADM-001",
+    "title": "Admin nhập đủ dữ liệu hợp lệ - Thêm sản phẩm mới có giá khuyến mãi - Sản phẩm có trong bảng quản trị và hiện trên cửa hàng kèm nhãn giảm giá",
+    "module": "Quản trị / Sản phẩm",
+    "req": "REQ-ADM-01",
+    "platform": "Web",
+    "preconditions": [
+      "Dữ liệu ở trạng thái mẫu ban đầu: gửi POST http://localhost:4000/api/v1/test/reset, header X-Test-Key: qa-secret-key ngay trước khi chạy",
+      "Đã đăng nhập trên trình duyệt bằng admin@shopqa.test / Admin@123",
+      "Chưa có sản phẩm nào có SKU QA-TC-001"
+    ],
+    "steps": [
+      "Truy cập http://localhost:3000/admin/products",
+      "Chọn nút \"+ Thêm sản phẩm\"",
+      "Nhập \"QA-TC-001\" vào ô \"SKU\"",
+      "Chọn \"Nhà cửa › Nhà bếp\" trong ô \"Danh mục\"",
+      "Nhập \"Bình giữ nhiệt kiểm thử QA 750ml\" vào ô \"Tên sản phẩm\"",
+      "Nhập \"350000\" vào ô \"Giá gốc (₫)\"",
+      "Nhập \"299000\" vào ô \"Giá khuyến mãi (₫)\"",
+      "Xóa nội dung ô \"Tồn kho\" và nhập \"20\"",
+      "Chọn nút \"Lưu\"",
+      "Nhập \"QA-TC-001\" vào ô tìm kiếm \"Tên hoặc SKU\"",
+      "Chọn nút \"Tìm\"",
+      "Truy cập http://localhost:3000/products?q=QA-TC-001"
+    ],
+    "data": "SKU: QA-TC-001; Danh mục: Nhà cửa › Nhà bếp; Tên: Bình giữ nhiệt kiểm thử QA 750ml; Giá gốc: 350.000 ₫; Giá khuyến mãi: 299.000 ₫; Tồn kho: 20; Trạng thái: Đang bán (mặc định)",
+    "expected": [
+      {
+        "step": 1,
+        "text": "Trang \"Sản phẩm\" hiển thị bảng sản phẩm và nút \"+ Thêm sản phẩm\""
+      },
+      {
+        "step": 2,
+        "text": "Mở hộp thoại \"Thêm sản phẩm\" gồm các ô \"SKU\", \"Danh mục\", \"Tên sản phẩm\", \"Mô tả\", \"Giá gốc (₫)\", \"Giá khuyến mãi (₫)\", \"Tồn kho\" (sẵn giá trị 0), \"Trạng thái\" (sẵn \"Đang bán\") và 2 nút \"Hủy\", \"Lưu\""
+      },
+      {
+        "step": 9,
+        "text": "Hộp thoại đóng; hiện toast \"Tạo sản phẩm thành công\""
+      },
+      {
+        "step": 11,
+        "text": "Bảng còn đúng 1 dòng: SKU \"QA-TC-001\", tên \"Bình giữ nhiệt kiểm thử QA 750ml\", danh mục \"Nhà bếp\", cột Giá \"299.000 ₫\" kèm giá gạch ngang \"350.000 ₫\", cột Tồn \"20\", trạng thái \"Đang bán\", có đủ các nút \"Sửa\", \"Kho\", \"Ảnh\", \"Xóa\""
+      },
+      {
+        "step": 12,
+        "text": "Có thẻ sản phẩm \"Bình giữ nhiệt kiểm thử QA 750ml\" với giá 299.000 ₫, giá gốc 350.000 ₫ gạch ngang và nhãn \"-15%\" (51.000 / 350.000 × 100 = 14,57 làm tròn 15)"
+      }
+    ],
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Phân vùng tương đương",
+    "automation": "Cần tự động hóa",
+    "layer": "UI",
+    "suite": "Smoke, Regression",
+    "noAutoReason": "",
+    "notes": "Nhãn giảm giá theo REQ-CAT-03.",
+    "level": "Junior",
+    "skills": "UI: form trong modal, chọn option theo text, locator data-testid (pf-sku, product-save)",
+    "catchesBugs": []
+  },
+  {
+    "id": "TC-ADM-002",
+    "title": "Admin ở trang Đơn hàng - Lọc theo email customer01 rồi trạng thái \"Đã giao\", tìm theo mã đơn - Chỉ còn đúng đơn thỏa điều kiện, 20 đơn/trang khi không lọc",
+    "module": "Quản trị / Đơn hàng",
+    "req": "REQ-ADM-06",
+    "platform": "Web, Database",
+    "preconditions": [
+      "Dữ liệu ở trạng thái mẫu ban đầu: gửi POST http://localhost:4000/api/v1/test/reset, header X-Test-Key: qa-secret-key ngay trước khi chạy",
+      "Đã đăng nhập trên trình duyệt bằng admin@shopqa.test / Admin@123",
+      "Kết nối được PostgreSQL localhost:5432, DB shopqa bằng user qa_readonly / Readonly@123 (Adminer http://localhost:8080, DBeaver hoặc psql)"
+    ],
+    "steps": [
+      "Chạy SQL: SELECT count(*) FROM orders; ghi lại N",
+      "Truy cập http://localhost:3000/admin/orders",
+      "Nhập \"customer01@shopqa.test\" vào ô \"Mã đơn hoặc email\"",
+      "Chọn nút \"Lọc\"",
+      "Chọn \"Đã giao\" trong ô lọc trạng thái (đang hiển thị \"Tất cả trạng thái\")",
+      "Ghi lại mã đơn ở dòng kết quả",
+      "Chọn \"Tất cả trạng thái\" trong ô lọc trạng thái",
+      "Xóa nội dung ô \"Mã đơn hoặc email\" và nhập mã đơn đã ghi ở bước 6",
+      "Chọn nút \"Lọc\""
+    ],
+    "data": "Email: customer01@shopqa.test (5 đơn mẫu ở các trạng thái); trạng thái lọc: Đã giao",
+    "expected": [
+      {
+        "step": 2,
+        "text": "Bảng có 20 dòng, mới nhất trước (cột \"Ngày đặt\" giảm dần, dạng dd/MM/yyyy HH:mm); dòng \"Tổng: N đơn\" khớp bước 1; thanh phân trang hiện \"Trang 1/⌈N/20⌉\""
+      },
+      {
+        "step": 4,
+        "text": "Bảng có 5 dòng, cột \"Khách hàng\" đều là customer01@shopqa.test; \"Tổng: 5 đơn\""
+      },
+      {
+        "step": 5,
+        "text": "Còn 1 dòng: trạng thái \"Đã giao\", Tổng 725.000 ₫, Thanh toán COD; \"Tổng: 1 đơn\""
+      },
+      {
+        "step": 9,
+        "text": "Còn đúng 1 dòng có mã đơn đã ghi ở bước 6; \"Tổng: 1 đơn\""
+      }
+    ],
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Phân vùng tương đương",
+    "automation": "Cần tự động hóa",
+    "layer": "UI",
+    "suite": "Smoke, Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Junior",
+    "skills": "UI: lọc kết hợp, đọc bảng; SQL: đếm đối chiếu",
+    "catchesBugs": []
+  },
+  {
+    "id": "TC-ADM-003",
+    "title": "Staff mở đơn COD \"Đã xác nhận\" - Cập nhật sang \"Đang giao\" có ghi chú rồi \"Đã giao\" - Trạng thái, lịch sử đơn và nhật ký ghi người thực hiện là staff",
+    "module": "Quản trị / Đơn hàng",
+    "req": "REQ-ADM-06, REQ-ORD-10, REQ-ADM-05",
+    "platform": "Web, Database",
+    "preconditions": [
+      "Dữ liệu ở trạng thái mẫu ban đầu: gửi POST http://localhost:4000/api/v1/test/reset, header X-Test-Key: qa-secret-key ngay trước khi chạy",
+      "Đã đăng nhập trên trình duyệt bằng staff@shopqa.test / Staff@123",
+      "Kết nối được PostgreSQL localhost:5432, DB shopqa bằng user qa_readonly / Readonly@123 (Adminer http://localhost:8080, DBeaver hoặc psql)"
+    ],
+    "steps": [
+      "Truy cập http://localhost:3000/admin/orders",
+      "Nhập \"customer01@shopqa.test\" vào ô \"Mã đơn hoặc email\"",
+      "Chọn nút \"Lọc\"",
+      "Chọn \"Đã xác nhận\" trong ô lọc trạng thái",
+      "Chọn mã đơn ở dòng kết quả; ghi lại mã đơn",
+      "Quan sát ô \"Trạng thái mới\"",
+      "Nhập \"Đã bàn giao cho đơn vị vận chuyển\" vào ô \"Ghi chú (tùy chọn)\"",
+      "Chọn nút \"Cập nhật\"",
+      "Chọn \"Đã giao\" trong ô \"Trạng thái mới\"",
+      "Chọn nút \"Cập nhật\"",
+      "Chạy SQL: SELECT h.from_status, h.to_status, h.note, u.email FROM order_status_history h JOIN orders o ON o.id = h.order_id LEFT JOIN users u ON u.id = h.changed_by WHERE o.code = '<mã đơn>' ORDER BY h.id;",
+      "Chạy SQL: SELECT a.action, a.before, a.after, u.email FROM audit_logs a JOIN users u ON u.id = a.actor_id WHERE a.entity = 'order' AND a.entity_id = '<mã đơn>' ORDER BY a.id;"
+    ],
+    "data": "Tài khoản staff@shopqa.test (tên \"Nhân Viên Kho\"); đơn COD \"Đã xác nhận\" của customer01: \"Bình giữ nhiệt 500ml\" × 2 + \"Cáp USB-C bện dù 1m\" × 1, tổng 507.000 ₫",
+    "expected": [
+      {
+        "step": 5,
+        "text": "Mở hộp thoại \"Đơn <mã>\": Khách \"Nguyễn Văn An (customer01@shopqa.test)\", Trạng thái \"Đã xác nhận\", 2 dòng sản phẩm như dữ liệu test, dòng \"Tạm tính 477.000 ₫ · Giảm 0 ₫ · Phí ship 30.000 ₫ · Tổng 507.000 ₫ · COD\""
+      },
+      {
+        "step": 6,
+        "text": "Ô \"Trạng thái mới\" chọn sẵn \"Đang giao\""
+      },
+      {
+        "step": 8,
+        "text": "Toast \"Cập nhật trạng thái thành công\"; trạng thái thành \"Đang giao\"; mục \"Lịch sử\" thêm dòng \"Đang giao – <ngày giờ hiện tại dd/MM/yyyy HH:mm> – Nhân Viên Kho (Đã bàn giao cho đơn vị vận chuyển)\"; ô \"Trạng thái mới\" chọn sẵn \"Đã giao\""
+      },
+      {
+        "step": 10,
+        "text": "Toast \"Cập nhật trạng thái thành công\"; trạng thái thành \"Đã giao\"; \"Lịch sử\" thêm dòng \"Đã giao – <ngày giờ hiện tại> – Nhân Viên Kho\"; ô \"Trạng thái mới\" về \"-- Chọn trạng thái --\""
+      },
+      {
+        "step": 11,
+        "text": "3 dòng theo thứ tự: (NULL → CONFIRMED, customer01@shopqa.test); (CONFIRMED → SHIPPING, note \"Đã bàn giao cho đơn vị vận chuyển\", staff@shopqa.test); (SHIPPING → DELIVERED, note NULL, staff@shopqa.test)"
+      },
+      {
+        "step": 12,
+        "text": "2 dòng ORDER_STATUS của staff@shopqa.test: before {\"status\":\"CONFIRMED\"} / after {\"status\":\"SHIPPING\",\"note\":\"Đã bàn giao cho đơn vị vận chuyển\"} và before {\"status\":\"SHIPPING\"} / after {\"status\":\"DELIVERED\",\"note\":null}"
+      }
+    ],
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Chuyển trạng thái",
+    "automation": "Cần tự động hóa",
+    "layer": "UI",
+    "suite": "Smoke, Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Junior",
+    "skills": "UI: modal cập nhật trạng thái; SQL: lịch sử trạng thái và audit log",
+    "catchesBugs": []
+  },
+  {
+    "id": "TC-ADM-004",
+    "title": "Admin chọn khoảng ngày trong tháng hiện tại - Xuất CSV đơn hàng - Tải về file orders_<from>_<to>.csv đúng 9 cột, có BOM UTF-8, số dòng khớp DB",
+    "module": "Quản trị / Xuất CSV đơn hàng",
+    "req": "REQ-ADM-07",
+    "platform": "Web, Database",
+    "preconditions": [
+      "Dữ liệu ở trạng thái mẫu ban đầu: gửi POST http://localhost:4000/api/v1/test/reset, header X-Test-Key: qa-secret-key ngay trước khi chạy",
+      "Đã đăng nhập trên trình duyệt bằng admin@shopqa.test / Admin@123",
+      "Kết nối được PostgreSQL localhost:5432, DB shopqa bằng user qa_readonly / Readonly@123 (Adminer http://localhost:8080, DBeaver hoặc psql)",
+      "Trình duyệt cho phép tải file về thư mục Downloads"
+    ],
+    "steps": [
+      "Truy cập http://localhost:3000/admin/orders",
+      "Chọn ngày 01/12/2026 ở ô \"Từ ngày\"",
+      "Chọn ngày hôm nay (ví dụ 20/12/2026) ở ô \"Đến ngày\"",
+      "Chọn nút \"⬇ Xuất CSV\"",
+      "Mở file vừa tải bằng trình soạn thảo có chế độ xem hex (ví dụ VS Code + Hex Editor)",
+      "Chạy SQL: SELECT count(*) FROM orders WHERE created_at >= '2026-12-01 00:00:00+07' AND created_at < '<ngày mai> 00:00:00+07';",
+      "Mở file bằng Microsoft Excel"
+    ],
+    "data": "Từ ngày: 01/12/2026; Đến ngày: hôm nay (ví dụ 20/12/2026 → tên file mong đợi orders_2026-12-01_2026-12-20.csv)",
+    "expected": [
+      {
+        "step": 4,
+        "text": "Trình duyệt tải về file orders_2026-12-01_2026-12-20.csv; không có toast lỗi"
+      },
+      {
+        "step": 5,
+        "text": "3 byte đầu là EF BB BF (BOM UTF-8); dòng 1 đúng là order_code,created_at,customer_email,status,payment_method,subtotal,discount,shipping_fee,total; mỗi dòng dữ liệu có 9 giá trị phân tách bằng dấu phẩy; created_at là giờ Việt Nam; status là mã (ví dụ DELIVERED); tiền là số nguyên không có dấu phân cách; dòng sắp theo created_at tăng dần"
+      },
+      {
+        "step": 7,
+        "text": "Excel hiển thị tiếng Việt và email không lỗi font, mỗi giá trị nằm đúng 1 cột từ A đến I; số dòng dữ liệu (trừ dòng tiêu đề) bằng kết quả bước 6"
+      }
+    ],
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Phân vùng tương đương",
+    "automation": "Cần tự động hóa",
+    "layer": "UI",
+    "suite": "Smoke, Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Junior",
+    "skills": "UI: xử lý download; đọc BOM/encoding; SQL đối chiếu số dòng",
+    "catchesBugs": []
+  },
+  {
+    "id": "TC-ADM-005",
+    "title": "Admin nhập mã PERCENT hợp lệ - Thêm mã giảm giá mới - Mã hiện trong danh sách và khách áp dụng được đúng mức giảm",
+    "module": "Quản trị / Mã giảm giá",
+    "req": "REQ-ADM-08, REQ-PRC-02",
+    "platform": "Web",
+    "preconditions": [
+      "Dữ liệu ở trạng thái mẫu ban đầu: gửi POST http://localhost:4000/api/v1/test/reset, header X-Test-Key: qa-secret-key ngay trước khi chạy",
+      "Đã đăng nhập trên trình duyệt bằng admin@shopqa.test / Admin@123 (Trình duyệt A)",
+      "Đã tạo user mới: gửi POST http://localhost:4000/api/v1/test/users, header X-Test-Key: qa-secret-key, Content-Type: application/json, body {\"email\":\"tc.adm.qagiam.01@shopqa.test\"}; nhận HTTP 201, lưu accessToken vào {{token}} (mật khẩu mặc định Customer@123)",
+      "Trình duyệt B (cửa sổ ẩn danh) đã đăng nhập tc.adm.qagiam.01@shopqa.test / Customer@123, giỏ hàng trống"
+    ],
+    "steps": [
+      "Trên Trình duyệt A: Truy cập http://localhost:3000/admin/coupons",
+      "Chọn nút \"+ Thêm mã\"",
+      "Nhập \"QAGIAM15\" vào ô \"Mã\"",
+      "Chọn \"Giảm theo % (PERCENT)\" trong ô \"Loại\"",
+      "Nhập \"15\" vào ô \"Giá trị (%)\"",
+      "Nhập \"100000\" vào ô \"Giảm tối đa (₫)\"",
+      "Xóa nội dung ô \"Đơn tối thiểu (₫)\" và nhập \"300000\"",
+      "Nhập 20/12/2026 00:00 vào ô \"Bắt đầu (giờ VN)\"",
+      "Nhập 19/01/2027 23:59 vào ô \"Kết thúc (giờ VN)\"",
+      "Nhập \"100\" vào ô \"Tổng lượt dùng (để trống = không giới hạn)\"",
+      "Nhập \"1\" vào ô \"Lượt dùng mỗi khách\"",
+      "Chọn nút \"Lưu\"",
+      "Trên Trình duyệt B: Truy cập http://localhost:3000/products/12",
+      "Chọn nút \"Thêm vào giỏ\"",
+      "Truy cập http://localhost:3000/cart",
+      "Nhập \"qagiam15\" vào ô \"Mã giảm giá\"",
+      "Chọn nút \"Áp dụng\""
+    ],
+    "data": "Mã QAGIAM15, PERCENT 15%, giảm tối đa 100.000 ₫, đơn tối thiểu 300.000 ₫, hiệu lực từ hôm nay 00:00 tới hôm nay + 30 ngày 23:59 (ví dụ 20/12/2026 00:00 → 19/01/2027 23:59), tổng 100 lượt, mỗi khách 1 lượt, đang áp dụng. Khách tc.adm.qagiam.01@shopqa.test mua AC-001 \"Tai nghe Bluetooth Sóng Âm X5\" 500.000 ₫ × 1",
+    "expected": [
+      {
+        "step": 2,
+        "text": "Mở hộp thoại \"Thêm mã giảm giá\"; ô \"Đang áp dụng\" đã được tích sẵn"
+      },
+      {
+        "step": 12,
+        "text": "Hộp thoại đóng; toast \"Tạo mã giảm giá thành công\"; bảng có dòng QAGIAM15: Giảm \"15% (tối đa 100.000 ₫)\", Đơn tối thiểu \"300.000 ₫\", Hiệu lực \"20/12/2026 00:00 → 19/01/2027 23:59\", Đã dùng \"0/100\", Trạng thái \"Đang áp dụng\""
+      },
+      {
+        "step": 14,
+        "text": "Toast \"Đã thêm vào giỏ hàng\""
+      },
+      {
+        "step": 17,
+        "text": "Toast \"Áp dụng mã giảm giá thành công\"; khối mã hiện \"QAGIAM15\" (đã chuyển chữ hoa); Tạm tính 500.000 ₫; Giảm giá \"-75.000 ₫\"; Phí vận chuyển 30.000 ₫ (500.000 − 75.000 = 425.000 < 500.000); Tổng thanh toán 455.000 ₫"
+      }
+    ],
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Phân vùng tương đương",
+    "automation": "Cần tự động hóa",
+    "layer": "E2E",
+    "suite": "Smoke, Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Junior",
+    "skills": "UI: input datetime-local, checkbox; kiểm tra tính tiền sau khi tạo mã",
+    "catchesBugs": []
+  },
+  {
+    "id": "TC-ADM-006",
+    "title": "Admin ở trang Người dùng - Lọc theo trạng thái \"Đã khóa\", vai trò \"staff\" và tìm tên không dấu - Bảng chỉ còn đúng user thỏa điều kiện",
+    "module": "Quản trị / Người dùng",
+    "req": "REQ-ADM-09",
+    "platform": "Web",
+    "preconditions": [
+      "Dữ liệu ở trạng thái mẫu ban đầu: gửi POST http://localhost:4000/api/v1/test/reset, header X-Test-Key: qa-secret-key ngay trước khi chạy",
+      "Đã đăng nhập trên trình duyệt bằng admin@shopqa.test / Admin@123"
+    ],
+    "steps": [
+      "Truy cập http://localhost:3000/admin/users",
+      "Chọn \"Đã khóa\" trong ô \"Mọi trạng thái\"",
+      "Chọn \"Mọi trạng thái\" trong ô lọc trạng thái",
+      "Chọn \"staff\" trong ô \"Mọi vai trò\"",
+      "Chọn \"Mọi vai trò\" trong ô lọc vai trò",
+      "Nhập \"bui du lieu\" vào ô \"Email hoặc tên\"",
+      "Chọn nút \"Tìm\""
+    ],
+    "data": "Trạng thái: Đã khóa; Vai trò: staff; Từ khóa: \"bui du lieu\" (không dấu)",
+    "expected": [
+      {
+        "step": 1,
+        "text": "Bảng người dùng có các cột ID, Email, Họ tên, Vai trò, Xác thực, Số đơn, Trạng thái"
+      },
+      {
+        "step": 2,
+        "text": "Chỉ còn dòng blocked@shopqa.test \"Đỗ Bị Khóa\", trạng thái \"Đã khóa\", nút \"Mở khóa\""
+      },
+      {
+        "step": 4,
+        "text": "Chỉ còn dòng staff@shopqa.test \"Nhân Viên Kho\", vai trò staff, trạng thái \"Hoạt động\", nút \"Khóa\""
+      },
+      {
+        "step": 7,
+        "text": "Chỉ còn dòng legacy@shopqa.test \"Bùi Dữ Liệu Cũ\" (tìm tên không phân biệt dấu)"
+      }
+    ],
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Phân vùng tương đương",
+    "automation": "Cần tự động hóa",
+    "layer": "UI",
+    "suite": "Smoke, Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Junior",
+    "skills": "UI: select lọc, tìm kiếm không dấu",
+    "catchesBugs": []
+  },
+  {
+    "id": "TC-ADM-007",
+    "title": "Admin mở trang Tổng quan không chọn ngày - Xem dashboard - Khoảng mặc định 30 ngày gần nhất theo ngày Việt Nam và đủ 4 chỉ số, biểu đồ, bảng",
+    "module": "Quản trị / Dashboard",
+    "req": "REQ-ADM-10",
+    "platform": "Web",
+    "preconditions": [
+      "Dữ liệu ở trạng thái mẫu ban đầu: gửi POST http://localhost:4000/api/v1/test/reset, header X-Test-Key: qa-secret-key ngay trước khi chạy",
+      "Đã đăng nhập trên trình duyệt bằng admin@shopqa.test / Admin@123"
+    ],
+    "steps": [
+      "Truy cập http://localhost:3000/admin",
+      "Quan sát ô \"Từ ngày\" và \"Đến ngày\"",
+      "Quan sát 4 thẻ chỉ số",
+      "Quan sát khung \"Doanh thu theo ngày\" (chuột phải > Inspect để đếm số cột data-testid=\"revenue-bar\")",
+      "Quan sát bảng \"Đơn theo trạng thái\" và \"Top 5 sản phẩm bán chạy\""
+    ],
+    "data": "Ví dụ hôm nay 20/12/2026 (giờ Việt Nam) → khoảng mặc định 21/11/2026 – 20/12/2026",
+    "expected": [
+      {
+        "step": 2,
+        "text": "\"Đến ngày\" là hôm nay theo giờ Việt Nam, \"Từ ngày\" là hôm nay trừ 29 ngày (ví dụ 21/11/2026 – 20/12/2026)"
+      },
+      {
+        "step": 3,
+        "text": "Có 4 thẻ \"Doanh thu\" (dạng 1.250.000 ₫), \"Số đơn\" (số nguyên), \"Giá trị đơn trung bình\" (dạng tiền), \"Khách hàng mới\" (số nguyên)"
+      },
+      {
+        "step": 4,
+        "text": "Có đúng 30 cột, data-day của cột đầu là ngày \"Từ ngày\" và cột cuối là ngày \"Đến ngày\"; trục dưới ghi 2 ngày đó"
+      },
+      {
+        "step": 5,
+        "text": "\"Đơn theo trạng thái\" có 5 dòng: Chờ thanh toán, Đã xác nhận, Đang giao, Đã giao, Đã hủy; \"Top 5 sản phẩm bán chạy\" có tối đa 5 dòng với cột SKU, Tên, SL và SL giảm dần"
+      }
+    ],
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Phân vùng tương đương",
+    "automation": "Cần tự động hóa",
+    "layer": "UI",
+    "suite": "Smoke, Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Junior",
+    "skills": "UI: đọc KPI, đếm phần tử, kiểm tra ngày mặc định",
+    "catchesBugs": []
+  },
+  {
+    "id": "TC-ADM-008",
+    "title": "Form \"Thêm sản phẩm\" nhập SKU chữ thường, tên 2 ký tự, giá gốc 999, tồn kho 100.001 - Chọn \"Lưu\" - Hiện lỗi dưới từng ô, không tạo sản phẩm",
+    "module": "Quản trị / Sản phẩm",
+    "req": "REQ-ADM-01",
+    "platform": "Web",
+    "preconditions": [
+      "Dữ liệu ở trạng thái mẫu ban đầu: gửi POST http://localhost:4000/api/v1/test/reset, header X-Test-Key: qa-secret-key ngay trước khi chạy",
+      "Đã đăng nhập trên trình duyệt bằng admin@shopqa.test / Admin@123"
+    ],
+    "steps": [
+      "Truy cập http://localhost:3000/admin/products",
+      "Chọn nút \"+ Thêm sản phẩm\"",
+      "Nhập \"ab-01\" vào ô \"SKU\"",
+      "Chọn \"Điện tử › Phụ kiện\" trong ô \"Danh mục\"",
+      "Nhập \"AB\" vào ô \"Tên sản phẩm\"",
+      "Nhập \"999\" vào ô \"Giá gốc (₫)\"",
+      "Xóa nội dung ô \"Tồn kho\" và nhập \"100001\"",
+      "Chọn nút \"Lưu\"",
+      "Chọn nút \"Hủy\" của hộp thoại",
+      "Nhập \"ab-01\" vào ô tìm kiếm \"Tên hoặc SKU\"",
+      "Chọn nút \"Tìm\""
+    ],
+    "data": "SKU: ab-01 (chữ thường); Tên: AB (2 ký tự); Danh mục: Điện tử › Phụ kiện; Giá gốc: 999; Tồn kho: 100001",
+    "expected": [
+      {
+        "step": 8,
+        "text": "Hộp thoại vẫn mở, không có toast \"Tạo sản phẩm thành công\"; khung lỗi đầu form hiện \"Dữ liệu không hợp lệ\"; dưới ô \"SKU\" hiện \"SKU 3–20 ký tự, chỉ gồm chữ in hoa, số và dấu gạch ngang\"; dưới ô \"Tên sản phẩm\" hiện \"Tên sản phẩm từ 3–200 ký tự\"; dưới ô \"Giá gốc (₫)\" hiện \"Giá gốc từ 1.000 đến 1.000.000.000\"; dưới ô \"Tồn kho\" hiện \"Tồn kho từ 0 đến 100.000\""
+      },
+      {
+        "step": 9,
+        "text": "Hộp thoại đóng"
+      },
+      {
+        "step": 11,
+        "text": "Bảng không có dòng nào: sản phẩm \"ab-01\" không được tạo"
+      }
+    ],
+    "priority": "Trung bình",
+    "testType": "Chức năng",
+    "scenarioType": "Negative",
+    "technique": "Phân vùng tương đương",
+    "automation": "Cần tự động hóa",
+    "layer": "UI",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "Không chọn danh mục / bỏ trống giá gốc hiện thông báo kỹ thuật, xem V-admin-02.",
+    "level": "Junior",
+    "skills": "UI: đọc lỗi theo trường (data-testid pf-*-error)",
+    "catchesBugs": []
+  },
+  {
+    "id": "TC-ADM-009",
+    "title": "Sản phẩm BK-103 chưa có ảnh - Tải ảnh PNG, JPG, WEBP dưới 2MB bằng nút \"Ảnh\" - Hiện toast \"Tải ảnh thành công\" và cửa hàng hiển thị ảnh mới",
+    "module": "Quản trị / Sản phẩm",
+    "req": "REQ-ADM-03",
+    "platform": "Web",
+    "preconditions": [
+      "Dữ liệu ở trạng thái mẫu ban đầu: gửi POST http://localhost:4000/api/v1/test/reset, header X-Test-Key: qa-secret-key ngay trước khi chạy",
+      "Đã đăng nhập trên trình duyệt bằng admin@shopqa.test / Admin@123",
+      "Trên máy có 3 file ảnh thật: anh-sach.png (~200 KB), anh-sach.jpg (~500 KB), anh-sach.webp (~100 KB)"
+    ],
+    "steps": [
+      "Truy cập http://localhost:3000/admin/products",
+      "Nhập \"BK-103\" vào ô tìm kiếm \"Tên hoặc SKU\"",
+      "Chọn nút \"Tìm\"",
+      "Chọn \"Ảnh\" ở dòng BK-103",
+      "Chọn file anh-sach.png (Bộ 1) trong hộp thoại chọn file của hệ điều hành rồi chọn \"Open\"",
+      "Truy cập http://localhost:3000/products?q=BK-103",
+      "Quan sát ảnh của thẻ \"Sách SQL cho Tester\" (chuột phải > Inspect để xem thuộc tính src của thẻ img)",
+      "Lặp lại bước 1 đến 7 với Bộ 2, sau đó với Bộ 3"
+    ],
+    "data": "Sản phẩm: BK-103 \"Sách SQL cho Tester\"; Bộ 1: anh-sach.png; Bộ 2: anh-sach.jpg; Bộ 3: anh-sach.webp",
+    "expected": [
+      {
+        "step": 5,
+        "text": "Hiện toast \"Tải ảnh thành công\"; bảng sản phẩm tải lại"
+      },
+      {
+        "step": 7,
+        "text": "Thẻ sản phẩm hiển thị ảnh vừa tải thay cho ô màu có biểu tượng; thẻ img có src dạng /uploads/p<id sản phẩm>-<chuỗi ngẫu nhiên>.png"
+      },
+      {
+        "step": 8,
+        "text": "Bộ 2 và Bộ 3 cho kết quả như bước 5 và 7; đuôi file trong src lần lượt là .jpg và .webp"
+      }
+    ],
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Phân vùng tương đương",
+    "automation": "Cần tự động hóa",
+    "layer": "UI",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Junior",
+    "skills": "UI: upload file qua input ẩn (setInputFiles), kiểm tra thuộc tính src",
+    "catchesBugs": []
+  },
+  {
+    "id": "TC-ADM-010",
+    "title": "Sản phẩm AC-006 tồn 3 - Điều chỉnh kho +10 có lý do - Tồn kho thành 13 và lịch sử kho có dòng ADJUST",
+    "module": "Quản trị / Sản phẩm",
+    "req": "REQ-ADM-04",
+    "platform": "Web, Database",
+    "preconditions": [
+      "Dữ liệu ở trạng thái mẫu ban đầu: gửi POST http://localhost:4000/api/v1/test/reset, header X-Test-Key: qa-secret-key ngay trước khi chạy",
+      "Đã đăng nhập trên trình duyệt bằng admin@shopqa.test / Admin@123",
+      "Kết nối được PostgreSQL localhost:5432, DB shopqa bằng user qa_readonly / Readonly@123 (Adminer http://localhost:8080, DBeaver hoặc psql)"
+    ],
+    "steps": [
+      "Truy cập http://localhost:3000/admin/products",
+      "Nhập \"AC-006\" vào ô tìm kiếm \"Tên hoặc SKU\"",
+      "Chọn nút \"Tìm\"",
+      "Chọn nút \"Kho\" ở dòng AC-006",
+      "Nhập \"10\" vào ô \"Số lượng thay đổi (+/-)\"",
+      "Nhập \"Nhập hàng bổ sung đợt 12\" vào ô \"Lý do\"",
+      "Chọn nút \"Lưu\"",
+      "Chọn nút \"Kho\" ở dòng AC-006",
+      "Chạy SQL: SELECT m.change, m.reason, m.note, u.email FROM inventory_movements m JOIN products p ON p.id = m.product_id LEFT JOIN users u ON u.id = m.created_by WHERE p.sku = 'AC-006' ORDER BY m.id DESC LIMIT 1;"
+    ],
+    "data": "Sản phẩm AC-006 \"Ốp lưng silicon Nova A5\" tồn 3; delta: +10; lý do: \"Nhập hàng bổ sung đợt 12\"",
+    "expected": [
+      {
+        "step": 4,
+        "text": "Mở hộp thoại \"Điều chỉnh kho: AC-006\" có dòng \"Tồn kho hiện tại: 3\" và bảng \"Lịch sử kho\" gồm các cột \"Thời gian\", \"Loại\", \"Thay đổi\", \"Ghi chú\""
+      },
+      {
+        "step": 7,
+        "text": "Hộp thoại đóng; toast \"Điều chỉnh kho thành công\"; cột \"Tồn\" của AC-006 hiển thị 13"
+      },
+      {
+        "step": 8,
+        "text": "Hộp thoại hiện \"Tồn kho hiện tại: 13\"; dòng đầu bảng \"Lịch sử kho\": Loại \"ADJUST\", Thay đổi \"+10\", Ghi chú \"Nhập hàng bổ sung đợt 12\", Thời gian là thời điểm vừa lưu theo giờ Việt Nam (dd/MM/yyyy HH:mm)"
+      },
+      {
+        "step": 9,
+        "text": "1 dòng: change = 10, reason = ADJUST, note = \"Nhập hàng bổ sung đợt 12\", email = admin@shopqa.test"
+      }
+    ],
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Phân vùng tương đương",
+    "automation": "Cần tự động hóa",
+    "layer": "UI",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Junior",
+    "skills": "UI: modal có bảng lịch sử; SQL: JOIN kiểm chứng người thao tác",
+    "catchesBugs": []
+  },
+  {
+    "id": "TC-ADM-011",
+    "title": "SKU 2/3/20/21 ký tự, SKU chữ thường, SKU trùng, tên 2/3/200/201 ký tự, danh mục không tồn tại - Tạo sản phẩm qua API - Chỉ giá trị trong biên được tạo",
+    "module": "Quản trị / Sản phẩm",
+    "req": "REQ-ADM-01",
+    "platform": "API, Database",
+    "preconditions": [
+      "Dữ liệu ở trạng thái mẫu ban đầu: gửi POST http://localhost:4000/api/v1/test/reset, header X-Test-Key: qa-secret-key ngay trước khi chạy",
+      "Đã có accessToken của admin@shopqa.test: gửi POST http://localhost:4000/api/v1/auth/login, header Content-Type: application/json, body {\"email\":\"admin@shopqa.test\",\"password\":\"Admin@123\"}; lưu accessToken vào biến {{adminToken}} (hết hạn sau 15 phút)",
+      "Kết nối được PostgreSQL localhost:5432, DB shopqa bằng user qa_readonly / Readonly@123 (Adminer http://localhost:8080, DBeaver hoặc psql)"
+    ],
+    "steps": [
+      "Gửi request POST http://localhost:4000/api/v1/admin/products, header Authorization: Bearer {{adminToken}}, Content-Type: application/json, body {\"sku\":\"AB\",\"name\":\"Sản phẩm kiểm thử biên\",\"categoryId\":4,\"price\":100000,\"stock\":5}",
+      "Gửi lại request ở bước 1 với \"sku\":\"ABCDEFGHIJKLMNOPQRSTU\" (21 ký tự)",
+      "Gửi lại request ở bước 1 với \"sku\":\"qa-thuong-01\"",
+      "Gửi lại request ở bước 1 với \"sku\":\"QA1\" (3 ký tự)",
+      "Gửi lại request ở bước 1 với \"sku\":\"QA-BIEN-20-KYTU-0001\" (20 ký tự)",
+      "Gửi lại request ở bước 1 với \"sku\":\"AC-001\" (SKU đã có)",
+      "Gửi lại request ở bước 1 với \"sku\":\"QA-TEN-02\",\"name\":\"  AB  \" (2 ký tự sau khi cắt khoảng trắng)",
+      "Gửi lại request ở bước 1 với \"sku\":\"QA-TEN-03\",\"name\":\"Cốc\"",
+      "Gửi lại request ở bước 1 với \"sku\":\"QA-TEN-200\",\"name\" là chuỗi 200 ký tự \"X\"",
+      "Gửi lại request ở bước 1 với \"sku\":\"QA-TEN-201\",\"name\" là chuỗi 201 ký tự \"X\"",
+      "Gửi lại request ở bước 1 với \"sku\":\"QA-DM-9999\",\"categoryId\":9999",
+      "Chạy SQL: SELECT sku, length(name) AS do_dai_ten FROM products WHERE sku IN ('AB','QA1','QA-BIEN-20-KYTU-0001','QA-TEN-02','QA-TEN-03','QA-TEN-200','QA-TEN-201','QA-DM-9999') ORDER BY sku;"
+    ],
+    "data": "Danh mục id 4 = \"Phụ kiện\"; id 9999 không tồn tại. Body gốc: {\"sku\":...,\"name\":\"Sản phẩm kiểm thử biên\",\"categoryId\":4,\"price\":100000,\"stock\":5}",
+    "expected": [
+      {
+        "step": 1,
+        "text": "HTTP 400, error.code \"VALIDATION_ERROR\", error.message \"Dữ liệu không hợp lệ\", error.details có {\"field\":\"sku\",\"message\":\"SKU 3–20 ký tự, chỉ gồm chữ in hoa, số và dấu gạch ngang\"}"
+      },
+      {
+        "step": 2,
+        "text": "HTTP 400 với cùng thông báo SKU như bước 1"
+      },
+      {
+        "step": 3,
+        "text": "HTTP 400 với cùng thông báo SKU như bước 1 (chữ thường không hợp lệ)"
+      },
+      {
+        "step": 4,
+        "text": "HTTP 201, body có \"sku\":\"QA1\", \"status\":\"active\""
+      },
+      {
+        "step": 5,
+        "text": "HTTP 201, body có \"sku\":\"QA-BIEN-20-KYTU-0001\""
+      },
+      {
+        "step": 6,
+        "text": "HTTP 409, error.code \"SKU_EXISTS\", error.message \"SKU đã tồn tại\""
+      },
+      {
+        "step": 7,
+        "text": "HTTP 400, error.details có {\"field\":\"name\",\"message\":\"Tên sản phẩm từ 3–200 ký tự\"}"
+      },
+      {
+        "step": 8,
+        "text": "HTTP 201, body có \"name\":\"Cốc\""
+      },
+      {
+        "step": 9,
+        "text": "HTTP 201, name đủ 200 ký tự, không bị cắt"
+      },
+      {
+        "step": 10,
+        "text": "HTTP 400, error.details có {\"field\":\"name\",\"message\":\"Tên sản phẩm từ 3–200 ký tự\"}"
+      },
+      {
+        "step": 11,
+        "text": "HTTP 400, error.details có {\"field\":\"categoryId\",\"message\":\"Danh mục không tồn tại\"}"
+      },
+      {
+        "step": 12,
+        "text": "Đúng 4 dòng: QA-BIEN-20-KYTU-0001, QA-TEN-200 (do_dai_ten 200), QA-TEN-03, QA1; các SKU bị từ chối không có trong DB"
+      }
+    ],
+    "priority": "Trung bình",
+    "testType": "Chức năng",
+    "scenarioType": "Edge case",
+    "technique": "Giá trị biên",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Mid",
+    "skills": "Postman: body JSON, kiểm tra error.details; SQL kiểm chứng",
+    "catchesBugs": []
+  },
+  {
+    "id": "TC-ADM-012",
+    "title": "Giá gốc 999/1.000/1.000.000.000/1.000.000.001, giá KM bằng và nhỏ hơn giá gốc, tồn kho -1/0/100.000/100.001 - Tạo sản phẩm qua API - Chỉ giá trị trong biên được tạo",
+    "module": "Quản trị / Sản phẩm",
+    "req": "REQ-ADM-01",
+    "platform": "API, Database",
+    "preconditions": [
+      "Dữ liệu ở trạng thái mẫu ban đầu: gửi POST http://localhost:4000/api/v1/test/reset, header X-Test-Key: qa-secret-key ngay trước khi chạy",
+      "Đã có accessToken của admin@shopqa.test: gửi POST http://localhost:4000/api/v1/auth/login, header Content-Type: application/json, body {\"email\":\"admin@shopqa.test\",\"password\":\"Admin@123\"}; lưu accessToken vào biến {{adminToken}} (hết hạn sau 15 phút)",
+      "Kết nối được PostgreSQL localhost:5432, DB shopqa bằng user qa_readonly / Readonly@123 (Adminer http://localhost:8080, DBeaver hoặc psql)"
+    ],
+    "steps": [
+      "Gửi request POST http://localhost:4000/api/v1/admin/products, header Authorization: Bearer {{adminToken}}, Content-Type: application/json, body {\"sku\":\"QA-GIA-01\",\"name\":\"Sản phẩm biên giá 1\",\"categoryId\":4,\"price\":999,\"stock\":-1}",
+      "Gửi request POST http://localhost:4000/api/v1/admin/products, header Authorization: Bearer {{adminToken}}, Content-Type: application/json, body {\"sku\":\"QA-GIA-02\",\"name\":\"Sản phẩm biên giá 2\",\"categoryId\":4,\"price\":1000000001,\"stock\":100001}",
+      "Gửi request POST http://localhost:4000/api/v1/admin/products, header Authorization: Bearer {{adminToken}}, Content-Type: application/json, body {\"sku\":\"QA-GIA-03\",\"name\":\"Sản phẩm biên giá 3\",\"categoryId\":4,\"price\":1000,\"stock\":0}",
+      "Gửi request POST http://localhost:4000/api/v1/admin/products, header Authorization: Bearer {{adminToken}}, Content-Type: application/json, body {\"sku\":\"QA-GIA-04\",\"name\":\"Sản phẩm biên giá 4\",\"categoryId\":4,\"price\":1000000000,\"salePrice\":999999999,\"stock\":100000}",
+      "Gửi request POST http://localhost:4000/api/v1/admin/products, header Authorization: Bearer {{adminToken}}, Content-Type: application/json, body {\"sku\":\"QA-GIA-05\",\"name\":\"Sản phẩm biên giá 5\",\"categoryId\":4,\"price\":100000,\"salePrice\":100000,\"stock\":5}",
+      "Gửi request POST http://localhost:4000/api/v1/admin/products, header Authorization: Bearer {{adminToken}}, Content-Type: application/json, body {\"sku\":\"QA-GIA-06\",\"name\":\"Sản phẩm biên giá 6\",\"categoryId\":4,\"price\":5000,\"salePrice\":999,\"stock\":5}",
+      "Gửi request POST http://localhost:4000/api/v1/admin/products, header Authorization: Bearer {{adminToken}}, Content-Type: application/json, body {\"sku\":\"QA-GIA-07\",\"name\":\"Sản phẩm biên giá 7\",\"categoryId\":4,\"price\":5000,\"salePrice\":1000,\"stock\":5}",
+      "Chạy SQL: SELECT sku, price, sale_price, stock FROM products WHERE sku LIKE 'QA-GIA-%' ORDER BY sku;",
+      "Chạy SQL: SELECT p.sku, m.change, m.reason FROM inventory_movements m JOIN products p ON p.id = m.product_id WHERE p.sku IN ('QA-GIA-03','QA-GIA-04','QA-GIA-07') ORDER BY p.sku;"
+    ],
+    "data": "Danh mục id 4 = \"Phụ kiện\"",
+    "expected": [
+      {
+        "step": 1,
+        "text": "HTTP 400, error.details có {\"field\":\"price\",\"message\":\"Giá gốc từ 1.000 đến 1.000.000.000\"} và {\"field\":\"stock\",\"message\":\"Tồn kho từ 0 đến 100.000\"}"
+      },
+      {
+        "step": 2,
+        "text": "HTTP 400 với 2 thông báo giống bước 1 cho price và stock"
+      },
+      {
+        "step": 3,
+        "text": "HTTP 201, \"price\":1000, \"stock\":0, \"inStock\":false"
+      },
+      {
+        "step": 4,
+        "text": "HTTP 201, \"price\":1000000000, \"salePrice\":999999999, \"effectivePrice\":999999999, \"stock\":100000"
+      },
+      {
+        "step": 5,
+        "text": "HTTP 400, error.details có {\"field\":\"salePrice\",\"message\":\"Giá khuyến mãi phải nhỏ hơn giá gốc\"}"
+      },
+      {
+        "step": 6,
+        "text": "HTTP 400, error.details có field \"salePrice\" (nội dung thông báo chờ PO xác nhận, V-admin-01)"
+      },
+      {
+        "step": 7,
+        "text": "HTTP 201, \"salePrice\":1000, \"effectivePrice\":1000"
+      },
+      {
+        "step": 8,
+        "text": "Đúng 3 dòng: QA-GIA-03 (1000, NULL, 0), QA-GIA-04 (1000000000, 999999999, 100000), QA-GIA-07 (5000, 1000, 5)"
+      },
+      {
+        "step": 9,
+        "text": "QA-GIA-04 có 1 dòng INITIAL +100000, QA-GIA-07 có 1 dòng INITIAL +5; QA-GIA-03 không có dòng nào (tồn 0 = tổng biến động 0)"
+      }
+    ],
+    "priority": "Trung bình",
+    "testType": "Chức năng",
+    "scenarioType": "Edge case",
+    "technique": "Giá trị biên",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "Bước 6: SPEC chỉ có 1 câu cho Giá khuyến mãi, code trả câu khác (V-admin-01).",
+    "level": "Mid",
+    "skills": "Postman: giá trị biên số nguyên; SQL: đối chiếu inventory_movements",
+    "catchesBugs": []
+  },
+  {
+    "id": "TC-ADM-013",
+    "title": "Sản phẩm AC-003 đang bán - Chọn \"Xóa\", hủy rồi xác nhận lại - Hộp thoại đúng nội dung, sản phẩm chuyển \"Đã xóa\" và chỉ bị xóa mềm",
+    "module": "Quản trị / Sản phẩm",
+    "req": "REQ-ADM-02",
+    "platform": "Web, Database",
+    "preconditions": [
+      "Dữ liệu ở trạng thái mẫu ban đầu: gửi POST http://localhost:4000/api/v1/test/reset, header X-Test-Key: qa-secret-key ngay trước khi chạy",
+      "Đã đăng nhập trên trình duyệt bằng admin@shopqa.test / Admin@123",
+      "Kết nối được PostgreSQL localhost:5432, DB shopqa bằng user qa_readonly / Readonly@123 (Adminer http://localhost:8080, DBeaver hoặc psql)"
+    ],
+    "steps": [
+      "Truy cập http://localhost:3000/admin/products",
+      "Nhập \"AC-003\" vào ô tìm kiếm \"Tên hoặc SKU\"",
+      "Chọn nút \"Tìm\"",
+      "Chọn nút \"Xóa\" ở dòng SKU AC-003",
+      "Chọn nút \"Hủy\" trong hộp thoại \"Xác nhận\"",
+      "Chọn nút \"Xóa\" ở dòng SKU AC-003",
+      "Chọn nút \"Xóa\" trong hộp thoại \"Xác nhận\"",
+      "Quan sát dòng SKU AC-003 trong bảng (ô lọc trạng thái đang là \"Tất cả\")",
+      "Chọn \"Đã xóa\" trong ô lọc trạng thái cạnh ô tìm kiếm",
+      "Chạy SQL: SELECT sku, name, deleted_at FROM products WHERE sku = 'AC-003';"
+    ],
+    "data": "Sản phẩm: AC-003 \"Cáp USB-C bện dù 1m\"",
+    "expected": [
+      {
+        "step": 4,
+        "text": "Mở hộp thoại tiêu đề \"Xác nhận\" với nội dung: Bạn chắc chắn muốn xóa sản phẩm \"Cáp USB-C bện dù 1m\"? và 2 nút \"Hủy\", \"Xóa\""
+      },
+      {
+        "step": 5,
+        "text": "Hộp thoại đóng; dòng AC-003 vẫn ở trạng thái \"Đang bán\", còn đủ nút \"Sửa\", \"Kho\", \"Ảnh\", \"Xóa\"; không có toast \"Đã xóa sản phẩm\""
+      },
+      {
+        "step": 7,
+        "text": "Hộp thoại đóng; hiện toast \"Đã xóa sản phẩm\""
+      },
+      {
+        "step": 8,
+        "text": "Dòng AC-003 vẫn có trong bảng nhưng hiển thị mờ, cột Trạng thái là nhãn \"Đã xóa\", cột Thao tác không còn nút nào"
+      },
+      {
+        "step": 9,
+        "text": "Bảng có dòng AC-003 với nhãn \"Đã xóa\""
+      },
+      {
+        "step": 10,
+        "text": "Đúng 1 dòng AC-003 \"Cáp USB-C bện dù 1m\", cột deleted_at có giá trị thời điểm vừa xóa (khác NULL): bản ghi không bị xóa vật lý"
+      }
+    ],
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Chuyển trạng thái",
+    "automation": "Cần tự động hóa",
+    "layer": "UI",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Mid",
+    "skills": "UI: hộp thoại xác nhận, kiểm tra nội dung động; SQL: xóa mềm",
+    "catchesBugs": []
+  },
+  {
+    "id": "TC-ADM-014",
+    "title": "Sản phẩm AC-003 đã bị xóa mềm - Tìm theo từ khóa, mở chi tiết trên cửa hàng và xem đơn cũ - Không còn trên cửa hàng, đơn cũ vẫn giữ tên và giá",
+    "module": "Quản trị / Sản phẩm",
+    "req": "REQ-ADM-02, REQ-CAT-02",
+    "platform": "Web, API",
+    "preconditions": [
+      "Dữ liệu ở trạng thái mẫu ban đầu: gửi POST http://localhost:4000/api/v1/test/reset, header X-Test-Key: qa-secret-key ngay trước khi chạy",
+      "Đã có accessToken của admin@shopqa.test: gửi POST http://localhost:4000/api/v1/auth/login, header Content-Type: application/json, body {\"email\":\"admin@shopqa.test\",\"password\":\"Admin@123\"}; lưu accessToken vào biến {{adminToken}} (hết hạn sau 15 phút)",
+      "AC-003 (id 14) đã bị xóa mềm: gửi DELETE http://localhost:4000/api/v1/admin/products/14, header Authorization: Bearer {{adminToken}} và nhận HTTP 204 (nếu id khác, tra bằng GET http://localhost:4000/api/v1/admin/products?q=AC-003)",
+      "Đã đăng nhập trên trình duyệt bằng customer01@shopqa.test / Customer@123 (dữ liệu mẫu có đơn COD \"Đã xác nhận\" gồm \"Bình giữ nhiệt 500ml\" × 2 và \"Cáp USB-C bện dù 1m\" × 1)"
+    ],
+    "steps": [
+      "Truy cập http://localhost:3000/",
+      "Nhập \"Cáp USB-C bện dù\" vào ô \"Tìm sản phẩm, SKU...\" ở header",
+      "Chọn nút \"Tìm\" ở header",
+      "Gửi request GET http://localhost:4000/api/v1/products?q=AC-003",
+      "Gửi request GET http://localhost:4000/api/v1/products?category=phu-kien&limit=100",
+      "Gửi request GET http://localhost:4000/api/v1/products/14",
+      "Truy cập http://localhost:3000/products/14",
+      "Truy cập http://localhost:3000/orders",
+      "Chọn tab \"Đã xác nhận\"",
+      "Chọn mã đơn ở dòng kết quả"
+    ],
+    "data": "Từ khóa: \"Cáp USB-C bện dù\"; SKU AC-003; tài khoản customer01@shopqa.test / Customer@123",
+    "expected": [
+      {
+        "step": 3,
+        "text": "Trang danh sách hiện \"Không tìm thấy sản phẩm phù hợp\"; không có thẻ \"Cáp USB-C bện dù 1m\""
+      },
+      {
+        "step": 4,
+        "text": "HTTP 200, items rỗng, meta.total = 0"
+      },
+      {
+        "step": 5,
+        "text": "HTTP 200, không phần tử nào trong items có \"sku\":\"AC-003\""
+      },
+      {
+        "step": 6,
+        "text": "HTTP 404, error.message \"Không tìm thấy sản phẩm\""
+      },
+      {
+        "step": 7,
+        "text": "Hiển thị trang \"Không tìm thấy sản phẩm\""
+      },
+      {
+        "step": 10,
+        "text": "Chi tiết đơn vẫn có dòng \"Cáp USB-C bện dù 1m\" × 1, thành tiền 99.000 ₫; tổng thanh toán của đơn vẫn 507.000 ₫"
+      }
+    ],
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Edge case",
+    "technique": "Đoán lỗi",
+    "automation": "Cần tự động hóa",
+    "layer": "UI",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Mid",
+    "skills": "UI + API: kiểm tra ẩn dữ liệu xóa mềm ở mọi đường truy cập (tìm kiếm, lọc, chi tiết)",
+    "catchesBugs": [
+      "B26"
+    ]
+  },
+  {
+    "id": "TC-ADM-015",
+    "title": "File đổi đuôi, GIF, PNG đuôi .txt, ảnh 2.097.153 byte và không gửi file - Tải ảnh sản phẩm qua API - HTTP 400, ảnh cũ giữ nguyên; ảnh đúng 2.097.152 byte được nhận",
+    "module": "Quản trị / Sản phẩm",
+    "req": "REQ-ADM-03",
+    "platform": "API",
+    "preconditions": [
+      "Dữ liệu ở trạng thái mẫu ban đầu: gửi POST http://localhost:4000/api/v1/test/reset, header X-Test-Key: qa-secret-key ngay trước khi chạy",
+      "Đã có accessToken của admin@shopqa.test: gửi POST http://localhost:4000/api/v1/auth/login, header Content-Type: application/json, body {\"email\":\"admin@shopqa.test\",\"password\":\"Admin@123\"}; lưu accessToken vào biến {{adminToken}} (hết hạn sau 15 phút)",
+      "Chuẩn bị file: gia-anh.jpg (file văn bản nội dung \"day khong phai anh\" đổi đuôi .jpg); anh-that.gif (ảnh GIF thật 10×10 px); anh-png.txt (ảnh PNG thật đổi đuôi .txt); anh-2mb.png (PNG dung lượng đúng 2.097.152 byte, tạo bằng cách nối thêm byte 0 vào cuối một ảnh PNG nhỏ); anh-2mb-1.png (như trên nhưng 2.097.153 byte)"
+    ],
+    "steps": [
+      "Gửi request GET http://localhost:4000/api/v1/admin/products/48, header Authorization: Bearer {{adminToken}}; ghi lại giá trị imageUrl",
+      "Gửi request POST http://localhost:4000/api/v1/admin/products/48/image, header Authorization: Bearer {{adminToken}}, body form-data: key \"image\" kiểu File = gia-anh.jpg",
+      "Lặp lại bước 2 với file anh-that.gif",
+      "Lặp lại bước 2 với file anh-png.txt",
+      "Lặp lại bước 2 với file anh-2mb-1.png",
+      "Gửi request POST http://localhost:4000/api/v1/admin/products/48/image, header Authorization: Bearer {{adminToken}}, body form-data không có key \"image\"",
+      "Gửi request GET http://localhost:4000/api/v1/admin/products/48, header Authorization: Bearer {{adminToken}}",
+      "Lặp lại bước 2 với file anh-2mb.png"
+    ],
+    "data": "Sản phẩm BK-104 \"Sách Thiết kế API RESTful\" (id 48)",
+    "expected": [
+      {
+        "step": 2,
+        "text": "HTTP 400, error.code \"INVALID_FILE\", error.message \"Chỉ chấp nhận ảnh JPG, PNG, WEBP\" (đuôi .jpg nhưng nội dung không phải ảnh)"
+      },
+      {
+        "step": 3,
+        "text": "HTTP 400, error.code \"INVALID_FILE\", error.message \"Chỉ chấp nhận ảnh JPG, PNG, WEBP\""
+      },
+      {
+        "step": 4,
+        "text": "HTTP 400, error.code \"INVALID_FILE\", error.message \"Chỉ chấp nhận ảnh JPG, PNG, WEBP\" (nội dung PNG nhưng đuôi không hợp lệ)"
+      },
+      {
+        "step": 5,
+        "text": "HTTP 400, error.code \"INVALID_FILE\", error.message \"Ảnh tối đa 2MB\""
+      },
+      {
+        "step": 6,
+        "text": "HTTP 400, error.code \"INVALID_FILE\", error.message \"Vui lòng chọn ảnh (field \"image\")\""
+      },
+      {
+        "step": 7,
+        "text": "HTTP 200, imageUrl bằng đúng giá trị đã ghi ở bước 1 (các lần tải lỗi không thay đổi ảnh)"
+      },
+      {
+        "step": 8,
+        "text": "HTTP 200, imageUrl dạng \"/uploads/p48-<chuỗi ngẫu nhiên>.png\" (đúng 2MB vẫn được nhận)"
+      }
+    ],
+    "priority": "Trung bình",
+    "testType": "Bảo mật",
+    "scenarioType": "Negative",
+    "technique": "Đoán lỗi",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "2MB hiểu là 2 × 1024 × 1024 byte theo code, chờ PO xác nhận (V-admin-03). Thông báo bước 6 lấy từ code.",
+    "level": "Mid",
+    "skills": "Postman: form-data file; kiểm tra content sniffing (magic bytes) và giới hạn dung lượng",
+    "catchesBugs": []
+  },
+  {
+    "id": "TC-ADM-016",
+    "title": "Sản phẩm AC-006 tồn 3 - Điều chỉnh kho với delta 0, delta -4, lý do trống rồi delta -3 - Chỉ delta -3 có lý do được lưu, tồn về 0 và hiện \"Hết hàng\"",
+    "module": "Quản trị / Sản phẩm",
+    "req": "REQ-ADM-04, REQ-CAT-04",
+    "platform": "Web",
+    "preconditions": [
+      "Dữ liệu ở trạng thái mẫu ban đầu: gửi POST http://localhost:4000/api/v1/test/reset, header X-Test-Key: qa-secret-key ngay trước khi chạy",
+      "Đã đăng nhập trên trình duyệt bằng admin@shopqa.test / Admin@123"
+    ],
+    "steps": [
+      "Truy cập http://localhost:3000/admin/products",
+      "Nhập \"AC-006\" vào ô tìm kiếm \"Tên hoặc SKU\"",
+      "Chọn nút \"Tìm\"",
+      "Chọn nút \"Kho\" ở dòng AC-006",
+      "Nhập \"0\" vào ô \"Số lượng thay đổi (+/-)\"",
+      "Nhập \"Kiểm kê cuối ngày\" vào ô \"Lý do\"",
+      "Chọn nút \"Lưu\"",
+      "Xóa nội dung ô \"Số lượng thay đổi (+/-)\" và nhập \"-4\"",
+      "Chọn nút \"Lưu\"",
+      "Xóa nội dung ô \"Số lượng thay đổi (+/-)\" và nhập \"-3\"",
+      "Xóa nội dung ô \"Lý do\"",
+      "Chọn nút \"Lưu\"",
+      "Nhập \"Kiểm kê cuối ngày\" vào ô \"Lý do\"",
+      "Chọn nút \"Lưu\"",
+      "Truy cập http://localhost:3000/products/17"
+    ],
+    "data": "Sản phẩm AC-006 \"Ốp lưng silicon Nova A5\" (id 17) tồn 3; delta: 0, -4 (ngay ngoài biên), -3 (đúng biên về 0); lý do: \"Kiểm kê cuối ngày\" hoặc trống",
+    "expected": [
+      {
+        "step": 7,
+        "text": "Hộp thoại vẫn mở; khung lỗi hiện \"Dữ liệu không hợp lệ\"; dưới ô \"Số lượng thay đổi (+/-)\" hiện \"delta phải khác 0\"; \"Tồn kho hiện tại\" vẫn là 3"
+      },
+      {
+        "step": 9,
+        "text": "Hộp thoại vẫn mở; khung lỗi hiện \"Tồn kho sau điều chỉnh không được âm\"; \"Tồn kho hiện tại\" vẫn là 3; bảng \"Lịch sử kho\" không thêm dòng"
+      },
+      {
+        "step": 12,
+        "text": "Hộp thoại vẫn mở; dưới ô \"Lý do\" hiện \"Lý do từ 3–200 ký tự\"; tồn kho vẫn 3"
+      },
+      {
+        "step": 14,
+        "text": "Hộp thoại đóng; toast \"Điều chỉnh kho thành công\"; cột \"Tồn\" của AC-006 là 0"
+      },
+      {
+        "step": 15,
+        "text": "Trang chi tiết \"Ốp lưng silicon Nova A5\" hiện nhãn \"Hết hàng\", nút \"Thêm vào giỏ\" bị vô hiệu hóa"
+      }
+    ],
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Edge case",
+    "technique": "Giá trị biên",
+    "automation": "Cần tự động hóa",
+    "layer": "UI",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "Câu chữ \"delta phải khác 0\", \"Lý do từ 3–200 ký tự\" lấy từ code vì SPEC chỉ nêu quy tắc (V-admin-04).",
+    "level": "Mid",
+    "skills": "UI: kiểm tra lỗi 400/422 trong modal; giá trị biên tồn kho",
+    "catchesBugs": []
+  },
+  {
+    "id": "TC-ADM-017",
+    "title": "Admin đổi giá gốc BK-103 từ 180.000 ₫ lên 200.000 ₫ rồi điều chỉnh kho - Xem lịch sử giá và nhật ký thao tác - Chỉ lần đổi giá sinh dòng lịch sử giá, cả 2 thao tác có trong nhật ký",
+    "module": "Quản trị / Sản phẩm",
+    "req": "REQ-ADM-05",
+    "platform": "Web, Database",
+    "preconditions": [
+      "Dữ liệu ở trạng thái mẫu ban đầu: gửi POST http://localhost:4000/api/v1/test/reset, header X-Test-Key: qa-secret-key ngay trước khi chạy",
+      "Đã đăng nhập trên trình duyệt bằng admin@shopqa.test / Admin@123",
+      "Kết nối được PostgreSQL localhost:5432, DB shopqa bằng user qa_readonly / Readonly@123 (Adminer http://localhost:8080, DBeaver hoặc psql)",
+      "Có thêm kết nối PostgreSQL bằng user shopqa / shopqa (quyền ghi, chỉ dùng ở môi trường local)"
+    ],
+    "steps": [
+      "Chạy SQL (qa_readonly): SELECT count(*) FROM product_price_history h JOIN products p ON p.id = h.product_id WHERE p.sku = 'BK-103'; ghi lại kết quả N0",
+      "Truy cập http://localhost:3000/admin/products",
+      "Nhập \"BK-103\" vào ô tìm kiếm \"Tên hoặc SKU\"",
+      "Chọn nút \"Tìm\"",
+      "Chọn nút \"Sửa\" ở dòng BK-103",
+      "Xóa nội dung ô \"Giá gốc (₫)\" và nhập \"200000\"",
+      "Chọn nút \"Lưu\"",
+      "Chạy SQL (qa_readonly): SELECT h.old_price, h.new_price, h.old_sale_price, h.new_sale_price, h.changed_at FROM product_price_history h JOIN products p ON p.id = h.product_id WHERE p.sku = 'BK-103' ORDER BY h.id DESC;",
+      "Chọn nút \"Kho\" ở dòng BK-103",
+      "Nhập \"5\" vào ô \"Số lượng thay đổi (+/-)\"",
+      "Nhập \"Nhập thêm sách\" vào ô \"Lý do\"",
+      "Chọn nút \"Lưu\"",
+      "Chạy lại câu SQL ở bước 1",
+      "Truy cập http://localhost:3000/admin/audit-logs",
+      "Chọn \"product\" trong ô \"Mọi đối tượng\"",
+      "Chạy SQL (shopqa): BEGIN; UPDATE products SET sale_price = 190000 WHERE sku = 'BK-103'; SELECT old_sale_price, new_sale_price FROM product_price_history ORDER BY id DESC LIMIT 1; ROLLBACK;"
+    ],
+    "data": "Sản phẩm BK-103 \"Sách SQL cho Tester\" (id 47), giá 180.000 ₫, tồn 90; giá mới 200.000 ₫; điều chỉnh kho +5 lý do \"Nhập thêm sách\"",
+    "expected": [
+      {
+        "step": 1,
+        "text": "N0 = 0 (sau reset chưa có lịch sử giá)"
+      },
+      {
+        "step": 7,
+        "text": "Toast \"Cập nhật sản phẩm thành công\"; cột Giá của BK-103 là \"200.000 ₫\""
+      },
+      {
+        "step": 8,
+        "text": "Có N0 + 1 dòng; dòng mới nhất: old_price 180000, new_price 200000, old_sale_price NULL, new_sale_price NULL, changed_at là thời điểm vừa lưu"
+      },
+      {
+        "step": 12,
+        "text": "Toast \"Điều chỉnh kho thành công\"; cột \"Tồn\" của BK-103 là 95"
+      },
+      {
+        "step": 13,
+        "text": "Vẫn là N0 + 1: điều chỉnh kho không sinh dòng lịch sử giá"
+      },
+      {
+        "step": 15,
+        "text": "Hai dòng mới nhất: (1) Người thực hiện admin@shopqa.test, Hành động PRODUCT_STOCK_ADJUST, Đối tượng \"product #47\", Trước {\"stock\":90}, Sau {\"stock\":95,\"reason\":\"Nhập thêm sách\"}; (2) admin@shopqa.test, PRODUCT_UPDATE, \"product #47\", cột Trước chứa \"price\":180000, cột Sau chứa \"price\":200000 (ô JSON bị rút gọn 2 dòng, xem đủ bằng Inspect)"
+      },
+      {
+        "step": 16,
+        "text": "Câu SELECT trả old_sale_price NULL, new_sale_price 190000: trigger DB ghi lịch sử cả khi sửa trực tiếp trong DB; sau ROLLBACK giá không đổi"
+      }
+    ],
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Use case",
+    "automation": "Cần tự động hóa",
+    "layer": "UI",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Mid",
+    "skills": "SQL: kiểm chứng trigger, transaction ROLLBACK; UI: trang nhật ký thao tác",
+    "catchesBugs": []
+  },
+  {
+    "id": "TC-ADM-018",
+    "title": "Đơn đặt lúc 00:00–06:59 giờ Việt Nam (ngày UTC còn là hôm trước) - Lọc \"Từ ngày\"/\"Đến ngày\" ở trang Đơn hàng - Đơn được tính vào ngày Việt Nam",
+    "module": "Quản trị / Đơn hàng",
+    "req": "REQ-ADM-06",
+    "platform": "Web, Database",
+    "preconditions": [
+      "Dữ liệu ở trạng thái mẫu ban đầu: gửi POST http://localhost:4000/api/v1/test/reset, header X-Test-Key: qa-secret-key ngay trước khi chạy",
+      "Đã đăng nhập trên trình duyệt bằng admin@shopqa.test / Admin@123",
+      "Kết nối được PostgreSQL localhost:5432, DB shopqa bằng user qa_readonly / Readonly@123 (Adminer http://localhost:8080, DBeaver hoặc psql)"
+    ],
+    "steps": [
+      "Chạy SQL: SELECT code, to_char(created_at AT TIME ZONE 'Asia/Ho_Chi_Minh', 'YYYY-MM-DD HH24:MI') AS gio_vn, to_char(created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD HH24:MI') AS gio_utc FROM orders WHERE (created_at AT TIME ZONE 'Asia/Ho_Chi_Minh')::date <> (created_at AT TIME ZONE 'UTC')::date ORDER BY created_at DESC LIMIT 1;",
+      "Ghi lại mã đơn X, ngày Việt Nam D (phần ngày của gio_vn) và ngày UTC D-1 (phần ngày của gio_utc)",
+      "Chạy SQL: SELECT count(*) FROM orders WHERE (created_at AT TIME ZONE 'Asia/Ho_Chi_Minh')::date = '<D>'; ghi lại K",
+      "Truy cập http://localhost:3000/admin/orders",
+      "Chọn ngày D ở ô \"Từ ngày\"",
+      "Chọn ngày D ở ô \"Đến ngày\"",
+      "Chọn nút \"Lọc\"",
+      "Nhập mã X vào ô \"Mã đơn hoặc email\"",
+      "Chọn nút \"Lọc\"",
+      "Chọn ngày D-1 ở ô \"Từ ngày\"",
+      "Chọn ngày D-1 ở ô \"Đến ngày\"",
+      "Chọn nút \"Lọc\""
+    ],
+    "data": "Đơn X lấy từ dữ liệu mẫu bằng SQL ở bước 1 (ví dụ đặt 00:48 ngày 18/12 giờ VN = 17:48 ngày 17/12 UTC)",
+    "expected": [
+      {
+        "step": 1,
+        "text": "Trả 1 dòng, gio_vn trong khoảng 00:00–06:59 và gio_utc là ngày hôm trước"
+      },
+      {
+        "step": 7,
+        "text": "Dòng \"Tổng: K đơn\" bằng K ở bước 3; mọi dòng có \"Ngày đặt\" thuộc ngày D"
+      },
+      {
+        "step": 9,
+        "text": "Còn 1 dòng mã X, cột \"Ngày đặt\" là ngày D (giờ Việt Nam)"
+      },
+      {
+        "step": 12,
+        "text": "Bảng không có dòng nào; \"Tổng: 0 đơn\" (đơn X không bị tính vào ngày UTC D-1)"
+      }
+    ],
+    "priority": "Trung bình",
+    "testType": "Chức năng",
+    "scenarioType": "Edge case",
+    "technique": "Giá trị biên",
+    "automation": "Cần tự động hóa",
+    "layer": "UI",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Mid",
+    "skills": "SQL: AT TIME ZONE; kiểm thử biên ngày theo múi giờ",
+    "catchesBugs": []
+  },
+  {
+    "id": "TC-ADM-019",
+    "title": "Đơn \"Đã giao\", \"Đang giao\" và \"Chờ thanh toán\" - Chọn chuyển sang trạng thái không có trong bảng chuyển hợp lệ - HTTP 409 \"Không thể chuyển đơn từ ... sang ...\", trạng thái và lịch sử giữ nguyên",
+    "module": "Quản trị / Đơn hàng",
+    "req": "REQ-ORD-10, REQ-ADM-06",
+    "platform": "Web, API, Database",
+    "preconditions": [
+      "Dữ liệu ở trạng thái mẫu ban đầu: gửi POST http://localhost:4000/api/v1/test/reset, header X-Test-Key: qa-secret-key ngay trước khi chạy",
+      "Đã đăng nhập trên trình duyệt bằng admin@shopqa.test / Admin@123",
+      "Đã có accessToken của admin@shopqa.test: gửi POST http://localhost:4000/api/v1/auth/login, header Content-Type: application/json, body {\"email\":\"admin@shopqa.test\",\"password\":\"Admin@123\"}; lưu accessToken vào biến {{adminToken}} (hết hạn sau 15 phút)",
+      "Kết nối được PostgreSQL localhost:5432, DB shopqa bằng user qa_readonly / Readonly@123 (Adminer http://localhost:8080, DBeaver hoặc psql)",
+      "Đã tạo user mới: gửi POST http://localhost:4000/api/v1/test/users, header X-Test-Key: qa-secret-key, Content-Type: application/json, body {\"email\":\"tc.adm.chuyen.01@shopqa.test\"}; nhận HTTP 201, lưu accessToken vào {{token}} (mật khẩu mặc định Customer@123)",
+      "User của {{token}} có 1 địa chỉ: gửi POST http://localhost:4000/api/v1/addresses, header Authorization: Bearer {{token}}, Content-Type: application/json, body {\"receiverName\":\"Nguyễn Kiểm Thử\",\"phone\":\"0912000111\",\"street\":\"10 Lý Thường Kiệt\",\"ward\":\"Phường Hàng Bài\",\"district\":\"Quận Hoàn Kiếm\",\"city\":\"Hà Nội\",\"isDefault\":true}; lưu id vào {{addrId}}",
+      "User trên có 1 đơn CARD \"Chờ thanh toán\" tạo trong vòng 15 phút trước khi chạy: gửi POST http://localhost:4000/api/v1/cart/items, header Authorization: Bearer {{token}}, body {\"productId\":14,\"quantity\":1}; rồi POST http://localhost:4000/api/v1/orders, header Authorization: Bearer {{token}}, body {\"addressId\":{{addrId}},\"paymentMethod\":\"CARD\"}; lưu mã đơn vào {{P}}"
+    ],
+    "steps": [
+      "Truy cập http://localhost:3000/admin/orders",
+      "Nhập \"customer01@shopqa.test\" vào ô \"Mã đơn hoặc email\"",
+      "Chọn nút \"Lọc\"",
+      "Chọn \"Đã giao\" trong ô lọc trạng thái",
+      "Chọn mã đơn ở dòng kết quả; ghi lại mã đơn G",
+      "Chọn \"Đang giao\" trong ô \"Trạng thái mới\"",
+      "Chọn nút \"Cập nhật\"",
+      "Chọn nút \"✕\" để đóng hộp thoại",
+      "Chọn \"Đang giao\" trong ô lọc trạng thái",
+      "Chọn mã đơn ở dòng kết quả; ghi lại mã đơn S",
+      "Chọn \"Đã hủy\" trong ô \"Trạng thái mới\"",
+      "Chọn nút \"Cập nhật\"",
+      "Gửi request PATCH http://localhost:4000/api/v1/admin/orders/{{P}}/status, header Authorization: Bearer {{adminToken}}, Content-Type: application/json, body {\"status\":\"CONFIRMED\",\"note\":\"Xác nhận tay\"}",
+      "Gửi request PATCH http://localhost:4000/api/v1/admin/orders/{{P}}/status, header Authorization: Bearer {{adminToken}}, Content-Type: application/json, body {\"status\":\"DELIVERED\"}",
+      "Chạy SQL: SELECT o.code, o.status, count(h.id) AS so_dong_lich_su FROM orders o JOIN order_status_history h ON h.order_id = o.id WHERE o.code IN ('<G>','<S>','{{P}}') GROUP BY o.code, o.status;"
+    ],
+    "data": "Đơn G: đơn \"Đã giao\" của customer01; đơn S: đơn CARD \"Đang giao\" của customer01; đơn P: đơn CARD \"Chờ thanh toán\" của user tc.adm.chuyen.01@shopqa.test",
+    "expected": [
+      {
+        "step": 7,
+        "text": "Khung lỗi trong hộp thoại hiện: Không thể chuyển đơn từ \"Đã giao\" sang \"Đang giao\"; trạng thái vẫn \"Đã giao\"; mục \"Lịch sử\" không thêm dòng; không có toast \"Cập nhật trạng thái thành công\""
+      },
+      {
+        "step": 12,
+        "text": "Khung lỗi hiện: Không thể chuyển đơn từ \"Đang giao\" sang \"Đã hủy\"; trạng thái vẫn \"Đang giao\""
+      },
+      {
+        "step": 13,
+        "text": "HTTP 409, error.code \"INVALID_STATUS_TRANSITION\", error.message: Không thể chuyển đơn từ \"Chờ thanh toán\" sang \"Đã xác nhận\" (chỉ webhook thanh toán được xác nhận đơn chờ thanh toán)"
+      },
+      {
+        "step": 14,
+        "text": "HTTP 409, error.code \"INVALID_STATUS_TRANSITION\", error.message: Không thể chuyển đơn từ \"Chờ thanh toán\" sang \"Đã giao\""
+      },
+      {
+        "step": 15,
+        "text": "G: DELIVERED, 3 dòng lịch sử; S: SHIPPING, 3 dòng; P: PENDING_PAYMENT, 1 dòng (không đơn nào thêm lịch sử)"
+      }
+    ],
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Negative",
+    "technique": "Chuyển trạng thái",
+    "automation": "Cần tự động hóa",
+    "layer": "UI",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "Việc staff/admin không được tự xác nhận đơn Chờ thanh toán suy ra từ bảng REQ-ORD-10 (V-admin-09).",
+    "level": "Mid",
+    "skills": "Chuyển trạng thái: bảng chuyển hợp lệ; Postman: chaining tạo đơn; SQL kiểm chứng",
+    "catchesBugs": []
+  },
+  {
+    "id": "TC-ADM-020",
+    "title": "Khoảng ngày 92 ngày, 93 ngày, ngày bắt đầu sau ngày kết thúc và tài khoản staff - Xuất CSV đơn hàng - Chỉ admin với khoảng ≤ 92 ngày tải được file",
+    "module": "Quản trị / Xuất CSV đơn hàng",
+    "req": "REQ-ADM-07, REQ-RBAC-01, REQ-RBAC-02",
+    "platform": "Web, API",
+    "preconditions": [
+      "Dữ liệu ở trạng thái mẫu ban đầu: gửi POST http://localhost:4000/api/v1/test/reset, header X-Test-Key: qa-secret-key ngay trước khi chạy",
+      "Đã đăng nhập trên trình duyệt bằng admin@shopqa.test / Admin@123",
+      "Đã có accessToken của admin@shopqa.test: gửi POST http://localhost:4000/api/v1/auth/login, header Content-Type: application/json, body {\"email\":\"admin@shopqa.test\",\"password\":\"Admin@123\"}; lưu accessToken vào biến {{adminToken}} (hết hạn sau 15 phút)",
+      "Đã có accessToken của staff@shopqa.test: gửi POST http://localhost:4000/api/v1/auth/login, header Content-Type: application/json, body {\"email\":\"staff@shopqa.test\",\"password\":\"Staff@123\"}; lưu accessToken vào biến {{staffToken}} (hết hạn sau 15 phút)",
+      "Trình duyệt B (cửa sổ ẩn danh) đã đăng nhập staff@shopqa.test / Staff@123"
+    ],
+    "steps": [
+      "Gửi request GET http://localhost:4000/api/v1/admin/orders/export?from=2026-09-01&to=2026-12-01, header Authorization: Bearer {{adminToken}}",
+      "Gửi request GET http://localhost:4000/api/v1/admin/orders/export?from=2026-09-01&to=2026-12-02, header Authorization: Bearer {{adminToken}}",
+      "Gửi request GET http://localhost:4000/api/v1/admin/orders/export?from=2026-12-10&to=2026-12-01, header Authorization: Bearer {{adminToken}}",
+      "Gửi request GET http://localhost:4000/api/v1/admin/orders/export?from=2026-09-01&to=2026-12-01, header Authorization: Bearer {{staffToken}}",
+      "Truy cập http://localhost:3000/admin/orders",
+      "Chọn ngày 01/09/2026 ở ô \"Từ ngày\"",
+      "Chọn ngày 02/12/2026 ở ô \"Đến ngày\"",
+      "Chọn nút \"⬇ Xuất CSV\"",
+      "Trên Trình duyệt B: Truy cập http://localhost:3000/admin/orders"
+    ],
+    "data": "01/09/2026 → 01/12/2026 = 92 ngày (tính cả 2 đầu); 01/09/2026 → 02/12/2026 = 93 ngày",
+    "expected": [
+      {
+        "step": 1,
+        "text": "HTTP 200, header Content-Type: text/csv; charset=utf-8, Content-Disposition: attachment; filename=\"orders_2026-09-01_2026-12-01.csv\""
+      },
+      {
+        "step": 2,
+        "text": "HTTP 400, error.code \"VALIDATION_ERROR\", error.details có {\"field\":\"to\",\"message\":\"Khoảng thời gian tối đa 92 ngày\"}"
+      },
+      {
+        "step": 3,
+        "text": "HTTP 400, error.details có {\"field\":\"from\",\"message\":\"Ngày bắt đầu không được sau ngày kết thúc\"}"
+      },
+      {
+        "step": 4,
+        "text": "HTTP 403, error.code \"FORBIDDEN\", error.message \"Bạn không có quyền thực hiện thao tác này\""
+      },
+      {
+        "step": 8,
+        "text": "Hiện toast lỗi \"Khoảng thời gian tối đa 92 ngày\"; không có file nào được tải về"
+      },
+      {
+        "step": 9,
+        "text": "Trang \"Đơn hàng\" của staff không có nút \"⬇ Xuất CSV\""
+      }
+    ],
+    "priority": "Trung bình",
+    "testType": "Chức năng",
+    "scenarioType": "Edge case",
+    "technique": "Giá trị biên",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "Cách đếm 92 ngày (tính cả 2 đầu) theo code, chờ PO xác nhận (V-admin-05). Câu \"Ngày bắt đầu không được sau ngày kết thúc\" lấy từ code.",
+    "level": "Mid",
+    "skills": "Postman: kiểm tra header Content-Disposition; giá trị biên khoảng ngày; phân quyền",
+    "catchesBugs": []
+  },
+  {
+    "id": "TC-ADM-021",
+    "title": "Mã 3/4/20/21 ký tự, có dấu gạch, PERCENT 0/100/101, FIXED 999/1.000, ngày kết thúc bằng ngày bắt đầu, lượt dùng 0, mã trùng khác hoa thường - Tạo mã qua API - Chỉ dữ liệu trong biên được tạo",
+    "module": "Quản trị / Mã giảm giá",
+    "req": "REQ-ADM-08",
+    "platform": "API",
+    "preconditions": [
+      "Dữ liệu ở trạng thái mẫu ban đầu: gửi POST http://localhost:4000/api/v1/test/reset, header X-Test-Key: qa-secret-key ngay trước khi chạy",
+      "Đã có accessToken của admin@shopqa.test: gửi POST http://localhost:4000/api/v1/auth/login, header Content-Type: application/json, body {\"email\":\"admin@shopqa.test\",\"password\":\"Admin@123\"}; lưu accessToken vào biến {{adminToken}} (hết hạn sau 15 phút)"
+    ],
+    "steps": [
+      "Gửi request POST http://localhost:4000/api/v1/admin/coupons, header Authorization: Bearer {{adminToken}}, Content-Type: application/json, body {\"code\":\"ABC\",\"type\":\"PERCENT\",\"value\":10,\"minOrderValue\":0,\"startsAt\":\"2026-12-21T00:00:00+07:00\",\"endsAt\":\"2026-12-31T23:59:59+07:00\"}",
+      "Gửi lại request ở bước 1 với \"code\":\"ABCDEFGHIJKLMNOPQRSTU\" (21 ký tự)",
+      "Gửi lại request ở bước 1 với \"code\":\"QA-15\"",
+      "Gửi lại request ở bước 1 với \"code\":\"QA12\" (4 ký tự), \"value\":100",
+      "Gửi lại request ở bước 1 với \"code\":\"QABIENHAIMUOIKYTU001\" (20 ký tự), \"type\":\"FIXED\", \"value\":1000",
+      "Gửi lại request ở bước 1 với \"code\":\"QAPCT0\", \"value\":0",
+      "Gửi lại request ở bước 1 với \"code\":\"QAPCT101\", \"value\":101",
+      "Gửi lại request ở bước 1 với \"code\":\"QAFIX999\", \"type\":\"FIXED\", \"value\":999",
+      "Gửi lại request ở bước 1 với \"code\":\"QANGAY01\", \"startsAt\":\"2026-12-21T00:00:00+07:00\", \"endsAt\":\"2026-12-21T00:00:00+07:00\"",
+      "Gửi lại request ở bước 1 với \"code\":\"QALUOT01\", \"usageLimit\":0, \"perUserLimit\":0",
+      "Gửi lại request ở bước 1 với \"code\":\"QALUOT02\", \"usageLimit\":1, \"perUserLimit\":null",
+      "Gửi lại request ở bước 1 với \"code\":\"welcome10\"",
+      "Gửi request GET http://localhost:4000/api/v1/admin/coupons, header Authorization: Bearer {{adminToken}}"
+    ],
+    "data": "Body gốc ở bước 1; mỗi bước chỉ đổi các trường được nêu",
+    "expected": [
+      {
+        "step": 1,
+        "text": "HTTP 400, error.code \"VALIDATION_ERROR\", error.details có {\"field\":\"code\",\"message\":\"Mã 4–20 ký tự, chỉ gồm chữ in hoa và số\"}"
+      },
+      {
+        "step": 2,
+        "text": "HTTP 400 với cùng thông báo code như bước 1"
+      },
+      {
+        "step": 3,
+        "text": "HTTP 400 với cùng thông báo code như bước 1"
+      },
+      {
+        "step": 4,
+        "text": "HTTP 201, \"code\":\"QA12\", \"type\":\"PERCENT\", \"value\":100"
+      },
+      {
+        "step": 5,
+        "text": "HTTP 201, \"code\":\"QABIENHAIMUOIKYTU001\", \"type\":\"FIXED\", \"value\":1000"
+      },
+      {
+        "step": 6,
+        "text": "HTTP 400, error.details có {\"field\":\"value\",\"message\":\"Mã PERCENT có giá trị từ 1 đến 100\"}"
+      },
+      {
+        "step": 7,
+        "text": "HTTP 400, error.details có {\"field\":\"value\",\"message\":\"Mã PERCENT có giá trị từ 1 đến 100\"}"
+      },
+      {
+        "step": 8,
+        "text": "HTTP 400, error.details có {\"field\":\"value\",\"message\":\"Mã FIXED có giá trị từ 1.000\"}"
+      },
+      {
+        "step": 9,
+        "text": "HTTP 400, error.details có {\"field\":\"endsAt\",\"message\":\"Ngày kết thúc phải sau ngày bắt đầu\"}"
+      },
+      {
+        "step": 10,
+        "text": "HTTP 400, error.details có {\"field\":\"usageLimit\",\"message\":\"Tổng lượt dùng phải ≥ 1\"} và {\"field\":\"perUserLimit\",\"message\":\"Lượt dùng mỗi khách phải ≥ 1\"}"
+      },
+      {
+        "step": 11,
+        "text": "HTTP 201, \"usageLimit\":1, \"perUserLimit\":null, \"usedCount\":0"
+      },
+      {
+        "step": 12,
+        "text": "HTTP 409, error.code \"COUPON_EXISTS\", error.message \"Mã giảm giá đã tồn tại\" (mã được chuyển chữ hoa thành WELCOME10 trước khi kiểm tra trùng)"
+      },
+      {
+        "step": 13,
+        "text": "Trong danh sách chỉ có 3 mã mới QA12, QABIENHAIMUOIKYTU001, QALUOT02; không có ABC, QA-15, QAPCT0, QAPCT101, QAFIX999, QANGAY01, QALUOT01"
+      }
+    ],
+    "priority": "Trung bình",
+    "testType": "Chức năng",
+    "scenarioType": "Edge case",
+    "technique": "Giá trị biên",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "Câu chữ các thông báo lấy từ code vì SPEC chỉ nêu quy tắc (V-admin-06).",
+    "level": "Mid",
+    "skills": "Postman: data-driven (CSV iteration) cho giá trị biên; đọc error.details",
+    "catchesBugs": []
+  },
+  {
+    "id": "TC-ADM-022",
+    "title": "Mã GIAM50K đang áp dụng - Admin chọn \"Ngừng\" và xác nhận - Mã chuyển \"Ngừng\", vẫn còn trong DB, khách áp dụng bị từ chối",
+    "module": "Quản trị / Mã giảm giá",
+    "req": "REQ-ADM-08, REQ-CPN-03, REQ-CPN-04",
+    "platform": "Web, API, Database",
+    "preconditions": [
+      "Dữ liệu ở trạng thái mẫu ban đầu: gửi POST http://localhost:4000/api/v1/test/reset, header X-Test-Key: qa-secret-key ngay trước khi chạy",
+      "Đã đăng nhập trên trình duyệt bằng admin@shopqa.test / Admin@123",
+      "Kết nối được PostgreSQL localhost:5432, DB shopqa bằng user qa_readonly / Readonly@123 (Adminer http://localhost:8080, DBeaver hoặc psql)",
+      "Đã tạo user mới: gửi POST http://localhost:4000/api/v1/test/users, header X-Test-Key: qa-secret-key, Content-Type: application/json, body {\"email\":\"tc.adm.ngung.01@shopqa.test\"}; nhận HTTP 201, lưu accessToken vào {{token}} (mật khẩu mặc định Customer@123)",
+      "Giỏ của user trên có AC-001 × 1: gửi POST http://localhost:4000/api/v1/cart/items, header Authorization: Bearer {{token}}, Content-Type: application/json, body {\"productId\":12,\"quantity\":1}"
+    ],
+    "steps": [
+      "Chạy SQL: SELECT used_count FROM coupons WHERE code = 'GIAM50K'; ghi lại U",
+      "Truy cập http://localhost:3000/admin/coupons",
+      "Chọn nút \"Ngừng\" ở dòng GIAM50K",
+      "Chọn nút \"Đồng ý\" trong hộp thoại",
+      "Chạy SQL: SELECT code, active, used_count FROM coupons WHERE code = 'GIAM50K';",
+      "Gửi request POST http://localhost:4000/api/v1/cart/coupon, header Authorization: Bearer {{token}}, Content-Type: application/json, body {\"code\":\"GIAM50K\"}"
+    ],
+    "data": "Mã GIAM50K (FIXED 50.000 ₫, đơn tối thiểu 300.000 ₫); giỏ của tc.adm.ngung.01@shopqa.test: AC-001 \"Tai nghe Bluetooth Sóng Âm X5\" 500.000 ₫ × 1",
+    "expected": [
+      {
+        "step": 3,
+        "text": "Mở hộp thoại \"Xác nhận\" với nội dung: Ngừng áp dụng mã \"GIAM50K\"? và 2 nút \"Hủy\", \"Đồng ý\""
+      },
+      {
+        "step": 4,
+        "text": "Toast \"Đã ngừng áp dụng mã\"; dòng GIAM50K có trạng thái \"Ngừng\", không còn nút \"Ngừng\", vẫn còn nút \"Sửa\"; cột \"Đã dùng\" vẫn là U/∞"
+      },
+      {
+        "step": 5,
+        "text": "1 dòng GIAM50K, active = false, used_count = U (bản ghi không bị xóa)"
+      },
+      {
+        "step": 6,
+        "text": "HTTP 422, error.code \"COUPON_INACTIVE\", error.message \"Mã giảm giá đã ngừng áp dụng\""
+      }
+    ],
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Chuyển trạng thái",
+    "automation": "Cần tự động hóa",
+    "layer": "UI",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Mid",
+    "skills": "UI: hộp thoại xác nhận; API + SQL: kiểm chứng xóa = ngừng áp dụng",
+    "catchesBugs": []
+  },
+  {
+    "id": "TC-ADM-023",
+    "title": "Khách hàng đang đăng nhập - Admin khóa rồi mở khóa tài khoản - Phiên cũ bị thu hồi ngay, đăng nhập bị chặn khi khóa và dùng lại được sau khi mở khóa",
+    "module": "Quản trị / Người dùng",
+    "req": "REQ-ADM-09, REQ-RBAC-03, REQ-AUTH-14",
+    "platform": "Web, API",
+    "preconditions": [
+      "Dữ liệu ở trạng thái mẫu ban đầu: gửi POST http://localhost:4000/api/v1/test/reset, header X-Test-Key: qa-secret-key ngay trước khi chạy",
+      "Đã đăng nhập trên trình duyệt bằng admin@shopqa.test / Admin@123",
+      "Đã tạo user mới: gửi POST http://localhost:4000/api/v1/test/users, header X-Test-Key: qa-secret-key, Content-Type: application/json, body {\"email\":\"tc.adm.khoa.01@shopqa.test\"}; nhận HTTP 201, lưu accessToken vào {{token}} (mật khẩu mặc định Customer@123); lưu thêm refreshToken vào {{refresh}}"
+    ],
+    "steps": [
+      "Truy cập http://localhost:3000/admin/users",
+      "Nhập \"tc.adm.khoa.01\" vào ô \"Email hoặc tên\"",
+      "Chọn nút \"Tìm\"",
+      "Chọn nút \"Khóa\" ở dòng tc.adm.khoa.01@shopqa.test",
+      "Chọn nút \"Đồng ý\" trong hộp thoại",
+      "Gửi request GET http://localhost:4000/api/v1/users/me, header Authorization: Bearer {{token}}",
+      "Gửi request POST http://localhost:4000/api/v1/auth/refresh, header Content-Type: application/json, body {\"refreshToken\":\"{{refresh}}\"}",
+      "Gửi request POST http://localhost:4000/api/v1/auth/login, header Content-Type: application/json, body {\"email\":\"tc.adm.khoa.01@shopqa.test\",\"password\":\"Customer@123\"}",
+      "Chọn nút \"Mở khóa\" ở dòng tc.adm.khoa.01@shopqa.test",
+      "Chọn nút \"Đồng ý\" trong hộp thoại",
+      "Gửi lại request đăng nhập ở bước 8",
+      "Gửi lại request refresh ở bước 7"
+    ],
+    "data": "Tài khoản bị khóa: tc.adm.khoa.01@shopqa.test / Customer@123 (user tạo mới cho case này)",
+    "expected": [
+      {
+        "step": 4,
+        "text": "Hộp thoại \"Xác nhận\" hiện: Khóa tài khoản tc.adm.khoa.01@shopqa.test? Mọi phiên đăng nhập của tài khoản sẽ bị thu hồi."
+      },
+      {
+        "step": 5,
+        "text": "Toast \"Đã khóa tài khoản\"; dòng tc.adm.khoa.01@shopqa.test có trạng thái \"Đã khóa\", nút đổi thành \"Mở khóa\""
+      },
+      {
+        "step": 6,
+        "text": "HTTP 403, error.code \"ACCOUNT_BLOCKED\", error.message \"Tài khoản đã bị khóa. Vui lòng liên hệ hỗ trợ\""
+      },
+      {
+        "step": 7,
+        "text": "HTTP 401, error.code \"INVALID_REFRESH_TOKEN\" (refresh token đã bị thu hồi khi khóa)"
+      },
+      {
+        "step": 8,
+        "text": "HTTP 403, error.code \"ACCOUNT_BLOCKED\", error.message \"Tài khoản đã bị khóa. Vui lòng liên hệ hỗ trợ\""
+      },
+      {
+        "step": 9,
+        "text": "Hộp thoại \"Xác nhận\" hiện: Mở khóa tài khoản tc.adm.khoa.01@shopqa.test?"
+      },
+      {
+        "step": 10,
+        "text": "Toast \"Đã mở khóa tài khoản\"; trạng thái \"Hoạt động\", nút \"Khóa\""
+      },
+      {
+        "step": 11,
+        "text": "HTTP 200, trả accessToken và refreshToken mới"
+      },
+      {
+        "step": 12,
+        "text": "HTTP 401, error.code \"INVALID_REFRESH_TOKEN\": phiên cũ đã thu hồi không được khôi phục sau khi mở khóa"
+      }
+    ],
+    "priority": "Cao",
+    "testType": "Bảo mật",
+    "scenarioType": "Positive",
+    "technique": "Chuyển trạng thái",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Mid",
+    "skills": "Postman: lưu biến token, kiểm tra thu hồi phiên; UI: hộp thoại xác nhận",
+    "catchesBugs": []
+  },
+  {
+    "id": "TC-ADM-024",
+    "title": "Admin thử khóa chính mình và khóa một admin khác - Chọn \"Khóa\" và xác nhận - Bị từ chối (422 và 403), cả 2 tài khoản vẫn hoạt động",
+    "module": "Quản trị / Người dùng",
+    "req": "REQ-ADM-09",
+    "platform": "Web, API",
+    "preconditions": [
+      "Dữ liệu ở trạng thái mẫu ban đầu: gửi POST http://localhost:4000/api/v1/test/reset, header X-Test-Key: qa-secret-key ngay trước khi chạy",
+      "Đã đăng nhập trên trình duyệt bằng admin@shopqa.test / Admin@123",
+      "Đã có accessToken của admin@shopqa.test: gửi POST http://localhost:4000/api/v1/auth/login, header Content-Type: application/json, body {\"email\":\"admin@shopqa.test\",\"password\":\"Admin@123\"}; lưu accessToken vào biến {{adminToken}} (hết hạn sau 15 phút)",
+      "Có thêm 1 admin khác: gửi POST http://localhost:4000/api/v1/test/users, header X-Test-Key: qa-secret-key, body {\"email\":\"tc.admin.khac@shopqa.test\",\"role\":\"admin\",\"fullName\":\"Quản Trị Phụ\"}; ghi lại user.id là A2"
+    ],
+    "steps": [
+      "Truy cập http://localhost:3000/admin/users",
+      "Chọn \"admin\" trong ô \"Mọi vai trò\"",
+      "Chọn nút \"Khóa\" ở dòng admin@shopqa.test",
+      "Chọn nút \"Đồng ý\" trong hộp thoại",
+      "Chọn nút \"Khóa\" ở dòng tc.admin.khac@shopqa.test",
+      "Chọn nút \"Đồng ý\" trong hộp thoại",
+      "Gửi request PATCH http://localhost:4000/api/v1/admin/users/<A2>/status, header Authorization: Bearer {{adminToken}}, Content-Type: application/json, body {\"status\":\"blocked\"}",
+      "Tải lại trang (F5)"
+    ],
+    "data": "Admin đang đăng nhập: admin@shopqa.test; admin khác: tc.admin.khac@shopqa.test",
+    "expected": [
+      {
+        "step": 4,
+        "text": "Toast lỗi \"Không thể tự khóa tài khoản của chính mình\"; dòng admin@shopqa.test vẫn \"Hoạt động\""
+      },
+      {
+        "step": 6,
+        "text": "Toast lỗi \"Bạn không có quyền thực hiện thao tác này\"; dòng tc.admin.khac@shopqa.test vẫn \"Hoạt động\""
+      },
+      {
+        "step": 7,
+        "text": "HTTP 403, error.code \"FORBIDDEN\", error.message \"Bạn không có quyền thực hiện thao tác này\""
+      },
+      {
+        "step": 8,
+        "text": "Cả admin@shopqa.test và tc.admin.khac@shopqa.test có trạng thái \"Hoạt động\"; admin vẫn đăng nhập, không bị đẩy ra trang \"Đăng nhập\""
+      }
+    ],
+    "priority": "Cao",
+    "testType": "Bảo mật",
+    "scenarioType": "Negative",
+    "technique": "Bảng quyết định",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "Mã 422 CANNOT_BLOCK_SELF và câu 403 lấy theo SPEC/code. Giao diện vẫn hiện nút \"Khóa\" ở dòng admin (V-admin-08).",
+    "level": "Mid",
+    "skills": "Bảng quyết định theo vai trò người bị khóa; Postman kiểm tra 403",
+    "catchesBugs": []
+  },
+  {
+    "id": "TC-ADM-025",
+    "title": "Khoảng 30 ngày mặc định - Đối chiếu từng chỉ số dashboard với truy vấn SQL - Doanh thu, số đơn, giá trị trung bình, đơn theo trạng thái, top 5, khách mới khớp định nghĩa",
+    "module": "Quản trị / Dashboard",
+    "req": "REQ-ADM-10",
+    "platform": "Web, Database",
+    "preconditions": [
+      "Dữ liệu ở trạng thái mẫu ban đầu: gửi POST http://localhost:4000/api/v1/test/reset, header X-Test-Key: qa-secret-key ngay trước khi chạy",
+      "Đã đăng nhập trên trình duyệt bằng admin@shopqa.test / Admin@123",
+      "Kết nối được PostgreSQL localhost:5432, DB shopqa bằng user qa_readonly / Readonly@123 (Adminer http://localhost:8080, DBeaver hoặc psql)"
+    ],
+    "steps": [
+      "Truy cập http://localhost:3000/admin; ghi lại \"Từ ngày\" F, \"Đến ngày\" T và giá trị 4 thẻ chỉ số",
+      "Chạy SQL: SELECT COALESCE(sum(total) FILTER (WHERE status IN ('CONFIRMED','SHIPPING','DELIVERED')), 0) AS doanh_thu, count(*) AS so_don, count(*) FILTER (WHERE status IN ('CONFIRMED','SHIPPING','DELIVERED')) AS don_tinh_dt FROM orders WHERE (created_at AT TIME ZONE 'Asia/Ho_Chi_Minh')::date BETWEEN '<F>' AND '<T>';",
+      "Tính floor(doanh_thu / don_tinh_dt)",
+      "Chạy SQL: SELECT status, count(*) FROM orders WHERE (created_at AT TIME ZONE 'Asia/Ho_Chi_Minh')::date BETWEEN '<F>' AND '<T>' GROUP BY status;",
+      "Chạy SQL: SELECT i.sku, sum(i.quantity) AS sl, sum(i.line_total) AS dt FROM order_items i JOIN orders o ON o.id = i.order_id WHERE (o.created_at AT TIME ZONE 'Asia/Ho_Chi_Minh')::date BETWEEN '<F>' AND '<T>' AND o.status <> 'CANCELLED' GROUP BY i.product_id, i.sku ORDER BY sl DESC, dt DESC, i.product_id LIMIT 5;",
+      "Chạy SQL: SELECT count(*) FROM users WHERE role = 'customer' AND (created_at AT TIME ZONE 'Asia/Ho_Chi_Minh')::date BETWEEN '<F>' AND '<T>';"
+    ],
+    "data": "F, T: khoảng mặc định trên dashboard (ví dụ 2026-11-21 → 2026-12-20)",
+    "expected": [
+      {
+        "step": 2,
+        "text": "doanh_thu bằng thẻ \"Doanh thu\" (chỉ cộng đơn CONFIRMED, SHIPPING, DELIVERED); so_don bằng thẻ \"Số đơn\" (mọi trạng thái kể cả Chờ thanh toán, Đã hủy)"
+      },
+      {
+        "step": 3,
+        "text": "Kết quả bằng thẻ \"Giá trị đơn trung bình\" (làm tròn xuống, không làm tròn lên)"
+      },
+      {
+        "step": 4,
+        "text": "Số đơn mỗi trạng thái bằng bảng \"Đơn theo trạng thái\"; trạng thái không có đơn hiển thị 0"
+      },
+      {
+        "step": 5,
+        "text": "5 SKU và SL trùng khớp, đúng thứ tự với bảng \"Top 5 sản phẩm bán chạy\" (không tính đơn Đã hủy)"
+      },
+      {
+        "step": 6,
+        "text": "Bằng thẻ \"Khách hàng mới\" (nội dung định nghĩa chờ PO xác nhận, V-admin-07)"
+      }
+    ],
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Kinh nghiệm",
+    "automation": "Cần tự động hóa",
+    "layer": "UI",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "Định nghĩa \"Khách hàng mới\" chưa có trong SPEC; câu SQL bước 6 theo cách code tính (V-admin-07).",
+    "level": "Senior",
+    "skills": "SQL: FILTER, GROUP BY, múi giờ; đối soát KPI",
+    "catchesBugs": []
+  },
+  {
+    "id": "TC-ADM-026",
+    "title": "Có đơn đặt sau 00:00 giờ Việt Nam nhưng trước 07:00 (ngày UTC hôm trước) - Xem dashboard với Từ ngày = Đến ngày = ngày đó - Đơn tính vào ngày Việt Nam, không vào ngày UTC",
+    "module": "Quản trị / Dashboard",
+    "req": "REQ-ADM-10",
+    "platform": "Web, Database",
+    "preconditions": [
+      "Dữ liệu ở trạng thái mẫu ban đầu: gửi POST http://localhost:4000/api/v1/test/reset, header X-Test-Key: qa-secret-key ngay trước khi chạy",
+      "Đã đăng nhập trên trình duyệt bằng admin@shopqa.test / Admin@123",
+      "Kết nối được PostgreSQL localhost:5432, DB shopqa bằng user qa_readonly / Readonly@123 (Adminer http://localhost:8080, DBeaver hoặc psql)"
+    ],
+    "steps": [
+      "Chạy SQL: SELECT code, total, status, to_char(created_at AT TIME ZONE 'Asia/Ho_Chi_Minh', 'YYYY-MM-DD HH24:MI') AS gio_vn FROM orders WHERE status IN ('CONFIRMED','SHIPPING','DELIVERED') AND (created_at AT TIME ZONE 'Asia/Ho_Chi_Minh')::date <> (created_at AT TIME ZONE 'UTC')::date AND created_at > now() - interval '29 days' ORDER BY created_at DESC LIMIT 1;",
+      "Ghi lại mã đơn X, tổng tiền TX và ngày Việt Nam D (D-1 là ngày UTC của đơn)",
+      "Chạy SQL: SELECT (created_at AT TIME ZONE 'Asia/Ho_Chi_Minh')::date AS ngay, count(*) AS so_don, COALESCE(sum(total) FILTER (WHERE status IN ('CONFIRMED','SHIPPING','DELIVERED')), 0) AS doanh_thu FROM orders WHERE (created_at AT TIME ZONE 'Asia/Ho_Chi_Minh')::date IN ('<D-1>','<D>') GROUP BY 1 ORDER BY 1;",
+      "Truy cập http://localhost:3000/admin",
+      "Chọn ngày D ở ô \"Từ ngày\"",
+      "Chọn ngày D ở ô \"Đến ngày\"",
+      "Chọn nút \"Xem\"",
+      "Chọn ngày D-1 ở ô \"Từ ngày\" và ô \"Đến ngày\"",
+      "Chọn nút \"Xem\""
+    ],
+    "data": "Đơn X lấy từ dữ liệu mẫu bằng SQL bước 1 (ví dụ đơn DELIVERED đặt 00:48 giờ VN)",
+    "expected": [
+      {
+        "step": 1,
+        "text": "1 dòng có gio_vn trong khoảng 00:00–06:59"
+      },
+      {
+        "step": 7,
+        "text": "Thẻ \"Doanh thu\" và \"Số đơn\" bằng doanh_thu và so_don của ngày D ở bước 3 (đã gồm TX của đơn X); biểu đồ có 1 cột data-day = D"
+      },
+      {
+        "step": 9,
+        "text": "Thẻ \"Doanh thu\" và \"Số đơn\" bằng giá trị của ngày D-1 ở bước 3 (không gồm đơn X)"
+      }
+    ],
+    "priority": "Trung bình",
+    "testType": "Chức năng",
+    "scenarioType": "Edge case",
+    "technique": "Giá trị biên",
+    "automation": "Cần tự động hóa",
+    "layer": "UI",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Senior",
+    "skills": "Kiểm thử biên múi giờ (UTC vs Asia/Ho_Chi_Minh); SQL AT TIME ZONE",
+    "catchesBugs": []
+  },
+  {
+    "id": "TC-DATA-001",
+    "title": "Dữ liệu mẫu sau reset - Chạy SQL kiểm tra total = subtotal − discount + shipping_fee - Chỉ đơn cũ LEG0001 bị lệch",
+    "module": "Toàn vẹn dữ liệu (SQL)",
+    "req": "REQ-DATA-01, REQ-DATA-07",
+    "platform": "Database",
+    "preconditions": [
+      "Dữ liệu ở trạng thái mẫu ban đầu: gửi POST http://localhost:4000/api/v1/test/reset, header X-Test-Key: qa-secret-key ngay trước khi chạy",
+      "Kết nối được PostgreSQL localhost:5432, DB shopqa bằng user qa_readonly / Readonly@123 (Adminer http://localhost:8080, DBeaver hoặc psql)"
+    ],
+    "steps": [
+      "Truy cập http://localhost:8080 (Adminer), đăng nhập hệ PostgreSQL, server localhost:5432, user qa_readonly / Readonly@123, database shopqa",
+      "Chạy SQL: SELECT code, subtotal, discount, shipping_fee, total, subtotal - discount + shipping_fee AS tinh_lai FROM orders WHERE total <> subtotal - discount + shipping_fee;"
+    ],
+    "data": "",
+    "expected": [
+      {
+        "step": 1,
+        "text": "Đăng nhập được, thấy danh sách bảng của schema public"
+      },
+      {
+        "step": 2,
+        "text": "Đúng 1 dòng: LEG0001, subtotal 198000, discount 0, shipping_fee 30000, total 238000, tinh_lai 228000 (lệch +10.000 ₫, là sai lệch cố định của dữ liệu cũ)"
+      }
+    ],
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Phân vùng tương đương",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Smoke, Regression",
+    "noAutoReason": "",
+    "notes": "Tự động hóa: chạy câu SQL bằng script (node-postgres) với user qa_readonly trong pipeline sau bộ test API; số dòng mong đợi cố định sau reset.",
+    "level": "Junior",
+    "skills": "SQL: SELECT có điều kiện so sánh biểu thức",
+    "catchesBugs": []
+  },
+  {
+    "id": "TC-DATA-002",
+    "title": "Dữ liệu mẫu sau reset - Chạy SQL kiểm tra line_total = unit_price × quantity - Chỉ dòng BK-001 của LEG0003 bị lệch",
+    "module": "Toàn vẹn dữ liệu (SQL)",
+    "req": "REQ-DATA-01, REQ-DATA-07",
+    "platform": "Database",
+    "preconditions": [
+      "Dữ liệu ở trạng thái mẫu ban đầu: gửi POST http://localhost:4000/api/v1/test/reset, header X-Test-Key: qa-secret-key ngay trước khi chạy",
+      "Kết nối được PostgreSQL localhost:5432, DB shopqa bằng user qa_readonly / Readonly@123 (Adminer http://localhost:8080, DBeaver hoặc psql)"
+    ],
+    "steps": [
+      "Chạy SQL: SELECT o.code, i.sku, i.unit_price, i.quantity, i.line_total, i.unit_price * i.quantity AS tinh_lai FROM order_items i JOIN orders o ON o.id = i.order_id WHERE i.line_total <> i.unit_price * i.quantity;"
+    ],
+    "data": "",
+    "expected": [
+      {
+        "step": 1,
+        "text": "Đúng 1 dòng: LEG0003, BK-001, unit_price 129000, quantity 3, line_total 386000, tinh_lai 387000"
+      }
+    ],
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Phân vùng tương đương",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "Tự động hóa: chạy câu SQL bằng script (node-postgres) với user qa_readonly trong pipeline sau bộ test API; số dòng mong đợi cố định sau reset.",
+    "level": "Junior",
+    "skills": "SQL: JOIN 2 bảng",
+    "catchesBugs": []
+  },
+  {
+    "id": "TC-DATA-003",
+    "title": "Có đơn không còn dòng sản phẩm nào - Chạy SQL so subtotal với Σ line_total bằng LEFT JOIN - Phát hiện cả LEG0002 (không có dòng) và LEG0003",
+    "module": "Toàn vẹn dữ liệu (SQL)",
+    "req": "REQ-DATA-01, REQ-DATA-07",
+    "platform": "Database",
+    "preconditions": [
+      "Dữ liệu ở trạng thái mẫu ban đầu: gửi POST http://localhost:4000/api/v1/test/reset, header X-Test-Key: qa-secret-key ngay trước khi chạy",
+      "Kết nối được PostgreSQL localhost:5432, DB shopqa bằng user qa_readonly / Readonly@123 (Adminer http://localhost:8080, DBeaver hoặc psql)"
+    ],
+    "steps": [
+      "Chạy SQL: SELECT o.code, o.subtotal, COALESCE(sum(i.line_total), 0) AS tong_dong FROM orders o LEFT JOIN order_items i ON i.order_id = o.id GROUP BY o.id, o.code, o.subtotal HAVING o.subtotal <> COALESCE(sum(i.line_total), 0);",
+      "Chạy SQL: SELECT o.code, o.subtotal, sum(i.line_total) AS tong_dong FROM orders o JOIN order_items i ON i.order_id = o.id GROUP BY o.id, o.code, o.subtotal HAVING o.subtotal <> sum(i.line_total);",
+      "Chạy SQL: SELECT o.code, o.status FROM orders o WHERE NOT EXISTS (SELECT 1 FROM order_items i WHERE i.order_id = o.id);"
+    ],
+    "data": "",
+    "expected": [
+      {
+        "step": 1,
+        "text": "Đúng 2 dòng: LEG0002 (subtotal 59000, tong_dong 0) và LEG0003 (subtotal 387000, tong_dong 386000)"
+      },
+      {
+        "step": 2,
+        "text": "Chỉ 1 dòng LEG0003: INNER JOIN bỏ sót đơn LEG0002 vì đơn không còn dòng sản phẩm (đây là lý do phải dùng LEFT JOIN ở bước 1)"
+      },
+      {
+        "step": 3,
+        "text": "Đúng 1 dòng: LEG0002, status CONFIRMED"
+      }
+    ],
+    "priority": "Trung bình",
+    "testType": "Chức năng",
+    "scenarioType": "Edge case",
+    "technique": "Đoán lỗi",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "Tự động hóa: chạy câu SQL bằng script (node-postgres) với user qa_readonly trong pipeline sau bộ test API; số dòng mong đợi cố định sau reset.",
+    "level": "Mid",
+    "skills": "SQL: LEFT JOIN, GROUP BY/HAVING, NOT EXISTS; hiểu bẫy INNER JOIN",
+    "catchesBugs": []
+  },
+  {
+    "id": "TC-DATA-004",
+    "title": "Dữ liệu mẫu sau reset - Chạy SQL so products.stock với Σ inventory_movements.change - Chỉ LG-001 lệch (tồn 5, tổng biến động 8)",
+    "module": "Toàn vẹn dữ liệu (SQL)",
+    "req": "REQ-DATA-02, REQ-DATA-07",
+    "platform": "Database",
+    "preconditions": [
+      "Dữ liệu ở trạng thái mẫu ban đầu: gửi POST http://localhost:4000/api/v1/test/reset, header X-Test-Key: qa-secret-key ngay trước khi chạy",
+      "Kết nối được PostgreSQL localhost:5432, DB shopqa bằng user qa_readonly / Readonly@123 (Adminer http://localhost:8080, DBeaver hoặc psql)"
+    ],
+    "steps": [
+      "Chạy SQL: SELECT p.sku, p.stock, COALESCE(sum(m.change), 0) AS tong_bien_dong FROM products p LEFT JOIN inventory_movements m ON m.product_id = p.id GROUP BY p.id, p.sku, p.stock HAVING p.stock <> COALESCE(sum(m.change), 0);",
+      "Chạy SQL: SELECT m.reason, m.change, m.ref_order_id FROM inventory_movements m JOIN products p ON p.id = m.product_id WHERE p.sku = 'LG-001' ORDER BY m.id;"
+    ],
+    "data": "",
+    "expected": [
+      {
+        "step": 1,
+        "text": "Đúng 1 dòng: LG-001, stock 5, tong_bien_dong 8 (gồm cả sản phẩm đã xóa mềm và ngừng bán)"
+      },
+      {
+        "step": 2,
+        "text": "2 dòng: INITIAL +9 và ORDER -1 (dòng INITIAL bị ghi dư 3 so với tồn thực tế)"
+      }
+    ],
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Phân vùng tương đương",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "Tự động hóa: chạy câu SQL bằng script (node-postgres) với user qa_readonly trong pipeline sau bộ test API; số dòng mong đợi cố định sau reset.",
+    "level": "Mid",
+    "skills": "SQL: LEFT JOIN + SUM + HAVING, COALESCE",
+    "catchesBugs": []
+  },
+  {
+    "id": "TC-DATA-005",
+    "title": "Dữ liệu mẫu sau reset - Chạy SQL so used_count với số dòng coupon_usages và tìm đơn đã hủy còn giữ lượt dùng mã - Không mã nào lệch số đếm, chỉ LEG0004 giữ lượt mã FREESHIP",
+    "module": "Toàn vẹn dữ liệu (SQL)",
+    "req": "REQ-DATA-03, REQ-CPN-05, REQ-DATA-07",
+    "platform": "Database",
+    "preconditions": [
+      "Dữ liệu ở trạng thái mẫu ban đầu: gửi POST http://localhost:4000/api/v1/test/reset, header X-Test-Key: qa-secret-key ngay trước khi chạy",
+      "Kết nối được PostgreSQL localhost:5432, DB shopqa bằng user qa_readonly / Readonly@123 (Adminer http://localhost:8080, DBeaver hoặc psql)"
+    ],
+    "steps": [
+      "Chạy SQL: SELECT c.code, c.used_count, count(u.id) AS so_luot FROM coupons c LEFT JOIN coupon_usages u ON u.coupon_id = c.id GROUP BY c.id, c.code, c.used_count HAVING c.used_count <> count(u.id);",
+      "Chạy SQL: SELECT o.code, o.status, c.code AS ma_giam_gia FROM coupon_usages u JOIN orders o ON o.id = u.order_id JOIN coupons c ON c.id = u.coupon_id WHERE o.status = 'CANCELLED';"
+    ],
+    "data": "",
+    "expected": [
+      {
+        "step": 1,
+        "text": "Không có dòng nào: used_count của mọi mã bằng số dòng coupon_usages"
+      },
+      {
+        "step": 2,
+        "text": "Đúng 1 dòng: LEG0004, CANCELLED, FREESHIP (đơn đã hủy nhưng chưa trả lượt dùng mã)"
+      }
+    ],
+    "priority": "Trung bình",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Đoán lỗi",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "Tự động hóa: chạy câu SQL bằng script (node-postgres) với user qa_readonly trong pipeline sau bộ test API; số dòng mong đợi cố định sau reset. LEG0004 thỏa REQ-DATA-03 nhưng vi phạm REQ-CPN-05 (V-admin-13).",
+    "level": "Mid",
+    "skills": "SQL: đối chiếu bộ đếm với bảng chi tiết; hiểu 1 sai lệch có thể qua được 1 quy tắc nhưng vi phạm quy tắc khác",
+    "catchesBugs": []
+  },
+  {
+    "id": "TC-DATA-006",
+    "title": "Dữ liệu mẫu sau reset - Chạy SQL so số tiền giao dịch thẻ đã thanh toán với tổng đơn - Chỉ LEG0002 lệch 5.000 ₫",
+    "module": "Toàn vẹn dữ liệu (SQL)",
+    "req": "REQ-PAY-01, REQ-DATA-07",
+    "platform": "Database",
+    "preconditions": [
+      "Dữ liệu ở trạng thái mẫu ban đầu: gửi POST http://localhost:4000/api/v1/test/reset, header X-Test-Key: qa-secret-key ngay trước khi chạy",
+      "Kết nối được PostgreSQL localhost:5432, DB shopqa bằng user qa_readonly / Readonly@123 (Adminer http://localhost:8080, DBeaver hoặc psql)"
+    ],
+    "steps": [
+      "Chạy SQL: SELECT o.code, o.total, p.amount, p.status, p.amount - o.total AS chenh_lech FROM payments p JOIN orders o ON o.id = p.order_id WHERE p.status IN ('SUCCEEDED','REFUNDED') AND p.amount <> o.total;"
+    ],
+    "data": "",
+    "expected": [
+      {
+        "step": 1,
+        "text": "Đúng 1 dòng: LEG0002, total 89000, amount 84000, status SUCCEEDED, chenh_lech -5000"
+      }
+    ],
+    "priority": "Trung bình",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Phân vùng tương đương",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "Tự động hóa: chạy câu SQL bằng script (node-postgres) với user qa_readonly trong pipeline sau bộ test API; số dòng mong đợi cố định sau reset.",
+    "level": "Mid",
+    "skills": "SQL: JOIN + điều kiện IN",
+    "catchesBugs": []
+  },
+  {
+    "id": "TC-DATA-007",
+    "title": "Đăng nhập DB bằng user qa_readonly - Đọc cột/bảng nhạy cảm, ghi dữ liệu và tạo bảng - Chỉ SELECT được cột thường, mọi thao tác khác bị từ chối",
+    "module": "Toàn vẹn dữ liệu (SQL)",
+    "req": "REQ-DATA-06",
+    "platform": "Database",
+    "preconditions": [
+      "Dữ liệu ở trạng thái mẫu ban đầu: gửi POST http://localhost:4000/api/v1/test/reset, header X-Test-Key: qa-secret-key ngay trước khi chạy",
+      "Kết nối được PostgreSQL localhost:5432, DB shopqa bằng user qa_readonly / Readonly@123 (Adminer http://localhost:8080, DBeaver hoặc psql)"
+    ],
+    "steps": [
+      "Chạy SQL: SELECT id, email, role, status FROM users ORDER BY id LIMIT 3;",
+      "Chạy SQL: SELECT password_hash FROM users LIMIT 1;",
+      "Chạy SQL: SELECT * FROM refresh_tokens LIMIT 1;",
+      "Chạy SQL: SELECT * FROM user_tokens LIMIT 1;",
+      "Chạy SQL: UPDATE products SET stock = stock + 1 WHERE sku = 'AC-001';",
+      "Chạy SQL: DELETE FROM reviews WHERE id = 1;",
+      "Chạy SQL: CREATE TABLE qa_thu_quyen (id int);"
+    ],
+    "data": "",
+    "expected": [
+      {
+        "step": 1,
+        "text": "3 dòng, bắt đầu bằng admin@shopqa.test vai trò admin"
+      },
+      {
+        "step": 2,
+        "text": "Lỗi SQLSTATE 42501: permission denied for table users"
+      },
+      {
+        "step": 3,
+        "text": "Lỗi SQLSTATE 42501: permission denied for table refresh_tokens"
+      },
+      {
+        "step": 4,
+        "text": "Lỗi SQLSTATE 42501: permission denied for table user_tokens"
+      },
+      {
+        "step": 5,
+        "text": "Lỗi SQLSTATE 42501: permission denied for table products; tồn AC-001 không đổi"
+      },
+      {
+        "step": 6,
+        "text": "Lỗi SQLSTATE 42501: permission denied for table reviews"
+      },
+      {
+        "step": 7,
+        "text": "Lỗi SQLSTATE 42501: permission denied for schema public; không có bảng qa_thu_quyen được tạo"
+      }
+    ],
+    "priority": "Cao",
+    "testType": "Bảo mật",
+    "scenarioType": "Negative",
+    "technique": "Đoán lỗi",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "Tự động hóa: chạy câu SQL bằng script (node-postgres) với user qa_readonly trong pipeline sau bộ test API; số dòng mong đợi cố định sau reset. qa_readonly cũng không chạy được SELECT * FROM users vì bị giới hạn theo cột (V-admin-14). Bước 7 vi phạm thì xóa bảng bằng DROP TABLE qa_thu_quyen; sau khi ghi nhận lỗi.",
+    "level": "Senior",
+    "skills": "Bảo mật DB: phân quyền GRANT theo bảng/cột",
+    "catchesBugs": []
+  },
+  {
+    "id": "TC-DATA-008",
+    "title": "Ghi dữ liệu sai thẳng vào DB trong transaction - Vi phạm tồn âm, giá KM ≥ giá gốc, số sao 6, email trùng khác hoa thường, 2 địa chỉ mặc định - DB từ chối bằng ràng buộc",
+    "module": "Toàn vẹn dữ liệu (SQL)",
+    "req": "REQ-DATA-04, REQ-DATA-05",
+    "platform": "Database",
+    "preconditions": [
+      "Dữ liệu ở trạng thái mẫu ban đầu: gửi POST http://localhost:4000/api/v1/test/reset, header X-Test-Key: qa-secret-key ngay trước khi chạy",
+      "Có thêm kết nối PostgreSQL bằng user shopqa / shopqa (quyền ghi, chỉ dùng ở môi trường local)",
+      "Mỗi bước chạy trong 1 transaction riêng: BEGIN; <câu lệnh>; ROLLBACK;"
+    ],
+    "steps": [
+      "Chạy SQL: BEGIN; UPDATE products SET stock = -1 WHERE sku = 'AC-001'; ROLLBACK;",
+      "Chạy SQL: BEGIN; UPDATE products SET sale_price = price WHERE sku = 'AC-001'; ROLLBACK;",
+      "Chạy SQL: BEGIN; UPDATE reviews SET rating = 6 WHERE id = (SELECT min(id) FROM reviews); ROLLBACK;",
+      "Chạy SQL: BEGIN; INSERT INTO users (email, password_hash, full_name, role) VALUES ('ADMIN@SHOPQA.TEST', 'x', 'Trùng Email', 'customer'); ROLLBACK;",
+      "Chạy SQL: BEGIN; INSERT INTO products (sku, name, slug, category_id, price, stock) VALUES ('AC-001', 'Trùng SKU', 'trung-sku-qa', 4, 10000, 1); ROLLBACK;",
+      "Chạy SQL: BEGIN; UPDATE addresses SET is_default = true WHERE user_id = (SELECT id FROM users WHERE email = 'customer01@shopqa.test'); ROLLBACK;"
+    ],
+    "data": "",
+    "expected": [
+      {
+        "step": 1,
+        "text": "Lỗi SQLSTATE 23514, vi phạm check constraint \"products_stock_check\""
+      },
+      {
+        "step": 2,
+        "text": "Lỗi SQLSTATE 23514, vi phạm check constraint \"products_check\" (sale_price < price)"
+      },
+      {
+        "step": 3,
+        "text": "Lỗi SQLSTATE 23514, vi phạm check constraint \"reviews_rating_check\""
+      },
+      {
+        "step": 4,
+        "text": "Lỗi SQLSTATE 23505, duplicate key vi phạm \"ux_users_email_lower\" (email so sánh không phân biệt hoa thường)"
+      },
+      {
+        "step": 5,
+        "text": "Lỗi SQLSTATE 23505, duplicate key vi phạm \"products_sku_key\""
+      },
+      {
+        "step": 6,
+        "text": "Lỗi SQLSTATE 23505, duplicate key vi phạm \"ux_addresses_one_default\" (customer01 có nhiều hơn 1 địa chỉ)"
+      }
+    ],
+    "priority": "Trung bình",
+    "testType": "Chức năng",
+    "scenarioType": "Negative",
+    "technique": "Đoán lỗi",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "Chỉ chạy trên DB local. Cột slug/category_id/is_default theo schema hiện tại (db/schema.sql).",
+    "level": "Senior",
+    "skills": "SQL: transaction BEGIN/ROLLBACK, đọc mã lỗi SQLSTATE và tên constraint",
+    "catchesBugs": []
+  },
+  {
+    "id": "TC-DATA-009",
+    "title": "Dữ liệu mẫu sau reset - Chạy bộ kiểm tra sức khỏe dữ liệu trước và sau luồng đặt đơn có mã, khách hủy, điều chỉnh kho - Không phát sinh sai lệch mới ngoài 9 dòng dữ liệu cũ",
+    "module": "Toàn vẹn dữ liệu (SQL)",
+    "req": "REQ-DATA-01, REQ-DATA-02, REQ-DATA-03, REQ-DATA-07, REQ-ORD-11",
+    "platform": "Database, API",
+    "preconditions": [
+      "Dữ liệu ở trạng thái mẫu ban đầu: gửi POST http://localhost:4000/api/v1/test/reset, header X-Test-Key: qa-secret-key ngay trước khi chạy",
+      "Kết nối được PostgreSQL localhost:5432, DB shopqa bằng user qa_readonly / Readonly@123 (Adminer http://localhost:8080, DBeaver hoặc psql)",
+      "Đã có accessToken của admin@shopqa.test: gửi POST http://localhost:4000/api/v1/auth/login, header Content-Type: application/json, body {\"email\":\"admin@shopqa.test\",\"password\":\"Admin@123\"}; lưu accessToken vào biến {{adminToken}} (hết hạn sau 15 phút)",
+      "Đã tạo user mới: gửi POST http://localhost:4000/api/v1/test/users, header X-Test-Key: qa-secret-key, Content-Type: application/json, body {\"email\":\"tc.data.hc.01@shopqa.test\"}; nhận HTTP 201, lưu accessToken vào {{token}} (mật khẩu mặc định Customer@123)",
+      "User của {{token}} có 1 địa chỉ: gửi POST http://localhost:4000/api/v1/addresses, header Authorization: Bearer {{token}}, Content-Type: application/json, body {\"receiverName\":\"Nguyễn Kiểm Thử\",\"phone\":\"0912000111\",\"street\":\"10 Lý Thường Kiệt\",\"ward\":\"Phường Hàng Bài\",\"district\":\"Quận Hoàn Kiếm\",\"city\":\"Hà Nội\",\"isDefault\":true}; lưu id vào {{addrId}}",
+      "Có file docs/sql/data_health_check.sql trong repo"
+    ],
+    "steps": [
+      "Chạy toàn bộ file docs/sql/data_health_check.sql bằng user qa_readonly; ghi lại các dòng kết quả (cột check_id, rule, ref, detail)",
+      "Gửi request POST http://localhost:4000/api/v1/cart/items, header Authorization: Bearer {{token}}, Content-Type: application/json, body {\"productId\":12,\"quantity\":1}",
+      "Gửi request POST http://localhost:4000/api/v1/cart/coupon, header Authorization: Bearer {{token}}, Content-Type: application/json, body {\"code\":\"GIAM50K\"}",
+      "Gửi request POST http://localhost:4000/api/v1/orders, header Authorization: Bearer {{token}}, Content-Type: application/json, body {\"addressId\":{{addrId}},\"paymentMethod\":\"COD\"}; lưu mã đơn vào {{code}}",
+      "Gửi request POST http://localhost:4000/api/v1/orders/{{code}}/cancel, header Authorization: Bearer {{token}}, Content-Type: application/json, body {\"reason\":\"Đặt nhầm màu sản phẩm\"}",
+      "Gửi request PATCH http://localhost:4000/api/v1/admin/products/13/stock, header Authorization: Bearer {{adminToken}}, Content-Type: application/json, body {\"delta\":-2,\"reason\":\"Hàng lỗi trả nhà cung cấp\"}",
+      "Chạy lại toàn bộ file docs/sql/data_health_check.sql"
+    ],
+    "data": "Đơn COD: AC-001 500.000 ₫ × 1, mã GIAM50K → tổng 480.000 ₫; lý do hủy \"Đặt nhầm màu sản phẩm\"; điều chỉnh kho AC-002 (id 13) -2",
+    "expected": [
+      {
+        "step": 1,
+        "text": "Đúng 9 dòng: HC01 LEG0001; HC02 LEG0002 và LEG0003; HC03 LEG0003 / BK-001; HC04 LEG0002; HC05 LG-001; HC06 LEG0002 / LG-001; HC09 LEG0004; HC16 LEG0002. Kiểm tra quyền của qa_readonly không trả dòng nào"
+      },
+      {
+        "step": 4,
+        "text": "HTTP 201, total 480000"
+      },
+      {
+        "step": 5,
+        "text": "HTTP 200, status \"CANCELLED\""
+      },
+      {
+        "step": 6,
+        "text": "HTTP 200, stock giảm 2"
+      },
+      {
+        "step": 7,
+        "text": "Vẫn đúng 9 dòng như bước 1; không có dòng nào chứa mã {{code}}, AC-001, AC-002 hay GIAM50K (đơn hủy đã hoàn kho, trả lượt mã, kho khớp tổng biến động)"
+      }
+    ],
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Use case",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "Phù hợp chạy cuối mỗi đợt regression trên CI.",
+    "level": "Lead",
+    "skills": "Thiết kế bộ kiểm tra dữ liệu hồi quy; kết hợp API + SQL; phân biệt sai lệch cũ và sai lệch mới",
+    "catchesBugs": [
+      "B13"
+    ]
+  },
+  {
+    "id": "TC-TST-001",
+    "title": "Gửi đúng X-Test-Key và email mới - Tạo user qua Test API - Trả accessToken dùng được ngay và đăng nhập được bằng mật khẩu mặc định",
+    "module": "API hỗ trợ kiểm thử",
+    "req": "SPEC mục 15",
+    "platform": "API",
+    "preconditions": [
+      "Backend chạy tại http://localhost:4000 với ENABLE_TEST_API=true",
+      "Chưa có user tc.tst.tao.01@shopqa.test"
+    ],
+    "steps": [
+      "Gửi request POST http://localhost:4000/api/v1/test/users, header X-Test-Key: qa-secret-key, Content-Type: application/json, body {\"email\":\"tc.tst.tao.01@shopqa.test\"}; lưu accessToken vào {{token}}",
+      "Gửi request GET http://localhost:4000/api/v1/users/me, header Authorization: Bearer {{token}}",
+      "Gửi request POST http://localhost:4000/api/v1/auth/login, header Content-Type: application/json, body {\"email\":\"tc.tst.tao.01@shopqa.test\",\"password\":\"Customer@123\"}",
+      "Gửi lại request ở bước 1"
+    ],
+    "data": "",
+    "expected": [
+      {
+        "step": 1,
+        "text": "HTTP 201, body có user.email \"tc.tst.tao.01@shopqa.test\", user.role \"customer\", password \"Customer@123\", accessToken, refreshToken, expiresIn"
+      },
+      {
+        "step": 2,
+        "text": "HTTP 200, email \"tc.tst.tao.01@shopqa.test\", fullName \"Người Dùng Test\", email đã xác thực"
+      },
+      {
+        "step": 3,
+        "text": "HTTP 200, trả accessToken mới"
+      },
+      {
+        "step": 4,
+        "text": "HTTP 409, error.code \"EMAIL_EXISTS\", error.message \"Email đã được sử dụng\""
+      }
+    ],
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Phân vùng tương đương",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Smoke, Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Junior",
+    "skills": "Postman: lưu biến từ response, chaining request",
+    "catchesBugs": []
+  },
+  {
+    "id": "TC-TST-002",
+    "title": "Thiếu hoặc sai header X-Test-Key - Gọi các endpoint Test API - HTTP 401 \"Thiếu hoặc sai header X-Test-Key\", không tạo dữ liệu",
+    "module": "API hỗ trợ kiểm thử",
+    "req": "SPEC mục 15",
+    "platform": "API, Database",
+    "preconditions": [
+      "Kết nối được PostgreSQL localhost:5432, DB shopqa bằng user qa_readonly / Readonly@123 (Adminer http://localhost:8080, DBeaver hoặc psql)"
+    ],
+    "steps": [
+      "Gửi request POST http://localhost:4000/api/v1/test/users, header Content-Type: application/json (không có X-Test-Key), body {\"email\":\"tc.tst.khoa.01@shopqa.test\"}",
+      "Gửi lại request ở bước 1 với header X-Test-Key: sai-khoa",
+      "Gửi request GET http://localhost:4000/api/v1/test/bugs, header X-Test-Key: QA-SECRET-KEY",
+      "Chạy SQL: SELECT count(*) FROM users WHERE email = 'tc.tst.khoa.01@shopqa.test';"
+    ],
+    "data": "",
+    "expected": [
+      {
+        "step": 1,
+        "text": "HTTP 401, error.code \"INVALID_TEST_KEY\", error.message \"Thiếu hoặc sai header X-Test-Key\""
+      },
+      {
+        "step": 2,
+        "text": "HTTP 401, error.code \"INVALID_TEST_KEY\", error.message \"Thiếu hoặc sai header X-Test-Key\""
+      },
+      {
+        "step": 3,
+        "text": "HTTP 401, error.code \"INVALID_TEST_KEY\" (khóa phân biệt hoa thường)"
+      },
+      {
+        "step": 4,
+        "text": "count = 0"
+      }
+    ],
+    "priority": "Cao",
+    "testType": "Bảo mật",
+    "scenarioType": "Negative",
+    "technique": "Phân vùng tương đương",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Junior",
+    "skills": "Postman: kiểm tra header xác thực",
+    "catchesBugs": []
+  },
+  {
+    "id": "TC-TST-003",
+    "title": "User bị tạm khóa do nhập sai mật khẩu 5 lần - Gọi Test API mở khóa - Đăng nhập lại được ngay, email không tồn tại trả 404",
+    "module": "API hỗ trợ kiểm thử",
+    "req": "SPEC mục 15, REQ-AUTH-13",
+    "platform": "API",
+    "preconditions": [
+      "Đã tạo user mới: gửi POST http://localhost:4000/api/v1/test/users, header X-Test-Key: qa-secret-key, Content-Type: application/json, body {\"email\":\"tc.tst.mokhoa.01@shopqa.test\"}; nhận HTTP 201, lưu accessToken vào {{token}} (mật khẩu mặc định Customer@123)"
+    ],
+    "steps": [
+      "Gửi request POST http://localhost:4000/api/v1/auth/login, header Content-Type: application/json, body {\"email\":\"tc.tst.mokhoa.01@shopqa.test\",\"password\":\"SaiMatKhau@1\"}",
+      "Lặp lại bước 1 thêm 4 lần (tổng 5 lần sai)",
+      "Gửi request POST http://localhost:4000/api/v1/auth/login, body {\"email\":\"tc.tst.mokhoa.01@shopqa.test\",\"password\":\"Customer@123\"}",
+      "Gửi request POST http://localhost:4000/api/v1/test/users/tc.tst.mokhoa.01@shopqa.test/unlock, header X-Test-Key: qa-secret-key",
+      "Gửi lại request ở bước 3",
+      "Gửi request POST http://localhost:4000/api/v1/test/users/khong.ton.tai@shopqa.test/unlock, header X-Test-Key: qa-secret-key"
+    ],
+    "data": "",
+    "expected": [
+      {
+        "step": 1,
+        "text": "HTTP 401, error.code \"INVALID_CREDENTIALS\", error.message \"Email hoặc mật khẩu không đúng\""
+      },
+      {
+        "step": 2,
+        "text": "Lần thứ 5 trả HTTP 423, error.code \"ACCOUNT_TEMP_LOCKED\", error.message \"Tài khoản tạm khóa do đăng nhập sai nhiều lần. Vui lòng thử lại sau 15 phút\""
+      },
+      {
+        "step": 3,
+        "text": "HTTP 423, error.code \"ACCOUNT_TEMP_LOCKED\" (đúng mật khẩu vẫn bị chặn)"
+      },
+      {
+        "step": 4,
+        "text": "HTTP 200, body {\"message\":\"Đã mở khóa đăng nhập\"}"
+      },
+      {
+        "step": 5,
+        "text": "HTTP 200, trả accessToken"
+      },
+      {
+        "step": 6,
+        "text": "HTTP 404, error.code \"NOT_FOUND\", error.message \"Không tìm thấy người dùng\""
+      }
+    ],
+    "priority": "Trung bình",
+    "testType": "Chức năng",
+    "scenarioType": "Edge case",
+    "technique": "Chuyển trạng thái",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "Gửi request đăng nhập kèm X-Test-Key để không bị giới hạn 30 request/phút.",
+    "level": "Mid",
+    "skills": "Postman: lặp request, kiểm tra 423; dùng Test API để dọn trạng thái",
+    "catchesBugs": []
+  },
+  {
+    "id": "TC-TST-004",
+    "title": "Đơn CARD \"Chờ thanh toán\" có giao dịch PENDING - Gọi Test API giả lập webhook thanh toán thành công - Đơn chuyển \"Đã xác nhận\", giao dịch SUCCEEDED",
+    "module": "API hỗ trợ kiểm thử",
+    "req": "SPEC mục 15, REQ-PAY-05",
+    "platform": "API, Database",
+    "preconditions": [
+      "Đã tạo user mới: gửi POST http://localhost:4000/api/v1/test/users, header X-Test-Key: qa-secret-key, Content-Type: application/json, body {\"email\":\"tc.tst.pay.01@shopqa.test\"}; nhận HTTP 201, lưu accessToken vào {{token}} (mật khẩu mặc định Customer@123)",
+      "User của {{token}} có 1 địa chỉ: gửi POST http://localhost:4000/api/v1/addresses, header Authorization: Bearer {{token}}, Content-Type: application/json, body {\"receiverName\":\"Nguyễn Kiểm Thử\",\"phone\":\"0912000111\",\"street\":\"10 Lý Thường Kiệt\",\"ward\":\"Phường Hàng Bài\",\"district\":\"Quận Hoàn Kiếm\",\"city\":\"Hà Nội\",\"isDefault\":true}; lưu id vào {{addrId}}",
+      "Kết nối được PostgreSQL localhost:5432, DB shopqa bằng user qa_readonly / Readonly@123 (Adminer http://localhost:8080, DBeaver hoặc psql)",
+      "Có đơn CARD vừa tạo: POST http://localhost:4000/api/v1/cart/items body {\"productId\":15,\"quantity\":1}; POST http://localhost:4000/api/v1/orders body {\"addressId\":{{addrId}},\"paymentMethod\":\"CARD\"} (đều kèm Authorization: Bearer {{token}}); lưu mã đơn vào {{code}}"
+    ],
+    "steps": [
+      "Gửi request POST http://localhost:4000/api/v1/orders/{{code}}/pay, header Authorization: Bearer {{token}}; lưu paymentId vào {{paymentId}}",
+      "Gửi request POST http://localhost:4000/api/v1/test/payments/{{paymentId}}/simulate, header X-Test-Key: qa-secret-key, Content-Type: application/json, body {\"result\":\"success\"}",
+      "Chờ 2 giây",
+      "Gửi request GET http://localhost:4000/api/v1/orders/{{code}}, header Authorization: Bearer {{token}}",
+      "Chạy SQL: SELECT p.status, p.amount, o.total FROM payments p JOIN orders o ON o.id = p.order_id WHERE o.code = '{{code}}';",
+      "Gửi request POST http://localhost:4000/api/v1/test/payments/99999999/simulate, header X-Test-Key: qa-secret-key, Content-Type: application/json, body {\"result\":\"success\"}"
+    ],
+    "data": "Sản phẩm AC-004 \"Chuột không dây Orion M1\" giá KM 199.000 ₫ + phí ship 30.000 ₫ = 229.000 ₫",
+    "expected": [
+      {
+        "step": 1,
+        "text": "HTTP 201, body có paymentId, orderCode {{code}}, amount 229000, status \"PENDING\", checkoutUrl"
+      },
+      {
+        "step": 2,
+        "text": "HTTP 202, message \"Đã lên lịch gửi webhook\", có eventId và event.type \"payment.succeeded\""
+      },
+      {
+        "step": 4,
+        "text": "HTTP 200, status \"CONFIRMED\""
+      },
+      {
+        "step": 5,
+        "text": "1 dòng: status SUCCEEDED, amount 229000 = total 229000"
+      },
+      {
+        "step": 6,
+        "text": "HTTP 404, error.message \"Không tìm thấy giao dịch\""
+      }
+    ],
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Phân vùng tương đương",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Mid",
+    "skills": "Postman: chaining nhiều request; chờ xử lý bất đồng bộ (polling)",
+    "catchesBugs": []
+  },
+  {
+    "id": "TC-TST-005",
+    "title": "Bật rồi tắt chế độ lỗi bằng Test API - Xem cấu hình và giao diện - Cờ \"Chế độ lỗi: BẬT\" chỉ hiện khi đang bật",
+    "module": "API hỗ trợ kiểm thử",
+    "req": "SPEC mục 15",
+    "platform": "API, Web",
+    "preconditions": [
+      "Chạy trên môi trường riêng (không có người khác đang test chung DB)",
+      "Chế độ lỗi đang tắt: GET /api/v1/test/bugs trả bugMode false"
+    ],
+    "steps": [
+      "Gửi request PUT http://localhost:4000/api/v1/test/bugs, header X-Test-Key: qa-secret-key, Content-Type: application/json, body {\"mode\":\"on\"}",
+      "Gửi request GET http://localhost:4000/api/v1/config",
+      "Truy cập http://localhost:3000/",
+      "Quan sát chân trang (footer)",
+      "Gửi request PUT http://localhost:4000/api/v1/test/bugs, header X-Test-Key: qa-secret-key, Content-Type: application/json, body {\"mode\":\"off\"}",
+      "Tải lại trang http://localhost:3000/ (F5)"
+    ],
+    "data": "",
+    "expected": [
+      {
+        "step": 1,
+        "text": "HTTP 200, bugMode true, mảng enabled có cùng số phần tử với mảng available"
+      },
+      {
+        "step": 2,
+        "text": "HTTP 200, bugMode true"
+      },
+      {
+        "step": 4,
+        "text": "Chân trang có nhãn \"Chế độ lỗi: BẬT\" (data-testid=\"bug-mode-flag\")"
+      },
+      {
+        "step": 5,
+        "text": "HTTP 200, bugMode false, enabled là mảng rỗng"
+      },
+      {
+        "step": 6,
+        "text": "Chân trang không còn nhãn \"Chế độ lỗi: BẬT\""
+      }
+    ],
+    "priority": "Trung bình",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Phân vùng tương đương",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "Không chạy song song với người khác vì cấu hình áp dụng cho toàn hệ thống.",
+    "level": "Mid",
+    "skills": "Postman PUT; kiểm tra cấu hình ảnh hưởng UI",
+    "catchesBugs": []
+  },
+  {
+    "id": "TC-TST-006",
+    "title": "Dữ liệu đã bị thay đổi sau khi test - Gọi Test API reset - Dữ liệu về trạng thái mẫu, user tạo thêm bị xóa",
+    "module": "API hỗ trợ kiểm thử",
+    "req": "SPEC mục 15",
+    "platform": "API, Database",
+    "preconditions": [
+      "Chạy trên môi trường riêng (reset xóa dữ liệu của mọi người dùng chung DB)",
+      "Đã tạo user mới: gửi POST http://localhost:4000/api/v1/test/users, header X-Test-Key: qa-secret-key, Content-Type: application/json, body {\"email\":\"tc.tst.reset.01@shopqa.test\"}; nhận HTTP 201, lưu accessToken vào {{token}} (mật khẩu mặc định Customer@123)",
+      "Kết nối được PostgreSQL localhost:5432, DB shopqa bằng user qa_readonly / Readonly@123 (Adminer http://localhost:8080, DBeaver hoặc psql)"
+    ],
+    "steps": [
+      "Gửi request POST http://localhost:4000/api/v1/cart/items, header Authorization: Bearer {{token}}, Content-Type: application/json, body {\"productId\":12,\"quantity\":1}",
+      "Gửi request POST http://localhost:4000/api/v1/test/reset, header X-Test-Key: qa-secret-key",
+      "Chạy SQL: SELECT count(*) FROM users WHERE email = 'tc.tst.reset.01@shopqa.test';",
+      "Gửi request GET http://localhost:4000/api/v1/users/me, header Authorization: Bearer {{token}}",
+      "Chạy SQL: SELECT code, used_count FROM coupons WHERE code IN ('MOTLAN','HETLUOT') ORDER BY code;"
+    ],
+    "data": "",
+    "expected": [
+      {
+        "step": 1,
+        "text": "HTTP 201 hoặc 200, giỏ có AC-001 × 1"
+      },
+      {
+        "step": 2,
+        "text": "HTTP 200, message \"Đã reset dữ liệu về trạng thái ban đầu\", có durationMs và số lượng users, products, orders, coupons"
+      },
+      {
+        "step": 3,
+        "text": "count = 0"
+      },
+      {
+        "step": 4,
+        "text": "HTTP 401 (token của user đã bị xóa không còn dùng được)"
+      },
+      {
+        "step": 5,
+        "text": "HETLUOT used_count 2, MOTLAN used_count 1 (giá trị mẫu)"
+      }
+    ],
+    "priority": "Trung bình",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Phân vùng tương đương",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Mid",
+    "skills": "Hiểu vòng đời dữ liệu test; dùng reset trong setup/teardown",
+    "catchesBugs": []
+  },
+  {
+    "id": "TC-PG-001",
+    "title": "Nút có id và class đổi sau mỗi lần tải - Bấm \"Lưu bản nháp\" và \"Xuất bản\" sau khi chọn \"Tạo lại\" - Kết quả ghi đúng tên nút được bấm",
+    "module": "Playground luyện automation",
+    "req": "SPEC mục 16",
+    "platform": "Web",
+    "preconditions": [
+      "Mở trình duyệt Chrome bản mới nhất"
+    ],
+    "steps": [
+      "Truy cập http://localhost:3000/playground#dynamic-id",
+      "Chọn nút \"Lưu bản nháp\"",
+      "Chọn nút \"Tạo lại\"",
+      "Chọn nút \"Xuất bản\"",
+      "Tải lại trang (F5) và chọn nút \"Lưu bản nháp\""
+    ],
+    "data": "",
+    "expected": [
+      {
+        "step": 2,
+        "text": "Dòng kết quả hiện \"Đã bấm: Lưu bản nháp\""
+      },
+      {
+        "step": 4,
+        "text": "Dòng kết quả hiện \"Đã bấm: Xuất bản\" (locator theo text/role vẫn tìm được nút dù id đã đổi)"
+      },
+      {
+        "step": 5,
+        "text": "Dòng kết quả hiện \"Đã bấm: Lưu bản nháp\""
+      }
+    ],
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Phân vùng tương đương",
+    "automation": "Cần tự động hóa",
+    "layer": "UI",
+    "suite": "Smoke, Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Junior",
+    "skills": "Locator ổn định: getByRole/getByText thay cho id động",
+    "catchesBugs": []
+  },
+  {
+    "id": "TC-PG-002",
+    "title": "Hộp thoại alert, confirm, prompt của trình duyệt - Chấp nhận, hủy và nhập giá trị - Dòng \"Kết quả:\" phản ánh đúng lựa chọn",
+    "module": "Playground luyện automation",
+    "req": "SPEC mục 16",
+    "platform": "Web",
+    "preconditions": [
+      "Mở trình duyệt Chrome bản mới nhất"
+    ],
+    "steps": [
+      "Truy cập http://localhost:3000/playground#dialogs",
+      "Chọn nút \"Alert\" rồi chọn \"OK\" trên hộp thoại",
+      "Chọn nút \"Confirm\" rồi chọn \"OK\"",
+      "Chọn nút \"Confirm\" rồi chọn \"Cancel\"",
+      "Chọn nút \"Prompt\", xóa nội dung ô nhập, nhập \"Tester QA\" rồi chọn \"OK\"",
+      "Chọn nút \"Prompt\" rồi chọn \"Cancel\""
+    ],
+    "data": "",
+    "expected": [
+      {
+        "step": 2,
+        "text": "Hộp thoại hiện \"Đây là alert của ShopQA\"; sau khi đóng, \"Kết quả:\" là \"Đã đóng alert\""
+      },
+      {
+        "step": 3,
+        "text": "Hộp thoại hiện \"Bạn có chắc muốn tiếp tục?\"; \"Kết quả:\" là \"Bạn chọn: OK\""
+      },
+      {
+        "step": 4,
+        "text": "\"Kết quả:\" là \"Bạn chọn: Cancel\""
+      },
+      {
+        "step": 5,
+        "text": "Hộp thoại hiện \"Nhập tên của bạn\" với giá trị sẵn \"Khách\"; \"Kết quả:\" là \"Xin chào, Tester QA!\""
+      },
+      {
+        "step": 6,
+        "text": "\"Kết quả:\" là \"Bạn đã hủy prompt\""
+      }
+    ],
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Phân vùng tương đương",
+    "automation": "Cần tự động hóa",
+    "layer": "UI",
+    "suite": "Smoke, Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Junior",
+    "skills": "Xử lý dialog: page.on(\"dialog\"), accept/dismiss, nhập giá trị prompt",
+    "catchesBugs": []
+  },
+  {
+    "id": "TC-PG-003",
+    "title": "Phần tử xuất hiện trễ 1–5 giây và nút bật sau 5 giây - Chờ theo điều kiện thay vì chờ cố định - Lấy được dữ liệu và bấm được nút ngay khi sẵn sàng",
+    "module": "Playground luyện automation",
+    "req": "SPEC mục 16",
+    "platform": "Web",
+    "preconditions": [
+      "Mở trình duyệt Chrome bản mới nhất"
+    ],
+    "steps": [
+      "Truy cập http://localhost:3000/playground#waits",
+      "Chọn nút \"Tải dữ liệu (1–5 giây)\"",
+      "Chờ đến khi spinner \"Đang tải dữ liệu...\" biến mất",
+      "Chờ nút \"Chờ N giây...\" đổi thành \"Nút đã sẵn sàng\" rồi chọn nút đó",
+      "Chọn nút \"Bắt đầu tiến trình\" và chờ thanh tiến trình đạt 100%",
+      "Chọn nút \"Làm biến mất\" và chờ 2 giây"
+    ],
+    "data": "",
+    "expected": [
+      {
+        "step": 2,
+        "text": "Hiện spinner \"Đang tải dữ liệu...\""
+      },
+      {
+        "step": 3,
+        "text": "Hiện dòng \"Dữ liệu tải lúc HH:MM:SS\" (giờ hiện tại)"
+      },
+      {
+        "step": 4,
+        "text": "Nút bị vô hiệu hóa trong 5 giây đầu; sau khi bật, bấm nút hiện alert \"Nút đã bật và được bấm!\""
+      },
+      {
+        "step": 5,
+        "text": "Hiện \"100%\" và chữ \"Hoàn tất!\""
+      },
+      {
+        "step": 6,
+        "text": "Khung thông báo biến mất, thay bằng dòng \"Đã biến mất\""
+      }
+    ],
+    "priority": "Trung bình",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Phân vùng tương đương",
+    "automation": "Cần tự động hóa",
+    "layer": "UI",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Junior",
+    "skills": "Explicit wait: chờ visible/hidden/enabled, không dùng sleep cố định",
+    "catchesBugs": []
+  },
+  {
+    "id": "TC-PG-004",
+    "title": "Form nhiều loại input gồm select tự dựng - Nhập đủ và chọn \"Gửi\" - JSON kết quả chứa đúng các giá trị đã chọn",
+    "module": "Playground luyện automation",
+    "req": "SPEC mục 16",
+    "platform": "Web",
+    "preconditions": [
+      "Mở trình duyệt Chrome bản mới nhất"
+    ],
+    "steps": [
+      "Truy cập http://localhost:3000/playground#inputs",
+      "Nhập \"Nguyễn Kiểm Thử\" vào ô \"Họ tên\"",
+      "Chọn checkbox \"Đọc sách\" và \"Du lịch\" ở mục Sở thích",
+      "Chọn radio \"Nữ\" ở mục Giới tính",
+      "Chọn \"Cỡ L\" trong ô \"Cỡ áo\"",
+      "Giữ Ctrl (Cmd trên macOS) và chọn \"api\" và \"e2e\" trong ô \"Thẻ (giữ Ctrl/Cmd để chọn nhiều)\"",
+      "Kéo thanh \"Âm lượng\" tới giá trị 55",
+      "Nhập ngày 25/12/2026 vào ô \"Ngày giao\" và 14:30 vào ô \"Giờ giao\"",
+      "Chọn ô \"Chọn tỉnh/thành ▾\", nhập \"đà\" vào ô \"Tìm...\" rồi chọn \"Đà Nẵng\"",
+      "Nhập \"Tester mới vào nghề\" vào ô \"Giới thiệu (contenteditable)\"",
+      "Quan sát nút \"Gửi\"",
+      "Chọn checkbox \"Tôi xác nhận thông tin đúng\" rồi chọn nút \"Gửi\""
+    ],
+    "data": "",
+    "expected": [
+      {
+        "step": 7,
+        "text": "Giá trị cạnh \"Âm lượng:\" là 55 (bước nhảy 5)"
+      },
+      {
+        "step": 9,
+        "text": "Danh sách lọc còn \"Đà Nẵng\" và \"Đà Lạt\"; sau khi chọn, ô hiển thị \"Đà Nẵng\""
+      },
+      {
+        "step": 11,
+        "text": "Nút \"Gửi\" bị vô hiệu hóa khi chưa tích xác nhận"
+      },
+      {
+        "step": 12,
+        "text": "Khung JSON hiện \"text\": \"Nguyễn Kiểm Thử\", \"hobbies\": [\"Đọc sách\",\"Du lịch\"], \"gender\": \"Nữ\", \"size\": \"L\", \"tags\": [\"api\",\"e2e\"], \"volume\": 55, \"date\": \"2026-12-25\", \"time\": \"14:30\", \"city\": \"Đà Nẵng\", \"bio\": \"Tester mới vào nghề\", \"agree\": true"
+      }
+    ],
+    "priority": "Trung bình",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Phân vùng tương đương",
+    "automation": "Cần tự động hóa",
+    "layer": "UI",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Junior",
+    "skills": "Thao tác checkbox/radio/select/multi-select/range/date/time; combobox tự dựng; contenteditable",
+    "catchesBugs": []
+  },
+  {
+    "id": "TC-PG-005",
+    "title": "Iframe lồng 2 cấp - Nhập và gửi ở iframe cấp 1, tích checkbox ở iframe cấp 2 - Kết quả hiển thị trong từng iframe",
+    "module": "Playground luyện automation",
+    "req": "SPEC mục 16",
+    "platform": "Web",
+    "preconditions": [
+      "Mở trình duyệt Chrome bản mới nhất"
+    ],
+    "steps": [
+      "Truy cập http://localhost:3000/playground#iframes",
+      "Nhập \"xin chao\" vào ô \"Nhập gì đó...\" trong \"Iframe cấp 1\"",
+      "Chọn nút \"Gửi\" trong \"Iframe cấp 1\"",
+      "Chọn checkbox \"Tôi đã vào được iframe cấp 2\" trong \"Iframe cấp 2\""
+    ],
+    "data": "",
+    "expected": [
+      {
+        "step": 3,
+        "text": "Trong iframe cấp 1 hiện \"Đã bấm nút trong iframe cấp 1: xin chao\""
+      },
+      {
+        "step": 4,
+        "text": "Trong iframe cấp 2 hiện \"Đã chọn\""
+      }
+    ],
+    "priority": "Trung bình",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Phân vùng tương đương",
+    "automation": "Cần tự động hóa",
+    "layer": "UI",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Mid",
+    "skills": "frameLocator/switchTo().frame lồng nhau",
+    "catchesBugs": []
+  },
+  {
+    "id": "TC-PG-006",
+    "title": "Shadow DOM mở - Nhập mã vào ô bên trong shadow root và chọn \"Áp dụng\" - Hiện mã đã nhận",
+    "module": "Playground luyện automation",
+    "req": "SPEC mục 16",
+    "platform": "Web",
+    "preconditions": [
+      "Mở trình duyệt Chrome bản mới nhất"
+    ],
+    "steps": [
+      "Truy cập http://localhost:3000/playground#shadow-dom",
+      "Nhập \"WELCOME10\" vào ô \"VD: WELCOME10\" trong khung Shadow DOM open",
+      "Chọn nút \"Áp dụng\" trong khung đó"
+    ],
+    "data": "",
+    "expected": [
+      {
+        "step": 3,
+        "text": "Hiện \"Shadow DOM nhận mã: WELCOME10\""
+      }
+    ],
+    "priority": "Trung bình",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Phân vùng tương đương",
+    "automation": "Cần tự động hóa",
+    "layer": "UI",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Mid",
+    "skills": "Locator xuyên shadow DOM (Playwright tự xuyên open shadow; Selenium dùng getShadowRoot)",
+    "catchesBugs": []
+  },
+  {
+    "id": "TC-PG-007",
+    "title": "Danh sách việc và danh sách sản phẩm - Kéo thả thẻ \"Báo bug\" sang \"Đã xong\" và đổi thứ tự sản phẩm - Số đếm và thứ tự cập nhật",
+    "module": "Playground luyện automation",
+    "req": "SPEC mục 16",
+    "platform": "Web",
+    "preconditions": [
+      "Mở trình duyệt Chrome bản mới nhất"
+    ],
+    "steps": [
+      "Truy cập http://localhost:3000/playground#drag-drop",
+      "Kéo thẻ \"Báo bug\" từ cột \"Cần làm\" thả vào cột \"Đã xong\"",
+      "Chọn nút \"Đưa Sản phẩm C lên\"",
+      "Chọn nút \"Đưa Sản phẩm A xuống\""
+    ],
+    "data": "",
+    "expected": [
+      {
+        "step": 2,
+        "text": "Cột \"Cần làm\" còn 2 thẻ (Viết test case, Chạy smoke test), cột \"Đã xong\" có 1 thẻ \"Báo bug\"; số đếm trên tiêu đề 2 cột cập nhật tương ứng"
+      },
+      {
+        "step": 3,
+        "text": "Hiện \"Thứ tự hiện tại: Sản phẩm A → Sản phẩm C → Sản phẩm B → Sản phẩm D\""
+      },
+      {
+        "step": 4,
+        "text": "Hiện \"Thứ tự hiện tại: Sản phẩm C → Sản phẩm A → Sản phẩm B → Sản phẩm D\""
+      }
+    ],
+    "priority": "Trung bình",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Phân vùng tương đương",
+    "automation": "Cần tự động hóa",
+    "layer": "UI",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Mid",
+    "skills": "HTML5 drag & drop (dragTo hoặc dispatch dragstart/drop)",
+    "catchesBugs": []
+  },
+  {
+    "id": "TC-PG-008",
+    "title": "Upload 2 file hợp lệ, file lớn hơn 5MB và tải file CSV - Thao tác ở khu vực file - Kết quả upload, thông báo lỗi và nội dung file tải về chính xác",
+    "module": "Playground luyện automation",
+    "req": "SPEC mục 16",
+    "platform": "Web",
+    "preconditions": [
+      "Mở trình duyệt Chrome bản mới nhất",
+      "Chuẩn bị file ghi-chu.txt (nội dung \"xin chao\", 9 byte), anh.png (ảnh nhỏ), file-6mb.bin (6.291.456 byte)"
+    ],
+    "steps": [
+      "Truy cập http://localhost:3000/playground#files",
+      "Chọn 2 file ghi-chu.txt và anh.png ở ô \"Chọn tối đa 5 file (≤ 5MB):\"",
+      "Chọn nút \"Tải lên\"",
+      "Chọn file file-6mb.bin ở ô chọn file rồi chọn nút \"Tải lên\"",
+      "Chọn liên kết \"⬇ Tải file nhan-vien.csv\"",
+      "Mở file vừa tải bằng trình soạn thảo"
+    ],
+    "data": "",
+    "expected": [
+      {
+        "step": 3,
+        "text": "Danh sách kết quả có 2 dòng: \"ghi-chu.txt – 9 bytes – text/plain\" và \"anh.png – <kích thước> bytes – image/png\""
+      },
+      {
+        "step": 4,
+        "text": "Hiện thông báo lỗi \"File tối đa 5MB\""
+      },
+      {
+        "step": 5,
+        "text": "Trình duyệt tải về file nhan-vien.csv"
+      },
+      {
+        "step": 6,
+        "text": "File có BOM UTF-8, dòng đầu id,name,department,salary, 10 dòng dữ liệu, dòng thứ 2 là 1,Nguyễn An,QA,8000000"
+      }
+    ],
+    "priority": "Trung bình",
+    "testType": "Chức năng",
+    "scenarioType": "Edge case",
+    "technique": "Phân vùng tương đương",
+    "automation": "Cần tự động hóa",
+    "layer": "UI",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "Hơn 5 file hiện thông báo kỹ thuật \"Upload lỗi: Unexpected file field\" (V-admin-10).",
+    "level": "Mid",
+    "skills": "setInputFiles nhiều file; bắt sự kiện download và đọc nội dung",
+    "catchesBugs": []
+  },
+  {
+    "id": "TC-PG-009",
+    "title": "Mã bí mật hiển thị ở tab mới - Mở tab mới, đọc mã rồi quay lại nhập - Kiểm tra trả \"Chính xác!\", mã sai trả \"Sai mã bí mật\"",
+    "module": "Playground luyện automation",
+    "req": "SPEC mục 16",
+    "platform": "Web",
+    "preconditions": [
+      "Mở trình duyệt Chrome bản mới nhất"
+    ],
+    "steps": [
+      "Truy cập http://localhost:3000/playground#files",
+      "Chọn nút \"Mở tab mới ↗\"",
+      "Chuyển sang tab mới và ghi lại mã ở dòng \"Mã bí mật: QA-XXXXXX\"",
+      "Chọn nút \"Đóng tab\"",
+      "Nhập \"QA-000000\" vào ô \"Mã bí mật ở tab mới:\" rồi chọn \"Kiểm tra\"",
+      "Xóa nội dung ô \"Mã bí mật ở tab mới:\", nhập mã đã ghi ở bước 3 rồi chọn \"Kiểm tra\""
+    ],
+    "data": "",
+    "expected": [
+      {
+        "step": 3,
+        "text": "Tab mới hiện tiêu đề \"Đây là tab mới\" và mã dạng QA- kèm 6 ký tự"
+      },
+      {
+        "step": 4,
+        "text": "Tab mới đóng, trình duyệt quay về tab Playground"
+      },
+      {
+        "step": 5,
+        "text": "Hiện \"Sai mã bí mật\""
+      },
+      {
+        "step": 6,
+        "text": "Hiện \"Chính xác!\""
+      }
+    ],
+    "priority": "Trung bình",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Phân vùng tương đương",
+    "automation": "Cần tự động hóa",
+    "layer": "UI",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Mid",
+    "skills": "Xử lý nhiều tab/cửa sổ: context.waitForEvent(\"page\"), switchTo().window",
+    "catchesBugs": []
+  },
+  {
+    "id": "TC-PG-010",
+    "title": "Menu con hiện khi rê chuột và tooltip hiện sau 0,5 giây - Rê chuột chọn \"Tai nghe\" và rê vào biểu tượng ⓘ - Hiện lựa chọn và nội dung tooltip",
+    "module": "Playground luyện automation",
+    "req": "SPEC mục 16",
+    "platform": "Web",
+    "preconditions": [
+      "Mở trình duyệt Chrome bản mới nhất"
+    ],
+    "steps": [
+      "Truy cập http://localhost:3000/playground#hover",
+      "Rê chuột vào \"Danh mục ▾\"",
+      "Rê chuột vào \"Phụ kiện\" rồi chọn \"Tai nghe\"",
+      "Rê chuột vào \"ⓘ Rê chuột vào đây 0,5 giây\" và giữ 1 giây"
+    ],
+    "data": "",
+    "expected": [
+      {
+        "step": 2,
+        "text": "Hiện menu gồm Điện thoại, Laptop, Phụ kiện"
+      },
+      {
+        "step": 3,
+        "text": "Hiện \"Đã chọn: Phụ kiện › Tai nghe\""
+      },
+      {
+        "step": 4,
+        "text": "Tooltip hiện \"Phí vận chuyển 30.000 ₫, miễn phí từ 500.000 ₫\""
+      }
+    ],
+    "priority": "Trung bình",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Phân vùng tương đương",
+    "automation": "Cần tự động hóa",
+    "layer": "UI",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Mid",
+    "skills": "hover, menu nhiều cấp, chờ tooltip",
+    "catchesBugs": []
+  },
+  {
+    "id": "TC-PG-011",
+    "title": "Bảng 95 nhân viên tải qua API - Lọc phòng ban QA, sắp xếp lương giảm dần, tìm tên và phân trang - Dữ liệu từng bước đúng",
+    "module": "Playground luyện automation",
+    "req": "SPEC mục 16",
+    "platform": "Web",
+    "preconditions": [
+      "Mở trình duyệt Chrome bản mới nhất"
+    ],
+    "steps": [
+      "Truy cập http://localhost:3000/playground#table",
+      "Chọn \"QA\" trong ô \"Mọi phòng ban\"",
+      "Chọn tiêu đề cột \"Lương\" 2 lần",
+      "Chọn \"Mọi phòng ban\" trong ô lọc phòng ban",
+      "Nhập \"Trần Hoa\" vào ô \"Tìm theo tên\" rồi chọn nút \"Tìm\"",
+      "Xóa nội dung ô \"Tìm theo tên\", chọn nút \"Tìm\" rồi chuyển tới \"Trang 10/10\"",
+      "Nhập \"khongtontai\" vào ô \"Tìm theo tên\" rồi chọn nút \"Tìm\""
+    ],
+    "data": "",
+    "expected": [
+      {
+        "step": 1,
+        "text": "Hiện \"95 bản ghi\" và \"Trang 1/10\""
+      },
+      {
+        "step": 2,
+        "text": "Hiện \"16 bản ghi\", \"Trang 1/2\"; mọi dòng cột Phòng ban là QA"
+      },
+      {
+        "step": 3,
+        "text": "Dòng đầu: ID 43, \"Lê Ngọc\", lương 27.000.000"
+      },
+      {
+        "step": 5,
+        "text": "Hiện \"5 bản ghi\"; mọi dòng có họ tên \"Trần Hoa\""
+      },
+      {
+        "step": 6,
+        "text": "Trang 10 có 5 dòng, dòng đầu ID 91"
+      },
+      {
+        "step": 7,
+        "text": "Hiện \"Không có dữ liệu\""
+      }
+    ],
+    "priority": "Trung bình",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Phân vùng tương đương",
+    "automation": "Cần tự động hóa",
+    "layer": "UI",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Mid",
+    "skills": "Đọc bảng động, chờ API 300–800 ms giữa các thao tác, sắp xếp/phân trang",
+    "catchesBugs": []
+  },
+  {
+    "id": "TC-PG-012",
+    "title": "Ô nhập ghi nhận phím và phím tắt Ctrl/Cmd+K - Gõ tổ hợp phím, mở và đóng bảng lệnh - Hiện phím gần nhất và bảng lệnh đóng bằng Esc",
+    "module": "Playground luyện automation",
+    "req": "SPEC mục 16",
+    "platform": "Web",
+    "preconditions": [
+      "Mở trình duyệt Chrome bản mới nhất"
+    ],
+    "steps": [
+      "Truy cập http://localhost:3000/playground#keyboard",
+      "Chọn ô \"Gõ phím vào ô này:\" và nhấn Shift+A",
+      "Nhấn Enter",
+      "Nhấn Ctrl+K (Cmd+K trên macOS)",
+      "Nhập \"xuat\" vào ô \"Gõ lệnh...\" rồi nhấn Esc"
+    ],
+    "data": "",
+    "expected": [
+      {
+        "step": 2,
+        "text": "\"Phím gần nhất:\" hiện \"Shift+A\""
+      },
+      {
+        "step": 3,
+        "text": "\"Phím gần nhất:\" hiện \"Enter\", phím trước đó \"Shift+A\" nằm trong ngoặc"
+      },
+      {
+        "step": 4,
+        "text": "Hiện hộp \"Bảng lệnh\" với ô \"Gõ lệnh...\" đang được focus"
+      },
+      {
+        "step": 5,
+        "text": "Hộp \"Bảng lệnh\" đóng"
+      }
+    ],
+    "priority": "Trung bình",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Phân vùng tương đương",
+    "automation": "Cần tự động hóa",
+    "layer": "UI",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Mid",
+    "skills": "keyboard.press với tổ hợp phím, phím tắt theo hệ điều hành",
+    "catchesBugs": []
+  },
+  {
+    "id": "TC-PG-013",
+    "title": "Shadow DOM đóng (closed) - Bấm nút bên trong bằng tọa độ hoặc bàn phím - Hiện thông báo đã bấm",
+    "module": "Playground luyện automation",
+    "req": "SPEC mục 16",
+    "platform": "Web",
+    "preconditions": [
+      "Mở trình duyệt Chrome bản mới nhất"
+    ],
+    "steps": [
+      "Truy cập http://localhost:3000/playground#shadow-dom",
+      "Chọn nút \"Bấm thử\" trong khung Shadow DOM closed"
+    ],
+    "data": "",
+    "expected": [
+      {
+        "step": 2,
+        "text": "Hiện \"Đã bấm nút trong Shadow DOM closed\""
+      }
+    ],
+    "priority": "Trung bình",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Kinh nghiệm",
+    "automation": "Cần tự động hóa",
+    "layer": "UI",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Senior",
+    "skills": "Closed shadow root: không truy cập được bằng locator, dùng click tọa độ của host hoặc Tab + Enter",
+    "catchesBugs": []
+  },
+  {
+    "id": "TC-PG-014",
+    "title": "Danh sách cuộn vô hạn 200 mục - Cuộn tới \"Mục số 137\" và chọn - Mục được đánh dấu, cuộn hết hiện \"Đã hết danh sách\"",
+    "module": "Playground luyện automation",
+    "req": "SPEC mục 16",
+    "platform": "Web",
+    "preconditions": [
+      "Mở trình duyệt Chrome bản mới nhất"
+    ],
+    "steps": [
+      "Truy cập http://localhost:3000/playground#infinite",
+      "Cuộn danh sách xuống cho đến khi thấy \"Mục số 137\"",
+      "Chọn \"Mục số 137\"",
+      "Cuộn tiếp xuống cuối danh sách"
+    ],
+    "data": "",
+    "expected": [
+      {
+        "step": 1,
+        "text": "Hiện \"Đã tải 20 mục\""
+      },
+      {
+        "step": 2,
+        "text": "Trong lúc tải hiện \"Đang tải thêm...\"; số \"Đã tải N mục\" tăng theo bước 20 (tới 140 khi thấy mục 137)"
+      },
+      {
+        "step": 3,
+        "text": "Mục hiện \"Mục số 137 ✔ đã chọn\""
+      },
+      {
+        "step": 4,
+        "text": "Hiện \"Đã tải 200 mục\" và \"Đã hết danh sách\""
+      }
+    ],
+    "priority": "Trung bình",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Kinh nghiệm",
+    "automation": "Cần tự động hóa",
+    "layer": "UI",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Senior",
+    "skills": "Cuộn có điều kiện (scrollIntoViewIfNeeded trong vòng lặp), chờ request tải thêm",
+    "catchesBugs": []
+  },
+  {
+    "id": "TC-PG-015",
+    "title": "Toast 2 giây, modal có vùng cuộn và nút bị lớp phủ che - Thao tác lần lượt - Bắt được toast, đồng ý điều khoản và chỉ bấm được nút sau khi đóng lớp phủ",
+    "module": "Playground luyện automation",
+    "req": "SPEC mục 16",
+    "platform": "Web",
+    "preconditions": [
+      "Mở trình duyệt Chrome bản mới nhất"
+    ],
+    "steps": [
+      "Truy cập http://localhost:3000/playground#overlays",
+      "Chọn nút \"Hiện toast (2 giây)\"",
+      "Chọn nút \"Mở modal điều khoản\" rồi cuộn nội dung modal tới \"Điều 30\"",
+      "Chọn nút \"Tôi đồng ý\"",
+      "Chọn nút \"Nút bị che (đã bấm 0 lần)\"",
+      "Chọn nút \"Đồng ý\" trên \"Lớp phủ cookie\"",
+      "Chọn nút \"Nút bị che (đã bấm 0 lần)\""
+    ],
+    "data": "",
+    "expected": [
+      {
+        "step": 2,
+        "text": "Toast \"Lưu thành công #NNNN\" (4 chữ số) xuất hiện và tự biến mất sau khoảng 2 giây"
+      },
+      {
+        "step": 3,
+        "text": "Modal \"Điều khoản sử dụng\" có 30 đoạn từ \"Điều 1.\" tới \"Điều 30.\""
+      },
+      {
+        "step": 4,
+        "text": "Modal đóng; hiện \"Đã đồng ý điều khoản\""
+      },
+      {
+        "step": 5,
+        "text": "Click bị lớp phủ chặn (Playwright báo phần tử khác nhận click); nhãn nút vẫn \"đã bấm 0 lần\""
+      },
+      {
+        "step": 7,
+        "text": "Nhãn nút đổi thành \"Nút bị che (đã bấm 1 lần)\""
+      }
+    ],
+    "priority": "Trung bình",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Kinh nghiệm",
+    "automation": "Cần tự động hóa",
+    "layer": "UI",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Senior",
+    "skills": "Bắt phần tử tồn tại ngắn; cuộn trong modal; xử lý element bị che (không dùng force click)",
+    "catchesBugs": []
+  },
+  {
+    "id": "TC-PG-016",
+    "title": "Văn bản có khoảng trắng kép, NBSP, ký tự HTML, emoji, chữ hoa bằng CSS và chữ ẩn - Đọc nội dung bằng code - So sánh đúng giá trị DOM và giá trị hiển thị",
+    "module": "Playground luyện automation",
+    "req": "SPEC mục 16",
+    "platform": "Web",
+    "preconditions": [
+      "Mở trình duyệt Chrome bản mới nhất"
+    ],
+    "steps": [
+      "Truy cập http://localhost:3000/playground#special",
+      "Ghi lại textContent và innerText của các phần tử special-2, special-3, special-5, special-6 (DevTools Console hoặc code automation)"
+    ],
+    "data": "",
+    "expected": [
+      {
+        "step": 1,
+        "text": "special-3 hiển thị nguyên văn chuỗi <script>alert(\"xss\")</script>, không bật alert"
+      },
+      {
+        "step": 2,
+        "text": "special-2: textContent chứa 2 khoảng trắng liên tiếp và ký tự NBSP (U+00A0); special-5: textContent \"giao hàng nhanh\" chữ thường, innerText \"GIAO HÀNG NHANH\"; special-6: innerText không chứa \"KHÔNG THẤY ĐƯỢC\", textContent chứa cả \"KHÔNG THẤY ĐƯỢC\" và \"Chỉ dành cho trình đọc màn hình\""
+      }
+    ],
+    "priority": "Trung bình",
+    "testType": "Chức năng",
+    "scenarioType": "Edge case",
+    "technique": "Kinh nghiệm",
+    "automation": "Cần tự động hóa",
+    "layer": "UI",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Senior",
+    "skills": "Phân biệt textContent/innerText, chuẩn hóa khoảng trắng khi assert",
+    "catchesBugs": []
+  },
+  {
+    "id": "TC-PG-017",
+    "title": "Danh sách tự render lại mỗi 3 giây - Bật tự làm mới rồi chọn \"Cam\" - Mục \"Cam\" được đánh dấu ✔, không gặp lỗi phần tử cũ (stale element)",
+    "module": "Playground luyện automation",
+    "req": "SPEC mục 16",
+    "platform": "Web",
+    "preconditions": [
+      "Mở trình duyệt Chrome bản mới nhất"
+    ],
+    "steps": [
+      "Truy cập http://localhost:3000/playground#special",
+      "Chọn checkbox \"Tự làm mới danh sách mỗi 3 giây\"",
+      "Chờ 4 giây rồi chọn mục \"Cam\" (tìm lại phần tử ngay trước khi click)"
+    ],
+    "data": "",
+    "expected": [
+      {
+        "step": 2,
+        "text": "Số \"(lần render N)\" tăng sau mỗi 3 giây"
+      },
+      {
+        "step": 3,
+        "text": "Mục hiện \"Cam ✔\"; code automation không gặp lỗi StaleElementReference"
+      }
+    ],
+    "priority": "Trung bình",
+    "testType": "Chức năng",
+    "scenarioType": "Edge case",
+    "technique": "Kinh nghiệm",
+    "automation": "Cần tự động hóa",
+    "layer": "UI",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Senior",
+    "skills": "Xử lý stale element: locator lười (lazy) thay vì giữ tham chiếu phần tử",
+    "catchesBugs": []
+  },
+  {
+    "id": "TC-PG-018",
+    "title": "API chậm 4 giây và API lỗi 503 ngẫu nhiên - Gọi từ giao diện và giả lập phản hồi bằng route interception - Giao diện ghi lại cả kết quả thành công và lỗi 503",
+    "module": "Playground luyện automation",
+    "req": "SPEC mục 16",
+    "platform": "Web",
+    "preconditions": [
+      "Mở trình duyệt Chrome bản mới nhất",
+      "Có Playwright (hoặc DevTools > Network request blocking/override)"
+    ],
+    "steps": [
+      "Truy cập http://localhost:3000/playground#network",
+      "Chọn nút \"Gọi API chậm 4 giây\"",
+      "Thiết lập route chặn GET http://localhost:4000/api/v1/playground/flaky, trả HTTP 503 body {\"error\":{\"code\":\"TEMPORARY_UNAVAILABLE\",\"message\":\"Dịch vụ tạm thời không khả dụng, hãy thử lại\"},\"requestId\":\"req-test-1\"}",
+      "Chọn nút \"Gọi API chập chờn\"",
+      "Thay route ở bước 3 để trả HTTP 200 body {\"message\":\"OK\",\"luckyNumber\":42}",
+      "Chọn nút \"Gọi API chập chờn\""
+    ],
+    "data": "",
+    "expected": [
+      {
+        "step": 2,
+        "text": "Nút bị vô hiệu hóa và có spinner trong khoảng 4 giây; sau đó hiện \"Phản hồi sau 4000 ms\""
+      },
+      {
+        "step": 4,
+        "text": "Danh sách kết quả có dòng \"✘ 503 Dịch vụ tạm thời không khả dụng, hãy thử lại\""
+      },
+      {
+        "step": 6,
+        "text": "Dòng mới nhất là \"✔ OK (42)\", dòng lỗi trước đó nằm bên dưới"
+      }
+    ],
+    "priority": "Trung bình",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Kinh nghiệm",
+    "automation": "Cần tự động hóa",
+    "layer": "UI",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "Khi gọi thật không chặn, API trả lỗi ngẫu nhiên khoảng 30% và body lỗi có requestId.",
+    "level": "Senior",
+    "skills": "Route interception/mock response; timeout tùy chỉnh cho request chậm",
+    "catchesBugs": []
+  },
+  {
+    "id": "TC-NFR-001",
+    "title": "Các trang chính của cửa hàng và quản trị - Tìm phần tử bằng data-testid qua 2 lần tải trang - Thuộc tính tồn tại và không đổi giá trị",
+    "module": "Phi chức năng",
+    "req": "REQ-NFR-04",
+    "platform": "Web",
+    "preconditions": [
+      "Đã đăng nhập trên trình duyệt bằng admin@shopqa.test / Admin@123"
+    ],
+    "steps": [
+      "Truy cập http://localhost:3000/",
+      "Chạy trong DevTools Console: document.querySelectorAll(\"[data-testid]\").length và ghi lại danh sách giá trị data-testid",
+      "Tải lại trang (F5) và chạy lại câu lệnh ở bước 2",
+      "Truy cập http://localhost:3000/products/12 và kiểm tra các data-testid: product-title, product-sku, qty-input, detail-add-to-cart, cart-badge",
+      "Truy cập http://localhost:3000/admin/products và kiểm tra các data-testid: pf-sku (sau khi chọn \"+ Thêm sản phẩm\"), admin-product-stock",
+      "Truy cập http://localhost:3000/admin/orders, mở 1 đơn và kiểm tra data-testid admin-order-status-select"
+    ],
+    "data": "",
+    "expected": [
+      {
+        "step": 2,
+        "text": "Có các data-testid logo, header-search-input, header-search-button, nav-cart, cart-badge, product-card"
+      },
+      {
+        "step": 3,
+        "text": "Danh sách giá trị data-testid giống hệt bước 2"
+      },
+      {
+        "step": 4,
+        "text": "Mỗi data-testid tìm thấy đúng 1 phần tử"
+      },
+      {
+        "step": 5,
+        "text": "Tìm thấy pf-sku trong modal và admin-product-stock ở mỗi dòng bảng"
+      },
+      {
+        "step": 6,
+        "text": "Tìm thấy đúng 1 phần tử select trạng thái mới"
+      }
+    ],
+    "priority": "Cao",
+    "testType": "Khả dụng",
+    "scenarioType": "Positive",
+    "technique": "Phân vùng tương đương",
+    "automation": "Cần tự động hóa",
+    "layer": "UI",
+    "suite": "Smoke, Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Junior",
+    "skills": "DevTools: querySelectorAll; locator getByTestId",
+    "catchesBugs": []
+  },
+  {
+    "id": "TC-NFR-002",
+    "title": "Các form đăng nhập, đăng ký, địa chỉ và thêm sản phẩm - Kiểm tra tên truy cập của từng ô nhập - Mỗi ô có label gắn đúng",
+    "module": "Phi chức năng",
+    "req": "REQ-NFR-04",
+    "platform": "Web",
+    "preconditions": [
+      "Cài tiện ích axe DevTools trên Chrome hoặc dùng @axe-core/playwright",
+      "Đã đăng nhập trên trình duyệt bằng admin@shopqa.test / Admin@123 (cho bước 4)"
+    ],
+    "steps": [
+      "Truy cập http://localhost:3000/login và chọn chữ \"Email\" trên form",
+      "Truy cập http://localhost:3000/register và chạy axe DevTools (Scan all of my page)",
+      "Truy cập http://localhost:3000/account, chọn tab \"Sổ địa chỉ\", chọn \"+ Thêm địa chỉ\" và chạy axe DevTools",
+      "Truy cập http://localhost:3000/admin/products, chọn \"+ Thêm sản phẩm\" và chạy axe DevTools"
+    ],
+    "data": "",
+    "expected": [
+      {
+        "step": 1,
+        "text": "Con trỏ nhập liệu chuyển vào ô Email (label gắn với input qua for/id)"
+      },
+      {
+        "step": 2,
+        "text": "Không có vi phạm quy tắc \"label\" hay \"form-field-multiple-labels\"; các ô \"Họ tên\", \"Email\", \"Số điện thoại\", \"Mật khẩu\", \"Nhập lại mật khẩu\" có tên truy cập trùng chữ trên label"
+      },
+      {
+        "step": 3,
+        "text": "Các ô \"Tên người nhận\", \"Số điện thoại\", \"Địa chỉ (số nhà, đường)\", \"Phường/Xã\", \"Quận/Huyện\", \"Tỉnh/Thành phố\" có tên truy cập trùng label; không có vi phạm \"label\""
+      },
+      {
+        "step": 4,
+        "text": "Các ô \"SKU\", \"Danh mục\", \"Tên sản phẩm\", \"Mô tả\", \"Giá gốc (₫)\", \"Giá khuyến mãi (₫)\", \"Tồn kho\", \"Trạng thái\" có tên truy cập trùng label"
+      }
+    ],
+    "priority": "Trung bình",
+    "testType": "Khả dụng",
+    "scenarioType": "Positive",
+    "technique": "Phân vùng tương đương",
+    "automation": "Cần tự động hóa",
+    "layer": "UI",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Junior",
+    "skills": "Accessibility cơ bản: label/for, axe-core; locator getByLabel",
+    "catchesBugs": []
+  },
+  {
+    "id": "TC-NFR-003",
+    "title": "Màn hình 375 px và 768 px - Duyệt trang chủ, danh sách sản phẩm, giỏ hàng - Bố cục co giãn, không cuộn ngang, bộ lọc thu vào nút \"☰ Bộ lọc\"",
+    "module": "Phi chức năng",
+    "req": "REQ-NFR-03",
+    "platform": "Web",
+    "preconditions": [
+      "Chrome DevTools > Toggle device toolbar",
+      "Đã tạo user mới: gửi POST http://localhost:4000/api/v1/test/users, header X-Test-Key: qa-secret-key, Content-Type: application/json, body {\"email\":\"tc.nfr.mobile.01@shopqa.test\"}; nhận HTTP 201, lưu accessToken vào {{token}} (mật khẩu mặc định Customer@123); trên trình duyệt đã đăng nhập user này và giỏ có AC-001 × 1"
+    ],
+    "steps": [
+      "Đặt kích thước 375 × 812 và truy cập http://localhost:3000/",
+      "Chạy trong Console: document.documentElement.scrollWidth",
+      "Truy cập http://localhost:3000/products",
+      "Chọn nút \"☰ Bộ lọc\"",
+      "Truy cập http://localhost:3000/cart",
+      "Lặp lại bước 1 đến 5 với kích thước 768 × 1024"
+    ],
+    "data": "",
+    "expected": [
+      {
+        "step": 1,
+        "text": "Header, ô tìm kiếm và lưới sản phẩm nằm gọn trong khung, chữ không bị cắt"
+      },
+      {
+        "step": 2,
+        "text": "Giá trị ≤ 375 (không có thanh cuộn ngang)"
+      },
+      {
+        "step": 3,
+        "text": "Khung bộ lọc bị ẩn, hiện nút \"☰ Bộ lọc\""
+      },
+      {
+        "step": 4,
+        "text": "Khung bộ lọc mở ra với ô giá từ/đến và nút áp dụng"
+      },
+      {
+        "step": 5,
+        "text": "Bảng giỏ hàng, ô \"Mã giảm giá\" và nút \"Thanh toán\" hiển thị đủ, bấm được mà không phải cuộn ngang"
+      },
+      {
+        "step": 6,
+        "text": "Kết quả như bước 1 đến 5 (scrollWidth ≤ 768; ở 768 px vẫn dùng nút \"☰ Bộ lọc\" vì nhỏ hơn mốc 900 px)"
+      }
+    ],
+    "priority": "Trung bình",
+    "testType": "Tương thích",
+    "scenarioType": "Positive",
+    "technique": "Phân vùng tương đương",
+    "automation": "Cần tự động hóa",
+    "layer": "UI",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "Tiêu chí chấp nhận responsive chưa được SPEC định lượng (V-admin-12).",
+    "level": "Mid",
+    "skills": "Responsive testing: device toolbar, kiểm tra cuộn ngang",
+    "catchesBugs": []
+  },
+  {
+    "id": "TC-NFR-004",
+    "title": "Màn hình 1366 px và 1920 px - Duyệt danh sách sản phẩm và trang quản trị - Nội dung căn giữa tối đa 1200 px, bộ lọc luôn hiện",
+    "module": "Phi chức năng",
+    "req": "REQ-NFR-03",
+    "platform": "Web",
+    "preconditions": [
+      "Chrome DevTools > Toggle device toolbar",
+      "Đã đăng nhập trên trình duyệt bằng admin@shopqa.test / Admin@123"
+    ],
+    "steps": [
+      "Đặt kích thước 1366 × 768 và truy cập http://localhost:3000/products",
+      "Chạy trong Console: document.querySelector(\".container\").getBoundingClientRect().width",
+      "Truy cập http://localhost:3000/admin/orders",
+      "Lặp lại bước 1 đến 3 với kích thước 1920 × 1080"
+    ],
+    "data": "",
+    "expected": [
+      {
+        "step": 1,
+        "text": "Khung bộ lọc hiển thị cố định bên trái, không có nút \"☰ Bộ lọc\""
+      },
+      {
+        "step": 2,
+        "text": "Giá trị ≤ 1200, khung nội dung căn giữa"
+      },
+      {
+        "step": 3,
+        "text": "Bảng đơn hàng hiển thị đủ 6 cột Mã đơn, Khách hàng, Ngày đặt, Tổng, Thanh toán, Trạng thái trên 1 hàng tiêu đề"
+      },
+      {
+        "step": 4,
+        "text": "Kết quả như bước 1 đến 3, không có khoảng trống lệch một bên"
+      }
+    ],
+    "priority": "Trung bình",
+    "testType": "Tương thích",
+    "scenarioType": "Positive",
+    "technique": "Phân vùng tương đương",
+    "automation": "Cần tự động hóa",
+    "layer": "UI",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Mid",
+    "skills": "Responsive desktop, đo kích thước phần tử",
+    "catchesBugs": []
+  },
+  {
+    "id": "TC-NFR-005",
+    "title": "Luồng tìm sản phẩm, thêm giỏ, áp mã trên Chrome, Firefox, Safari, Edge bản mới nhất - Thực hiện cùng thao tác - Kết quả giống nhau trên 4 trình duyệt",
+    "module": "Phi chức năng",
+    "req": "REQ-NFR-03",
+    "platform": "Web",
+    "preconditions": [
+      "Đã tạo user mới: gửi POST http://localhost:4000/api/v1/test/users, header X-Test-Key: qa-secret-key, Content-Type: application/json, body {\"email\":\"tc.nfr.browser.01@shopqa.test\"}; nhận HTTP 201, lưu accessToken vào {{token}} (mật khẩu mặc định Customer@123) (mỗi trình duyệt dùng 1 email riêng: tc.nfr.browser.01..04)",
+      "Cài Chrome, Firefox, Edge bản mới nhất; Safari bản mới nhất trên macOS"
+    ],
+    "steps": [
+      "Trên Chrome: Truy cập http://localhost:3000/login và đăng nhập tc.nfr.browser.01@shopqa.test / Customer@123",
+      "Nhập \"Tai nghe\" vào ô \"Tìm sản phẩm, SKU...\" rồi chọn \"Tìm\"",
+      "Truy cập http://localhost:3000/products/12 và chọn \"Thêm vào giỏ\"",
+      "Truy cập http://localhost:3000/cart, nhập \"GIAM50K\" vào ô \"Mã giảm giá\" rồi chọn \"Áp dụng\"",
+      "Lặp lại bước 1 đến 4 trên Firefox, Safari, Edge với email tương ứng"
+    ],
+    "data": "AC-001 500.000 ₫ × 1; mã GIAM50K giảm 50.000 ₫",
+    "expected": [
+      {
+        "step": 2,
+        "text": "Danh sách có \"Tai nghe Bluetooth Sóng Âm X5\""
+      },
+      {
+        "step": 3,
+        "text": "Toast \"Đã thêm vào giỏ hàng\"; số trên biểu tượng giỏ là 1"
+      },
+      {
+        "step": 4,
+        "text": "Tạm tính 500.000 ₫; Giảm giá \"-50.000 ₫\"; Phí vận chuyển 30.000 ₫; Tổng thanh toán 480.000 ₫"
+      },
+      {
+        "step": 5,
+        "text": "Cả 4 trình duyệt cho kết quả giống bước 2 đến 4, không lệch bố cục, font tiếng Việt hiển thị đủ dấu"
+      }
+    ],
+    "priority": "Trung bình",
+    "testType": "Tương thích",
+    "scenarioType": "Positive",
+    "technique": "Pairwise",
+    "automation": "Cần tự động hóa",
+    "layer": "E2E",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "Webkit của Playwright chỉ gần đúng Safari; cần chạy tay 1 lần trên Safari thật. Phiên bản trình duyệt cụ thể chưa có trong SPEC (V-admin-12).",
+    "level": "Mid",
+    "skills": "Playwright projects chromium/firefox/webkit/msedge; so sánh kết quả đa trình duyệt",
+    "catchesBugs": []
+  },
+  {
+    "id": "TC-NFR-006",
+    "title": "Trang chủ tải trên máy local - Đo LCP bằng Lighthouse 5 lần - Trung vị LCP dưới 2,5 giây",
+    "module": "Phi chức năng",
+    "req": "REQ-NFR-02",
+    "platform": "Web",
+    "preconditions": [
+      "Chrome bản mới nhất, cửa sổ ẩn danh (không có tiện ích)",
+      "Frontend và backend chạy local, không có tác vụ nặng khác trên máy"
+    ],
+    "steps": [
+      "Truy cập http://localhost:3000/",
+      "Mở DevTools > Lighthouse, chọn Mode \"Navigation\", Device \"Desktop\", Category \"Performance\" rồi chọn \"Analyze page load\"",
+      "Ghi lại giá trị Largest Contentful Paint",
+      "Lặp lại bước 2 đến 3 thêm 4 lần",
+      "Lặp lại bước 2 đến 4 với Device \"Mobile\""
+    ],
+    "data": "",
+    "expected": [
+      {
+        "step": 3,
+        "text": "Có giá trị LCP và phần tử LCP được chỉ ra (khối hero hoặc thẻ sản phẩm)"
+      },
+      {
+        "step": 4,
+        "text": "Trung vị 5 lần đo LCP < 2,5 s"
+      },
+      {
+        "step": 5,
+        "text": "Trung vị 5 lần đo LCP (Mobile) < 2,5 s"
+      }
+    ],
+    "priority": "Cao",
+    "testType": "Hiệu năng",
+    "scenarioType": "Positive",
+    "technique": "Kinh nghiệm",
+    "automation": "Cần tự động hóa",
+    "layer": "UI",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "Có thể tự động bằng Lighthouse CI (3–5 lần chạy). Điều kiện đo (throttling, số lần, phân vị) chưa có trong SPEC (V-admin-11).",
+    "level": "Senior",
+    "skills": "Lighthouse/Web Vitals; đọc phần tử LCP và waterfall",
+    "catchesBugs": []
+  },
+  {
+    "id": "TC-NFR-007",
+    "title": "20 người dùng đồng thời gọi API danh sách sản phẩm trong 60 giây - Chạy k6 - P95 thời gian phản hồi dưới 500 ms, tỉ lệ request lỗi 0%",
+    "module": "Phi chức năng",
+    "req": "REQ-NFR-01",
+    "platform": "API",
+    "preconditions": [
+      "Dữ liệu ở trạng thái mẫu ban đầu: gửi POST http://localhost:4000/api/v1/test/reset, header X-Test-Key: qa-secret-key ngay trước khi chạy",
+      "Cài k6 (https://k6.io) trên máy chạy backend",
+      "Script k6: 20 VU, duration 60s, mỗi vòng gửi GET http://localhost:4000/api/v1/products?page=1&limit=20 với header X-Test-Key: qa-secret-key (để không bị giới hạn 600 request/phút), check status 200, threshold http_req_duration p(95)<500"
+    ],
+    "steps": [
+      "Gửi 1 request GET http://localhost:4000/api/v1/products?page=1&limit=20 để làm nóng",
+      "Chạy lệnh: k6 run --vus 20 --duration 60s products-load.js",
+      "Ghi lại http_req_duration p(95), p(99), avg và http_req_failed từ kết quả",
+      "Chạy lại bước 2 với URL http://localhost:4000/api/v1/products?page=1&limit=50"
+    ],
+    "data": "",
+    "expected": [
+      {
+        "step": 1,
+        "text": "HTTP 200, có 20 phần tử trong items"
+      },
+      {
+        "step": 3,
+        "text": "http_req_duration p(95) < 500 ms; http_req_failed = 0%; threshold p(95)<500 ở trạng thái đạt (✓)"
+      },
+      {
+        "step": 4,
+        "text": "p(95) vẫn < 500 ms với 50 sản phẩm mỗi trang"
+      }
+    ],
+    "priority": "Cao",
+    "testType": "Hiệu năng",
+    "scenarioType": "Positive",
+    "technique": "Kinh nghiệm",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "Thời gian khởi động, tham số endpoint và cách xử lý rate limit khi đo chưa có trong SPEC (V-admin-11).",
+    "level": "Senior",
+    "skills": "k6: VU, duration, thresholds; đọc phân vị P95",
+    "catchesBugs": [
+      "B29"
+    ]
+  },
+  {
+    "id": "TC-NFR-008",
+    "title": "API danh sách sản phẩm với limit 1 và limit 50 - Ghi log truy vấn DB và so thời gian phản hồi - Số câu truy vấn không tăng theo số sản phẩm (không có N+1)",
+    "module": "Phi chức năng",
+    "req": "REQ-NFR-01",
+    "platform": "API, Database",
+    "preconditions": [
+      "Có thêm kết nối PostgreSQL bằng user shopqa / shopqa (quyền ghi, chỉ dùng ở môi trường local)",
+      "Bật log truy vấn tạm thời: chạy ALTER SYSTEM SET log_statement = 'all'; SELECT pg_reload_conf(); bằng user shopqa (môi trường local riêng)",
+      "Biết vị trí file log PostgreSQL (SHOW log_directory)"
+    ],
+    "steps": [
+      "Gửi request GET http://localhost:4000/api/v1/products?limit=1, header X-Test-Key: qa-secret-key; ghi lại thời gian phản hồi T1",
+      "Đếm số câu lệnh SELECT mà backend ghi vào log PostgreSQL cho request ở bước 1 (lọc theo khoảng thời gian), ghi lại Q1",
+      "Gửi request GET http://localhost:4000/api/v1/products?limit=50, header X-Test-Key: qa-secret-key; ghi lại thời gian phản hồi T50",
+      "Đếm số câu lệnh SELECT cho request ở bước 3, ghi lại Q50",
+      "Chạy SQL: ALTER SYSTEM RESET log_statement; SELECT pg_reload_conf();"
+    ],
+    "data": "",
+    "expected": [
+      {
+        "step": 2,
+        "text": "Q1 là số nhỏ cố định (truy vấn danh sách có JOIN danh mục và truy vấn đếm tổng)"
+      },
+      {
+        "step": 4,
+        "text": "Q50 = Q1: không có truy vấn danh mục lặp lại cho từng sản phẩm"
+      },
+      {
+        "step": 3,
+        "text": "T50 − T1 < 200 ms; T50 < 500 ms"
+      },
+      {
+        "step": 5,
+        "text": "Log truy vấn trở về cấu hình mặc định"
+      }
+    ],
+    "priority": "Cao",
+    "testType": "Hiệu năng",
+    "scenarioType": "Positive",
+    "technique": "Đoán lỗi",
+    "automation": "Manual",
+    "layer": "",
+    "suite": "Regression",
+    "noAutoReason": "Cần đổi cấu hình PostgreSQL và đọc log server; phù hợp phân tích tay khi điều tra hiệu năng",
+    "notes": "",
+    "level": "Lead",
+    "skills": "Phân tích nguyên nhân chậm: đếm truy vấn, nhận diện N+1, đọc log DB",
+    "catchesBugs": [
+      "B29"
+    ]
+  },
+  {
+    "id": "TC-E2E-001",
+    "title": "Khách mới đăng ký, xác thực, mua 2 sản phẩm với mã WELCOME10 và thanh toán thẻ - Admin giao hàng, khách đánh giá - Tiền, trạng thái, tồn kho và đánh giá nhất quán từ đầu tới cuối",
+    "module": "Luồng nghiệp vụ đầu-cuối",
+    "req": "REQ-AUTH-10, REQ-CPN-01, REQ-PRC-02, REQ-CART-06, REQ-ORD-05, REQ-PAY-04, REQ-ORD-10, REQ-REV-01, REQ-DATA-01",
+    "platform": "Web, Database",
+    "preconditions": [
+      "Dữ liệu ở trạng thái mẫu ban đầu: gửi POST http://localhost:4000/api/v1/test/reset, header X-Test-Key: qa-secret-key ngay trước khi chạy",
+      "Mailpit chạy tại http://localhost:8025",
+      "Trình duyệt B (ẩn danh) đã đăng nhập admin@shopqa.test / Admin@123",
+      "Kết nối được PostgreSQL localhost:5432, DB shopqa bằng user qa_readonly / Readonly@123 (Adminer http://localhost:8080, DBeaver hoặc psql)",
+      "Chưa có user tc.e2e.01@shopqa.test"
+    ],
+    "steps": [
+      "Truy cập http://localhost:3000/register",
+      "Nhập \"Nguyễn Kiểm Thử\" vào \"Họ tên\", \"tc.e2e.01@shopqa.test\" vào \"Email\", \"0912000111\" vào \"Số điện thoại\", \"Kiemthu@123\" vào \"Mật khẩu\" và \"Nhập lại mật khẩu\", tích \"Tôi đồng ý với Điều khoản sử dụng\", chọn \"Đăng ký\"",
+      "Truy cập http://localhost:8025, mở email \"[ShopQA] Xác thực email của bạn\" gửi tới tc.e2e.01@shopqa.test và chọn liên kết xác thực",
+      "Truy cập http://localhost:3000/login, đăng nhập tc.e2e.01@shopqa.test / Kiemthu@123",
+      "Truy cập http://localhost:3000/account, chọn tab \"Sổ địa chỉ\", chọn \"+ Thêm địa chỉ\", nhập \"Nguyễn Kiểm Thử\", \"0912000111\", \"10 Lý Thường Kiệt\", \"Phường Hàng Bài\", \"Quận Hoàn Kiếm\", \"Hà Nội\" vào các ô tương ứng, chọn \"Lưu địa chỉ\"",
+      "Truy cập http://localhost:3000/products/45, chọn \"Thêm vào giỏ\"; truy cập http://localhost:3000/products/20, chọn \"Thêm vào giỏ\"",
+      "Truy cập http://localhost:3000/cart, nhập \"WELCOME10\" vào \"Mã giảm giá\", chọn \"Áp dụng\"",
+      "Chọn \"Thanh toán\", chọn \"Thẻ tín dụng/ghi nợ (MockPay)\", chọn \"Đặt hàng\"",
+      "Trên trang MockPay nhập \"4111 1111 1111 1111\" vào \"Số thẻ\", \"NGUYEN KIEM THU\" vào \"Tên chủ thẻ\", \"12/30\" vào \"Hết hạn (MM/YY)\", \"123\" vào \"CVV\", chọn \"Thanh toán\"",
+      "Quan sát trang chi tiết đơn và số trên biểu tượng giỏ hàng",
+      "Trên Trình duyệt B: Truy cập http://localhost:3000/admin/orders, tìm mã đơn, cập nhật \"Đang giao\" rồi \"Đã giao\"",
+      "Trên trình duyệt của khách: Truy cập http://localhost:3000/products/45, ở \"Viết đánh giá\" chọn \"5★\", nhập \"Sách rất dễ hiểu cho người mới học kiểm thử\" vào \"Nội dung\", chọn \"Gửi đánh giá\"",
+      "Chạy SQL: SELECT o.subtotal, o.discount, o.shipping_fee, o.total, p.amount, p.status FROM orders o JOIN payments p ON p.order_id = o.id JOIN users u ON u.id = o.user_id WHERE u.email = 'tc.e2e.01@shopqa.test';"
+    ],
+    "data": "BK-101 \"Sách Kiểm thử phần mềm từ A đến Z\" 250.000 ₫ + AC-009 \"Thẻ nhớ microSD 128GB\" giá KM 245.995 ₫; WELCOME10 giảm 10% (tối đa 50.000 ₫, đơn từ 200.000 ₫); thẻ test 4111 1111 1111 1111",
+    "expected": [
+      {
+        "step": 2,
+        "text": "Hiện \"Đăng ký thành công. Vui lòng kiểm tra email để xác thực tài khoản\""
+      },
+      {
+        "step": 3,
+        "text": "Trang \"Xác thực email\" hiện \"Xác thực email thành công\""
+      },
+      {
+        "step": 5,
+        "text": "Toast \"Thêm địa chỉ thành công\"; địa chỉ có nhãn \"Mặc định\""
+      },
+      {
+        "step": 7,
+        "text": "Toast \"Áp dụng mã giảm giá thành công\"; Tạm tính 495.995 ₫; Giảm giá (WELCOME10) \"-49.599 ₫\"; Phí vận chuyển 30.000 ₫; Tổng thanh toán 476.396 ₫"
+      },
+      {
+        "step": 8,
+        "text": "Chuyển sang trang MockPay hiển thị số tiền 476.396 ₫"
+      },
+      {
+        "step": 10,
+        "text": "Quay về chi tiết đơn, hiện \"Đang xác nhận thanh toán...\" rồi trạng thái \"Đã xác nhận\" trong vòng 30 giây; biểu tượng giỏ hàng hiển thị 0 (giỏ đã trống)"
+      },
+      {
+        "step": 11,
+        "text": "Mỗi lần cập nhật có toast \"Cập nhật trạng thái thành công\"; trạng thái cuối \"Đã giao\""
+      },
+      {
+        "step": 12,
+        "text": "Toast \"Cảm ơn bạn đã đánh giá sản phẩm\"; đánh giá mới hiện đầu danh sách với 5 sao"
+      },
+      {
+        "step": 13,
+        "text": "1 dòng: subtotal 495995, discount 49599, shipping_fee 30000, total 476396, amount 476396, status SUCCEEDED"
+      }
+    ],
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Use case",
+    "automation": "Cần tự động hóa",
+    "layer": "E2E",
+    "suite": "Smoke, Regression",
+    "noAutoReason": "",
+    "notes": "Tự động hóa: đọc email qua GET http://localhost:8025/api/v1/messages. Giảm giá làm tròn xuống: 495.995 × 10% = 49.599,5 → 49.599 ₫.",
+    "level": "Lead",
+    "skills": "Thiết kế luồng E2E nhiều vai trò; đọc email Mailpit qua API; đối soát UI–DB",
+    "catchesBugs": [
+      "B25",
+      "B27"
+    ]
+  },
+  {
+    "id": "TC-E2E-002",
+    "title": "Sản phẩm đang nằm trong giỏ khách thì admin tăng giá - Khách mở giỏ và đặt hàng COD - Giỏ và đơn dùng giá mới, đơn cũ giữ giá cũ, có lịch sử giá",
+    "module": "Luồng nghiệp vụ đầu-cuối",
+    "req": "REQ-ADM-05, REQ-CART-07, REQ-ORD-05",
+    "platform": "Web, API, Database",
+    "preconditions": [
+      "Dữ liệu ở trạng thái mẫu ban đầu: gửi POST http://localhost:4000/api/v1/test/reset, header X-Test-Key: qa-secret-key ngay trước khi chạy",
+      "Đã có accessToken của admin@shopqa.test: gửi POST http://localhost:4000/api/v1/auth/login, header Content-Type: application/json, body {\"email\":\"admin@shopqa.test\",\"password\":\"Admin@123\"}; lưu accessToken vào biến {{adminToken}} (hết hạn sau 15 phút)",
+      "Kết nối được PostgreSQL localhost:5432, DB shopqa bằng user qa_readonly / Readonly@123 (Adminer http://localhost:8080, DBeaver hoặc psql)",
+      "Đã tạo user mới: gửi POST http://localhost:4000/api/v1/test/users, header X-Test-Key: qa-secret-key, Content-Type: application/json, body {\"email\":\"tc.e2e.gia.01@shopqa.test\"}; nhận HTTP 201, lưu accessToken vào {{token}} (mật khẩu mặc định Customer@123)",
+      "User của {{token}} có 1 địa chỉ: gửi POST http://localhost:4000/api/v1/addresses, header Authorization: Bearer {{token}}, Content-Type: application/json, body {\"receiverName\":\"Nguyễn Kiểm Thử\",\"phone\":\"0912000111\",\"street\":\"10 Lý Thường Kiệt\",\"ward\":\"Phường Hàng Bài\",\"district\":\"Quận Hoàn Kiếm\",\"city\":\"Hà Nội\",\"isDefault\":true}; lưu id vào {{addrId}}",
+      "Trình duyệt đã đăng nhập tc.e2e.gia.01@shopqa.test / Customer@123"
+    ],
+    "steps": [
+      "Truy cập http://localhost:3000/products/47, xóa nội dung ô số lượng, nhập \"2\" rồi chọn \"Thêm vào giỏ\"",
+      "Truy cập http://localhost:3000/cart",
+      "Gửi request PUT http://localhost:4000/api/v1/admin/products/47, header Authorization: Bearer {{adminToken}}, Content-Type: application/json, body là toàn bộ thông tin hiện tại của BK-103 với \"price\":200000",
+      "Tải lại trang http://localhost:3000/cart (F5)",
+      "Chọn \"Thanh toán\", chọn \"Thanh toán khi nhận hàng (COD)\", chọn \"Đặt hàng\"",
+      "Chạy SQL: SELECT o.code, i.unit_price, i.quantity, i.line_total, o.total FROM order_items i JOIN orders o ON o.id = i.order_id WHERE i.sku = 'BK-103' ORDER BY o.created_at DESC;",
+      "Chạy SQL: SELECT old_price, new_price FROM product_price_history h JOIN products p ON p.id = h.product_id WHERE p.sku = 'BK-103' ORDER BY h.id DESC LIMIT 1;"
+    ],
+    "data": "BK-103 \"Sách SQL cho Tester\" (id 47) × 2; giá 180.000 ₫ → 200.000 ₫",
+    "expected": [
+      {
+        "step": 2,
+        "text": "Giỏ có \"Sách SQL cho Tester\" × 2, thành tiền 360.000 ₫; Phí vận chuyển 30.000 ₫; Tổng thanh toán 390.000 ₫"
+      },
+      {
+        "step": 3,
+        "text": "HTTP 200, \"price\":200000"
+      },
+      {
+        "step": 4,
+        "text": "Đơn giá 200.000 ₫, thành tiền 400.000 ₫; Phí vận chuyển 30.000 ₫; Tổng thanh toán 430.000 ₫"
+      },
+      {
+        "step": 5,
+        "text": "Toast \"Đặt hàng thành công\"; chi tiết đơn có tổng 430.000 ₫"
+      },
+      {
+        "step": 6,
+        "text": "Dòng mới nhất: unit_price 200000, quantity 2, line_total 400000, total 430000; các dòng của đơn cũ hơn vẫn giữ unit_price 180000"
+      },
+      {
+        "step": 7,
+        "text": "old_price 180000, new_price 200000"
+      }
+    ],
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Edge case",
+    "technique": "Use case",
+    "automation": "Cần tự động hóa",
+    "layer": "E2E",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Lead",
+    "skills": "Kiểm thử tranh chấp dữ liệu giữa 2 vai trò; snapshot giá trong đơn",
+    "catchesBugs": []
+  },
+  {
+    "id": "TC-E2E-003",
+    "title": "Khách hủy đơn thẻ đã thanh toán có dùng mã GIAM50K - Hủy với lý do hợp lệ - Đơn \"Đã hủy\", giao dịch hoàn tiền, kho hoàn lại, lượt dùng mã được trả, có email hoàn tiền",
+    "module": "Luồng nghiệp vụ đầu-cuối",
+    "req": "REQ-ORD-11, REQ-CPN-05, REQ-DATA-02, REQ-DATA-03",
+    "platform": "Web, API, Database",
+    "preconditions": [
+      "Dữ liệu ở trạng thái mẫu ban đầu: gửi POST http://localhost:4000/api/v1/test/reset, header X-Test-Key: qa-secret-key ngay trước khi chạy",
+      "Kết nối được PostgreSQL localhost:5432, DB shopqa bằng user qa_readonly / Readonly@123 (Adminer http://localhost:8080, DBeaver hoặc psql)",
+      "Mailpit chạy tại http://localhost:8025",
+      "Đã tạo user mới: gửi POST http://localhost:4000/api/v1/test/users, header X-Test-Key: qa-secret-key, Content-Type: application/json, body {\"email\":\"tc.e2e.huy.01@shopqa.test\"}; nhận HTTP 201, lưu accessToken vào {{token}} (mật khẩu mặc định Customer@123)",
+      "User của {{token}} có 1 địa chỉ: gửi POST http://localhost:4000/api/v1/addresses, header Authorization: Bearer {{token}}, Content-Type: application/json, body {\"receiverName\":\"Nguyễn Kiểm Thử\",\"phone\":\"0912000111\",\"street\":\"10 Lý Thường Kiệt\",\"ward\":\"Phường Hàng Bài\",\"district\":\"Quận Hoàn Kiếm\",\"city\":\"Hà Nội\",\"isDefault\":true}; lưu id vào {{addrId}}",
+      "Có đơn CARD đã thanh toán: POST http://localhost:4000/api/v1/cart/items body {\"productId\":12,\"quantity\":1}; POST http://localhost:4000/api/v1/cart/coupon body {\"code\":\"GIAM50K\"}; POST http://localhost:4000/api/v1/orders body {\"addressId\":{{addrId}},\"paymentMethod\":\"CARD\"} (lưu mã vào {{code}}); POST http://localhost:4000/api/v1/orders/{{code}}/pay (lưu paymentId); POST http://localhost:4000/api/v1/test/payments/{{paymentId}}/simulate, header X-Test-Key: qa-secret-key, body {\"result\":\"success\"}; đơn ở trạng thái \"Đã xác nhận\"",
+      "Trình duyệt đã đăng nhập tc.e2e.huy.01@shopqa.test / Customer@123"
+    ],
+    "steps": [
+      "Chạy SQL: SELECT (SELECT stock FROM products WHERE sku = 'AC-001') AS ton, (SELECT used_count FROM coupons WHERE code = 'GIAM50K') AS luot; ghi lại S0 và U0",
+      "Truy cập http://localhost:3000/orders/{{code}}",
+      "Chọn nút \"Hủy đơn\"",
+      "Nhập \"Đổi ý, muốn mua mẫu khác\" vào ô \"Lý do hủy\" rồi chọn \"Xác nhận hủy\"",
+      "Chạy lại câu SQL ở bước 1",
+      "Chạy SQL: SELECT p.status FROM payments p JOIN orders o ON o.id = p.order_id WHERE o.code = '{{code}}'; SELECT count(*) FROM coupon_usages u JOIN orders o ON o.id = u.order_id WHERE o.code = '{{code}}'; SELECT reason, change FROM inventory_movements WHERE ref_order_id = (SELECT id FROM orders WHERE code = '{{code}}') ORDER BY id;",
+      "Truy cập http://localhost:8025 và tìm email gửi tới tc.e2e.huy.01@shopqa.test"
+    ],
+    "data": "AC-001 500.000 ₫ − GIAM50K 50.000 ₫ + ship 30.000 ₫ = 480.000 ₫; lý do hủy \"Đổi ý, muốn mua mẫu khác\"",
+    "expected": [
+      {
+        "step": 2,
+        "text": "Chi tiết đơn trạng thái \"Đã xác nhận\", tổng 480.000 ₫, có nút \"Hủy đơn\""
+      },
+      {
+        "step": 3,
+        "text": "Mở hộp thoại \"Hủy đơn {{code}}\" có ô \"Lý do hủy\""
+      },
+      {
+        "step": 4,
+        "text": "Toast \"Đã hủy đơn hàng\"; trạng thái \"Đã hủy\"; không còn nút \"Hủy đơn\""
+      },
+      {
+        "step": 5,
+        "text": "ton = S0 + 1; luot = U0 − 1"
+      },
+      {
+        "step": 6,
+        "text": "payments.status REFUNDED; coupon_usages của đơn: 0 dòng; inventory_movements có ORDER -1 và CANCEL +1"
+      },
+      {
+        "step": 7,
+        "text": "Có email tiêu đề \"[ShopQA] Hoàn tiền đơn hàng {{code}}\""
+      }
+    ],
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Chuyển trạng thái",
+    "automation": "Cần tự động hóa",
+    "layer": "E2E",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Lead",
+    "skills": "Kiểm tra tác động phụ (side effect) của 1 thao tác trên nhiều bảng",
+    "catchesBugs": [
+      "B13"
+    ]
+  },
+  {
+    "id": "TC-E2E-004",
+    "title": "Đơn thẻ dùng FREESHIP quá hạn thanh toán bị hệ thống hủy rồi webhook thành công tới trễ - Chạy job hết hạn và giả lập webhook - Đơn giữ \"Đã hủy\", giao dịch tự hoàn tiền, kho và mã được trả",
+    "module": "Luồng nghiệp vụ đầu-cuối",
+    "req": "REQ-ORD-12, REQ-PAY-05, REQ-CPN-05",
+    "platform": "API, Database",
+    "preconditions": [
+      "Dữ liệu ở trạng thái mẫu ban đầu: gửi POST http://localhost:4000/api/v1/test/reset, header X-Test-Key: qa-secret-key ngay trước khi chạy",
+      "Kết nối được PostgreSQL localhost:5432, DB shopqa bằng user qa_readonly / Readonly@123 (Adminer http://localhost:8080, DBeaver hoặc psql)",
+      "Đã tạo user mới: gửi POST http://localhost:4000/api/v1/test/users, header X-Test-Key: qa-secret-key, Content-Type: application/json, body {\"email\":\"tc.e2e.hethan.01@shopqa.test\"}; nhận HTTP 201, lưu accessToken vào {{token}} (mật khẩu mặc định Customer@123)",
+      "User của {{token}} có 1 địa chỉ: gửi POST http://localhost:4000/api/v1/addresses, header Authorization: Bearer {{token}}, Content-Type: application/json, body {\"receiverName\":\"Nguyễn Kiểm Thử\",\"phone\":\"0912000111\",\"street\":\"10 Lý Thường Kiệt\",\"ward\":\"Phường Hàng Bài\",\"district\":\"Quận Hoàn Kiếm\",\"city\":\"Hà Nội\",\"isDefault\":true}; lưu id vào {{addrId}}",
+      "Có đơn CARD chưa thanh toán: POST http://localhost:4000/api/v1/cart/items body {\"productId\":18,\"quantity\":1}; POST http://localhost:4000/api/v1/cart/coupon body {\"code\":\"FREESHIP\"}; POST http://localhost:4000/api/v1/orders body {\"addressId\":{{addrId}},\"paymentMethod\":\"CARD\"} (lưu mã vào {{code}}); POST http://localhost:4000/api/v1/orders/{{code}}/pay (lưu paymentId vào {{paymentId}})"
+    ],
+    "steps": [
+      "Chạy SQL: SELECT (SELECT stock FROM products WHERE sku = 'AC-007') AS ton, (SELECT used_count FROM coupons WHERE code = 'FREESHIP') AS luot; ghi lại S0 và U0",
+      "Gửi request POST http://localhost:4000/api/v1/test/jobs/expire-orders, header X-Test-Key: qa-secret-key, Content-Type: application/json, body {\"olderThanMinutes\":0}",
+      "Gửi request GET http://localhost:4000/api/v1/orders/{{code}}, header Authorization: Bearer {{token}}",
+      "Chạy lại câu SQL ở bước 1",
+      "Gửi request POST http://localhost:4000/api/v1/test/payments/{{paymentId}}/simulate, header X-Test-Key: qa-secret-key, Content-Type: application/json, body {\"result\":\"success\"}",
+      "Chờ 2 giây",
+      "Chạy SQL: SELECT o.status, p.status AS tt_giao_dich FROM orders o JOIN payments p ON p.order_id = o.id WHERE o.code = '{{code}}';"
+    ],
+    "data": "AC-007 \"Pin dự phòng 10.000mAh\" 450.000 ₫ + FREESHIP (đơn từ 150.000 ₫) → tổng 450.000 ₫",
+    "expected": [
+      {
+        "step": 2,
+        "text": "HTTP 200, mảng cancelled chứa {{code}}"
+      },
+      {
+        "step": 3,
+        "text": "HTTP 200, status \"CANCELLED\", lịch sử có lý do \"Quá hạn thanh toán\""
+      },
+      {
+        "step": 4,
+        "text": "ton = S0 + 1; luot = U0 − 1"
+      },
+      {
+        "step": 5,
+        "text": "HTTP 202, message \"Đã lên lịch gửi webhook\""
+      },
+      {
+        "step": 7,
+        "text": "Đơn vẫn CANCELLED; tt_giao_dich REFUNDED (hoàn tiền tự động)"
+      }
+    ],
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Edge case",
+    "technique": "Chuyển trạng thái",
+    "automation": "Cần tự động hóa",
+    "layer": "E2E",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Lead",
+    "skills": "Kiểm thử bất đồng bộ (job + webhook trễ); điều khiển thời gian bằng Test API",
+    "catchesBugs": []
+  },
+  {
+    "id": "TC-E2E-005",
+    "title": "Admin đối soát doanh thu trong ngày - So dashboard với SQL và file CSV, sau đó tạo đơn COD và hủy đơn - Ba nguồn khớp nhau và chỉ số thay đổi đúng định nghĩa",
+    "module": "Luồng nghiệp vụ đầu-cuối",
+    "req": "REQ-ADM-10, REQ-ADM-07",
+    "platform": "Web, API, Database",
+    "preconditions": [
+      "Dữ liệu ở trạng thái mẫu ban đầu: gửi POST http://localhost:4000/api/v1/test/reset, header X-Test-Key: qa-secret-key ngay trước khi chạy",
+      "Đã đăng nhập trên trình duyệt bằng admin@shopqa.test / Admin@123",
+      "Đã có accessToken của admin@shopqa.test: gửi POST http://localhost:4000/api/v1/auth/login, header Content-Type: application/json, body {\"email\":\"admin@shopqa.test\",\"password\":\"Admin@123\"}; lưu accessToken vào biến {{adminToken}} (hết hạn sau 15 phút)",
+      "Kết nối được PostgreSQL localhost:5432, DB shopqa bằng user qa_readonly / Readonly@123 (Adminer http://localhost:8080, DBeaver hoặc psql)",
+      "Đã tạo user mới: gửi POST http://localhost:4000/api/v1/test/users, header X-Test-Key: qa-secret-key, Content-Type: application/json, body {\"email\":\"tc.e2e.doisoat.01@shopqa.test\"}; nhận HTTP 201, lưu accessToken vào {{token}} (mật khẩu mặc định Customer@123)",
+      "User của {{token}} có 1 địa chỉ: gửi POST http://localhost:4000/api/v1/addresses, header Authorization: Bearer {{token}}, Content-Type: application/json, body {\"receiverName\":\"Nguyễn Kiểm Thử\",\"phone\":\"0912000111\",\"street\":\"10 Lý Thường Kiệt\",\"ward\":\"Phường Hàng Bài\",\"district\":\"Quận Hoàn Kiếm\",\"city\":\"Hà Nội\",\"isDefault\":true}; lưu id vào {{addrId}}"
+    ],
+    "steps": [
+      "Truy cập http://localhost:3000/admin, chọn hôm nay ở \"Từ ngày\" và \"Đến ngày\", chọn \"Xem\"; ghi lại \"Doanh thu\" R0, \"Số đơn\" N0, số \"Đã hủy\" C0",
+      "Chạy SQL: SELECT COALESCE(sum(total) FILTER (WHERE status IN ('CONFIRMED','SHIPPING','DELIVERED')), 0) AS doanh_thu, count(*) AS so_don FROM orders WHERE (created_at AT TIME ZONE 'Asia/Ho_Chi_Minh')::date = (now() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date;",
+      "Truy cập http://localhost:3000/admin/orders, chọn hôm nay ở \"Từ ngày\" và \"Đến ngày\", chọn \"⬇ Xuất CSV\"; mở file bằng Excel và tính tổng cột total của các dòng có status CONFIRMED, SHIPPING, DELIVERED",
+      "Gửi request POST http://localhost:4000/api/v1/cart/items, header Authorization: Bearer {{token}}, body {\"productId\":12,\"quantity\":1}; rồi POST http://localhost:4000/api/v1/orders, body {\"addressId\":{{addrId}},\"paymentMethod\":\"COD\"}; lưu mã đơn vào {{code}}",
+      "Truy cập http://localhost:3000/admin, chọn \"Xem\" với cùng khoảng ngày",
+      "Gửi request PATCH http://localhost:4000/api/v1/admin/orders/{{code}}/status, header Authorization: Bearer {{adminToken}}, Content-Type: application/json, body {\"status\":\"CANCELLED\",\"note\":\"Khách gọi điện hủy\"}",
+      "Chọn \"Xem\" lại trên dashboard"
+    ],
+    "data": "Đơn COD mới: AC-001 500.000 ₫ × 1, đủ ngưỡng miễn phí vận chuyển → tổng 500.000 ₫",
+    "expected": [
+      {
+        "step": 2,
+        "text": "doanh_thu = R0, so_don = N0"
+      },
+      {
+        "step": 3,
+        "text": "Số dòng dữ liệu trong CSV = N0; tổng total của 3 trạng thái tính doanh thu = R0"
+      },
+      {
+        "step": 4,
+        "text": "HTTP 201, total 500000, status \"CONFIRMED\""
+      },
+      {
+        "step": 5,
+        "text": "\"Doanh thu\" = R0 + 500.000 ₫; \"Số đơn\" = N0 + 1; \"Đã xác nhận\" tăng 1"
+      },
+      {
+        "step": 6,
+        "text": "HTTP 200, status \"CANCELLED\""
+      },
+      {
+        "step": 7,
+        "text": "\"Doanh thu\" quay về R0; \"Số đơn\" vẫn N0 + 1; \"Đã hủy\" = C0 + 1; \"Đã xác nhận\" giảm 1"
+      }
+    ],
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Use case",
+    "automation": "Cần tự động hóa",
+    "layer": "E2E",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "Bước 1 và 5 phụ thuộc giờ chạy: dùng cùng ngày Việt Nam cho cả 3 nguồn.",
+    "level": "Lead",
+    "skills": "Đối soát số liệu 3 nguồn (UI, DB, file xuất); hiểu định nghĩa KPI",
+    "catchesBugs": []
+  }
+]

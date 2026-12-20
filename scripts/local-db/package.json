@@ -1,0 +1,13 @@
+{
+  "name": "shopqa-local-db",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Chạy PostgreSQL 16 trên máy mà không cần Docker (dữ liệu lưu ở scripts/local-db/data)",
+  "scripts": {
+    "start": "node start.mjs"
+  },
+  "dependencies": {
+    "embedded-postgres": "16.16.0-beta.19"
+  }
+}

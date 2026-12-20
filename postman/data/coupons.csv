@@ -1,0 +1,16 @@
+code,expectedStatus,expectedCode,expectedMessage
+HETHAN,422,COUPON_EXPIRED,Mã giảm giá đã hết hạn
+SAPTOI,422,COUPON_NOT_STARTED,Mã giảm giá chưa đến thời gian áp dụng
+HETLUOT,422,COUPON_USAGE_LIMIT,Mã giảm giá đã hết lượt sử dụng
+NGUNG,422,COUPON_INACTIVE,Mã giảm giá đã ngừng áp dụng
+KHONGCOMA,422,COUPON_NOT_FOUND,Mã giảm giá không tồn tại
+GIAM50K,422,COUPON_MIN_ORDER,Đơn hàng chưa đạt giá trị tối thiểu 300.000 ₫ để dùng mã này
+SALE50,422,COUPON_MIN_ORDER,Đơn hàng chưa đạt giá trị tối thiểu 500.000 ₫ để dùng mã này
+VIP100K,422,COUPON_MIN_ORDER,Đơn hàng chưa đạt giá trị tối thiểu 1.000.000 ₫ để dùng mã này
+WELCOME10,422,COUPON_MIN_ORDER,Đơn hàng chưa đạt giá trị tối thiểu 200.000 ₫ để dùng mã này
+FREESHIP,200,,
+freeship,200,,
+"  FreeShip  ",200,,
+MOTLAN,200,,
+,400,VALIDATION_ERROR,Mã giảm giá là bắt buộc
+MAGIAMGIADAIHON20KYTU,400,VALIDATION_ERROR,Mã giảm giá tối đa 20 ký tự

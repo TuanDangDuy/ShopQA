@@ -1,0 +1,10 @@
+<!doctype html>
+<html lang="vi">
+<head><meta charset="UTF-8"><title>Khung trong</title>
+<style>body{font-family:system-ui,sans-serif;margin:8px;background:#fef3c7}</style></head>
+<body>
+  <h4 data-testid="inner-title">Iframe cấp 2 (lồng bên trong iframe cấp 1)</h4>
+  <label><input type="checkbox" id="inner-checkbox" data-testid="inner-checkbox" onchange="document.getElementById('inner-result').textContent=this.checked?'Đã chọn':'Chưa chọn'"> Tôi đã vào được iframe cấp 2</label>
+  <p id="inner-result" data-testid="inner-result">Chưa chọn</p>
+</body>
+</html>

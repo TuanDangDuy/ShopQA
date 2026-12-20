@@ -1,0 +1,62 @@
+[
+  {
+    "id": "V-shop-01",
+    "issue": "Số lượng ngoài khoảng 1–10 trong MỘT request (POST /cart/items quantity 11, PATCH /cart/items/{id} quantity 0, 11, 9999) không có mã lỗi trong SPEC. REQ-CART-02 chỉ nêu 422 MAX_QTY_PER_ITEM khi cộng dồn vượt 10; REQ-CART-05 nói \"quy tắc như REQ-CART-02\" (ngụ ý 422) nhưng code trả 400 VALIDATION_ERROR, details \"Số lượng phải từ 1 đến 10\".",
+    "where": "SPEC mục 5 / REQ-CART-02, REQ-CART-05",
+    "suggestion": "PO chốt HTTP status, mã lỗi và câu chữ cho từng trường hợp (vượt 10 trong một request, số lượng 0/âm khi cập nhật) và bổ sung vào SPEC."
+  },
+  {
+    "id": "V-shop-02",
+    "issue": "Chưa quy định thứ tự kiểm tra khi một thao tác giỏ hàng vi phạm đồng thời nhiều quy tắc (ví dụ AC-006 tồn 3, trong giỏ đã có 3, thêm 8 → vừa vượt 10 vừa vượt tồn kho; code báo MAX_QTY_PER_ITEM trước INSUFFICIENT_STOCK).",
+    "where": "SPEC mục 5 / REQ-CART-02, REQ-CART-03",
+    "suggestion": "Bổ sung bảng thứ tự kiểm tra cho giỏ hàng giống bảng ở REQ-CPN-03."
+  },
+  {
+    "id": "V-shop-03",
+    "issue": "\"Mỗi giỏ/đơn dùng tối đa 1 mã\" nhưng không nói áp mã thứ hai thì thay thế mã cũ hay bị từ chối. Hiện API POST /cart/coupon thay thế mã cũ; áp mã sai khi đã có mã thì giữ mã cũ; UI ẩn ô nhập khi đã có mã.",
+    "where": "SPEC mục 6 / REQ-CPN-01",
+    "suggestion": "PO xác nhận hành vi khi áp mã thứ hai (thay thế hay 422 với mã lỗi riêng) và hành vi khi áp mã lỗi lúc đã có mã hợp lệ."
+  },
+  {
+    "id": "V-shop-04",
+    "issue": "Lỗi kiểm tra tham số danh sách sản phẩm: SPEC chỉ nói \"HTTP 400\" cho từ khóa > 100 ký tự, sort/limit/page sai; câu chữ chi tiết (\"Từ khóa tối đa 100 ký tự\", \"limit từ 1 đến 100\", \"Số trang phải ≥ 1\"...) chỉ có trong code. Thông báo \"Giá tối thiểu không được lớn hơn giá tối đa\" nằm ở error.details[0].message, còn error.message là \"Dữ liệu không hợp lệ\" – SPEC không nói rõ vị trí. Chưa rõ thứ tự \"cắt khoảng trắng rồi mới đếm 100 ký tự\" (code cắt trước).",
+    "where": "SPEC mục 4 / REQ-CAT-05, REQ-CAT-06, REQ-CAT-07, REQ-CAT-08; mục 13 / REQ-SEC-01",
+    "suggestion": "Bổ sung câu chữ lỗi và quy ước đặt thông báo theo trường trong details; ghi rõ thứ tự cắt khoảng trắng và kiểm tra độ dài."
+  },
+  {
+    "id": "V-shop-05",
+    "issue": "Dữ liệu mẫu không đủ để kiểm tra biên: (1) không tổ hợp sản phẩm nào cho tạm tính đúng 200.000 ₫ (mức tối thiểu WELCOME10); (2) giá sản phẩm là bội số 1.000 ₫ nên không tạo được giá trị \"ngay dưới biên\" kiểu 299.999 ₫; (3) không mã FIXED mẫu nào có giá trị lớn hơn tạm tính nhỏ nhất (sản phẩm rẻ nhất 79.000 ₫ > MOTLAN 25.000 ₫) nên nhánh min(value, subtotal) = subtotal phải tự tạo mã.",
+    "where": "SPEC mục 6 (bảng mã mẫu), mục 7 / REQ-PRC-02, mục 18",
+    "suggestion": "Bổ sung vào seed một sản phẩm giá 100.000 ₫ (hoặc 1.000 ₫) và một mã FIXED giá trị ≥ 100.000 ₫ không có mức tối thiểu để luyện giá trị biên."
+  },
+  {
+    "id": "V-shop-06",
+    "issue": "Nhãn dòng thiếu hàng trên trang Giỏ hàng là \"Không đủ hàng (còn N)\" (FE ghép thêm số tồn), trong khi SPEC chỉ nêu \"Không đủ hàng\"; API trả issue.message \"Không đủ hàng\".",
+    "where": "SPEC mục 5 / REQ-CART-07",
+    "suggestion": "PO xác nhận câu chữ hiển thị chính xác và cập nhật SPEC."
+  },
+  {
+    "id": "V-shop-07",
+    "issue": "Ô \"Số lượng\" ở trang chi tiết tự kẹp giá trị nhập ngoài khoảng về 1..min(10, tồn kho) mà không báo lỗi; ô số lượng ở trang Giỏ hàng cho nhập tự do rồi mới báo lỗi từ API. SPEC không mô tả hành vi khi nhập ngoài khoảng.",
+    "where": "SPEC mục 4 / REQ-CAT-10; mục 5 / REQ-CART-05",
+    "suggestion": "Thống nhất hành vi nhập ngoài khoảng (kẹp giá trị hay hiện lỗi) giữa trang chi tiết và giỏ hàng, ghi vào SPEC."
+  },
+  {
+    "id": "V-shop-08",
+    "issue": "Một số câu chữ giao diện chỉ có trong code, chưa có trong SPEC: hộp thoại \"Bạn chắc chắn muốn xóa tất cả sản phẩm trong giỏ hàng?\", gợi ý \"Mua thêm X để được miễn phí vận chuyển\", thông báo \"Đã thêm vào giỏ hàng\", \"Áp dụng mã giảm giá thành công\", \"Vui lòng nhập mã giảm giá\".",
+    "where": "SPEC mục 5, 6, 7",
+    "suggestion": "Bổ sung danh sách câu chữ giao diện cho giỏ hàng/mã giảm giá vào SPEC để làm nguồn cho kết quả mong đợi."
+  },
+  {
+    "id": "V-shop-09",
+    "issue": "SPEC chưa quy định cách xử lý trường thừa trong body (ví dụ client gửi unitPrice, total vào POST /cart/items, POST /orders). Code bỏ qua trường lạ và trả 200/201; REQ-ACC-02 chỉ quy định cho PATCH /users/me.",
+    "where": "SPEC mục 7 / REQ-PRC-05; mục 13 / REQ-SEC-01",
+    "suggestion": "Quy định chung: bỏ qua hay từ chối (400) trường không được hỗ trợ, áp dụng thống nhất cho mọi API ghi dữ liệu."
+  },
+  {
+    "id": "V-shop-10",
+    "issue": "Ô tìm kiếm ở header chuyển tới /products?q=... và bỏ mất các bộ lọc đang chọn (danh mục, khoảng giá, còn hàng, sắp xếp). SPEC không nói tìm kiếm có giữ bộ lọc hay không.",
+    "where": "SPEC mục 4 / REQ-CAT-05, REQ-CAT-06, REQ-CAT-09",
+    "suggestion": "PO xác nhận hành vi mong muốn khi tìm kiếm trong lúc đang lọc."
+  }
+]

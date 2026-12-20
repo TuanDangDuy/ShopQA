@@ -1,0 +1,27 @@
+{
+  "name": "shopqa-backend",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "ShopQA REST API - dự án luyện kiểm thử",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "db:reset": "node src/db/reset-cli.js"
+  },
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "cors": "^2.8.5",
+    "express": "^4.21.2",
+    "express-rate-limit": "^7.5.0",
+    "helmet": "^8.0.0",
+    "jsonwebtoken": "^9.0.2",
+    "multer": "^2.5.0",
+    "nodemailer": "^6.9.16",
+    "pg": "^8.13.1",
+    "swagger-ui-express": "^5.0.1",
+    "ws": "^8.18.0",
+    "yaml": "^2.6.1",
+    "zod": "^3.24.1"
+  }
+}

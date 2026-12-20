@@ -1,0 +1,175 @@
+# ShopQA: website bán hàng để luyện kiểm thử
+
+ShopQA là một cửa hàng online nhỏ nhưng đủ nghiệp vụ thật: đăng ký, giỏ hàng, mã giảm giá, đặt hàng, thanh toán qua cổng giả lập có webhook, email, thông báo realtime và trang quản trị. Dự án dùng để luyện:
+
+- kiểm thử thủ công theo bộ test case có sẵn (từ Junior tới Lead);
+- tự động hóa giao diện (Playwright, Selenium, Cypress… tự dựng khung);
+- tự động hóa API và Postman / newman;
+- SQL trên PostgreSQL;
+- săn lỗi: bật chế độ có khoảng 30 lỗi cố ý rồi tìm chúng.
+
+Dữ liệu, thương hiệu và tên miền (`.test`) đều là giả.
+
+## Thành phần
+
+| Thành phần | Công nghệ | Địa chỉ |
+|---|---|---|
+| Giao diện web | React 18 + Vite | http://localhost:3000 |
+| API | Node.js 22 + Express | http://localhost:4000/api/v1 |
+| Tài liệu API (Swagger) | OpenAPI 3 | http://localhost:4000/api-docs (JSON: `/api-docs.json`) |
+| Cơ sở dữ liệu | PostgreSQL 16 | `localhost:5432`, DB `shopqa` |
+| Quản lý DB trên web | Adminer | http://localhost:8080 (server `db`, user `shopqa`, mật khẩu `shopqa`) |
+| Email giả lập | Mailpit | http://localhost:8025 |
+| Cổng thanh toán giả lập | MockPay (trong backend) | http://localhost:4000/mockpay/… |
+| Realtime | WebSocket | `ws://localhost:4000/ws?token=<accessToken>` |
+| Trang luyện locator | UI Playground | http://localhost:3000/playground |
+
+## Cài đặt
+
+### Cách 1: Docker (khuyến nghị)
+
+Cần Docker Desktop (hoặc Docker Engine + Compose v2).
+
+```bash
+cp .env.example .env
+```
+
+```bash
+docker compose up --build
+```
+
+Lần đầu mất vài phút. Backend tự tạo bảng và dữ liệu mẫu khi DB còn trống. Mở http://localhost:3000 là dùng được.
+
+Các lệnh hay dùng:
+
+```bash
+docker compose down
+```
+
+```bash
+docker compose down -v
+```
+
+(`-v` xóa luôn dữ liệu DB; lần chạy sau sẽ dựng lại từ đầu.)
+
+### Cách 2: không dùng Docker
+
+Cần Node.js 22 trở lên. Mở 3 cửa sổ terminal:
+
+**1. PostgreSQL.** Nếu máy đã có PostgreSQL 16, tạo user và DB `shopqa` / mật khẩu `shopqa`, cài extension `unaccent` (có sẵn trong gói `postgresql-contrib`). Nếu chưa có, dùng bản nhúng đi kèm:
+
+```bash
+cd scripts/local-db && npm install && npm start
+```
+
+**2. Backend:**
+
+```bash
+cp .env.example .env
+```
+
+```bash
+cd backend && npm install && npm start
+```
+
+**3. Frontend:**
+
+```bash
+cd frontend && npm install && npm run dev
+```
+
+Email: muốn xem email thì cài Mailpit (`brew install mailpit`, rồi chạy `mailpit`). Không có Mailpit thì backend chỉ ghi lỗi gửi mail ra log, các chức năng khác vẫn chạy.
+
+## Tài khoản mẫu
+
+| Email | Mật khẩu | Vai trò / ghi chú |
+|---|---|---|
+| admin@shopqa.test | Admin@123 | admin |
+| staff@shopqa.test | Staff@123 | staff: xem dashboard, sản phẩm; xử lý đơn |
+| customer01@shopqa.test | Customer@123 | Có đủ loại đơn, giỏ có sẵn hàng, có thông báo chưa đọc |
+| customer02 … customer05@shopqa.test | Customer@123 | Khách thường, dùng tự do |
+| unverified@shopqa.test | Customer@123 | Chưa xác thực email |
+| blocked@shopqa.test | Customer@123 | Bị khóa |
+| legacy@shopqa.test | Customer@123 | Có dữ liệu cũ bị lỗi (bài tập SQL) |
+| user01 … user30@shopqa.test | Customer@123 | Lịch sử mua hàng cho thống kê |
+
+DB chỉ đọc: `qa_readonly` / `Readonly@123`. Chi tiết từng tài khoản và sản phẩm dùng cho test biên: [docs/SPEC.md](docs/SPEC.md) mục 1 và 18.
+
+**Thẻ test MockPay:**
+
+| Số thẻ | Kết quả |
+|---|---|
+| 4111 1111 1111 1111 | Thành công |
+| 4000 0000 0000 0077 | Thành công, webhook trễ 10 giây |
+| 4000 0000 0000 0119 | Thành công, webhook gửi 2 lần |
+| 4000 0000 0000 0002 | Bị từ chối |
+| 4000 0000 0000 9995 | Không đủ số dư |
+
+Hạn dùng là tháng/năm bất kỳ trong tương lai, CVV gồm 3 chữ số.
+
+## API hỗ trợ kiểm thử
+
+Mọi request bên dưới cần header `X-Test-Key: qa-secret-key`. Header này cũng giúp bỏ qua giới hạn tần suất, nên hãy gửi kèm trong script tự động hóa.
+
+| Việc | Request |
+|---|---|
+| Đưa toàn bộ dữ liệu về ban đầu | `POST /api/v1/test/reset` |
+| Tạo user test | `POST /api/v1/test/users` body `{"email":"qa_01@shopqa.test","password":"Test@1234","fullName":"QA Một","role":"customer","verified":true}` (mọi trường đều tùy chọn; bỏ `email` thì hệ thống tự sinh) |
+| Mở khóa đăng nhập | `POST /api/v1/test/users/{email}/unlock` |
+| Giả lập webhook thanh toán | `POST /api/v1/test/payments/{paymentId}/simulate` body `{"result":"success"}` hoặc `{"result":"failed","failureReason":"CARD_DECLINED"}`; thêm `"delaySeconds"`, `"duplicate":true`, `"amount"` để luyện webhook trễ, trùng, sai số tiền |
+| Hủy các đơn quá hạn thanh toán ngay, không chờ 15 phút | `POST /api/v1/test/jobs/expire-orders` body `{"olderThanMinutes":0}` |
+| Xem / bật / tắt lỗi cố ý | `GET` / `PUT /api/v1/test/bugs` |
+| Cố ý gây lỗi 500 để kiểm tra định dạng lỗi | `GET /api/v1/test/error` |
+
+Đọc email qua API Mailpit: `GET http://localhost:8025/api/v1/messages`, `GET http://localhost:8025/api/v1/message/{ID}`; xóa hết bằng `DELETE http://localhost:8025/api/v1/messages`.
+
+## Chế độ lỗi cố ý
+
+Mặc định **tắt**: app chạy đúng [SPEC](docs/SPEC.md), mọi test case phải Đạt. Khi bật, khoảng 30 lỗi xuất hiện ở giao diện, API, dữ liệu, bảo mật và hiệu năng, và chân trang hiện "Chế độ lỗi: BẬT".
+
+```bash
+curl -X PUT http://localhost:4000/api/v1/test/bugs -H "X-Test-Key: qa-secret-key" -H "Content-Type: application/json" -d '{"mode":"on"}'
+```
+
+Tắt bằng `{"mode":"off"}`; bật vài lỗi bằng `{"enable":["B07","B12"]}`. Có thể bật sẵn khi khởi động bằng `BUG_MODE=on` trong `.env`. Sau khi bật/tắt, tải lại trang web.
+
+Cách luyện: chạy bộ test case khi lỗi tắt (mọi case Đạt) → bật lỗi → chạy lại và viết bug report → cuối cùng mới đối chiếu [docs/BUGS_ANSWER_KEY.md](docs/BUGS_ANSWER_KEY.md).
+
+## Tài liệu và bài tập
+
+| Thư mục / file | Nội dung |
+|---|---|
+| [docs/SPEC.md](docs/SPEC.md) | Đặc tả nghiệp vụ đầy đủ với mã requirement `REQ-…`: nguồn của mọi kết quả mong đợi |
+| [testcases/ShopQA_TestCases.xlsx](testcases/ShopQA_TestCases.xlsx) | Bộ test case theo 32 cột chuẩn của team, kèm RTM, lộ trình học, bài tập Lead |
+| [postman/](postman/) | Collection, environment, dữ liệu CSV cho data-driven test |
+| [docs/POSTMAN_GUIDE.md](docs/POSTMAN_GUIDE.md) | Hướng dẫn và bài tập Postman / newman |
+| [docs/sql/](docs/sql/) | Bài tập SQL từ dễ tới khó, đáp án, script kiểm tra sức khỏe dữ liệu |
+| [docs/BUGS_ANSWER_KEY.md](docs/BUGS_ANSWER_KEY.md) | Đáp án 30 lỗi cố ý (đừng mở sớm) |
+
+Sửa test case: chỉnh `testcases/data/*.json` rồi sinh lại file Excel:
+
+```bash
+cd testcases/tools && npm install && npm run build
+```
+
+## Gợi ý dựng khung automation
+
+Dự án cố ý **không** kèm khung automation để bạn tự dựng. Một vài điểm có sẵn để hỗ trợ:
+
+- Phần tử chính trên giao diện đều có `data-testid` ổn định. Riêng trang Playground cố ý có phần tử không có để luyện locator khó.
+- Trước mỗi lượt chạy, gọi `POST /api/v1/test/reset`. Muốn chạy song song thì tạo user riêng cho từng test bằng `POST /api/v1/test/users` thay vì dùng chung tài khoản mẫu.
+- Đăng nhập nhanh qua API (`POST /api/v1/auth/login`) rồi đặt `localStorage["shopqa.auth"]` thay vì đi qua form ở mọi test.
+- Mọi response có header `X-Request-Id`: nên ghi vào báo cáo khi test Không đạt.
+- Thời gian lưu UTC, hiển thị giờ Việt Nam; tiền là số nguyên VND.
+
+## Cấu trúc thư mục
+
+```
+backend/            API Node.js (src/routes, src/services, src/db/schema.sql, src/db/seed.js, src/openapi.yaml)
+frontend/           React (src/pages, src/components, public/playground)
+postman/            Collection và environment
+docs/               SPEC, đáp án lỗi, Postman, SQL
+testcases/          File Excel test case, dữ liệu JSON và công cụ sinh file
+scripts/local-db/   PostgreSQL chạy không cần Docker
+docker-compose.yml  db, mailpit, adminer, backend, frontend
+```

@@ -1,0 +1,92 @@
+[
+  {
+    "id": "V-admin-01",
+    "issue": "Giá khuyến mãi dưới 1.000 trả thông báo \"Giá khuyến mãi phải từ 1.000\", SPEC chỉ quy định 1 câu \"Giá khuyến mãi phải nhỏ hơn giá gốc\" cho trường này.",
+    "where": "SPEC mục 12.2 / REQ-ADM-01",
+    "suggestion": "PO chốt câu thông báo cho từng vi phạm của Giá khuyến mãi (dưới 1.000 và không nhỏ hơn giá gốc)."
+  },
+  {
+    "id": "V-admin-02",
+    "issue": "SPEC không nêu thông báo khi bỏ trống trường bắt buộc của form sản phẩm; thực tế không chọn danh mục hiện \"ID phải lớn hơn 0\", bỏ trống giá/tồn kho hiện \"Giá gốc phải là số\"/\"Tồn kho phải là số\" (câu kỹ thuật).",
+    "where": "SPEC mục 12.2 / REQ-ADM-01",
+    "suggestion": "Bổ sung câu cho trường hợp bỏ trống, ví dụ \"Vui lòng chọn danh mục\", \"Giá gốc là bắt buộc\"."
+  },
+  {
+    "id": "V-admin-03",
+    "issue": "\"≤ 2MB\" chưa rõ là 2.000.000 hay 2.097.152 byte; SPEC không có thông báo khi gửi request không kèm file (code trả \"Vui lòng chọn ảnh (field \"image\")\" chứa chữ kỹ thuật).",
+    "where": "SPEC mục 12.3 / REQ-ADM-03",
+    "suggestion": "Ghi rõ 2MB = 2 × 1024 × 1024 byte và chốt câu thông báo khi thiếu file."
+  },
+  {
+    "id": "V-admin-04",
+    "issue": "SPEC chỉ nói lý do điều chỉnh kho \"bắt buộc\"; code yêu cầu 3–200 ký tự và trả thông báo chứa tên biến kỹ thuật (\"delta phải khác 0\", \"delta phải là số nguyên\").",
+    "where": "SPEC mục 12.4 / REQ-ADM-04",
+    "suggestion": "Bổ sung độ dài lý do và câu thông báo hướng người dùng, ví dụ \"Số lượng thay đổi phải khác 0\"."
+  },
+  {
+    "id": "V-admin-05",
+    "issue": "Giới hạn 92 ngày chưa rõ tính cả 2 đầu hay không (code: tới - từ ≤ 91 ngày); định dạng và múi giờ cột created_at trong CSV chưa quy định; SPEC chưa nói hành vi khi admin bấm Xuất CSV mà không chọn ngày (giao diện dùng ngày hôm nay).",
+    "where": "SPEC mục 12.6 / REQ-ADM-07",
+    "suggestion": "Ghi rõ cách đếm ngày, định dạng YYYY-MM-DD HH:mm:ss giờ Việt Nam và giá trị mặc định của khoảng ngày."
+  },
+  {
+    "id": "V-admin-06",
+    "issue": "Các câu lỗi của mã giảm giá (mã sai định dạng, giá trị PERCENT/FIXED, ngày kết thúc, lượt dùng, mã trùng \"Mã giảm giá đã tồn tại\") không có trong SPEC; SPEC không nói hệ thống tự chuyển mã sang chữ hoa khi tạo.",
+    "where": "SPEC mục 12.5 / REQ-ADM-08",
+    "suggestion": "Bổ sung bảng thông báo lỗi và quy tắc chuẩn hóa mã khi tạo/sửa."
+  },
+  {
+    "id": "V-admin-07",
+    "issue": "\"Khách hàng mới\" chưa được định nghĩa (code: user vai trò customer tạo trong khoảng ngày, kể cả chưa xác thực, chưa mua); Top 5 tính cả đơn Chờ thanh toán trong khi Doanh thu không tính.",
+    "where": "SPEC mục 12.6 / REQ-ADM-10",
+    "suggestion": "Định nghĩa rõ \"Khách hàng mới\" và thống nhất tập trạng thái dùng cho Top 5 với Doanh thu."
+  },
+  {
+    "id": "V-admin-08",
+    "issue": "Trang Người dùng vẫn hiện nút \"Khóa\" ở dòng admin dù thao tác luôn bị từ chối; khóa admin khác chỉ trả câu chung \"Bạn không có quyền thực hiện thao tác này\".",
+    "where": "SPEC mục 12.5 / REQ-ADM-09",
+    "suggestion": "Ẩn hoặc vô hiệu hóa nút \"Khóa\" với tài khoản admin và chốt câu thông báo riêng."
+  },
+  {
+    "id": "V-admin-09",
+    "issue": "Ô \"Trạng thái mới\" trong chi tiết đơn liệt kê mọi trạng thái kể cả chuyển không hợp lệ; việc nhân viên không được tự xác nhận đơn \"Chờ thanh toán\" chỉ suy ra từ bảng chuyển trạng thái.",
+    "where": "SPEC mục 7 và 12.6 / REQ-ORD-10, REQ-ADM-06",
+    "suggestion": "Chỉ hiển thị trạng thái hợp lệ kế tiếp; ghi rõ ai được chuyển Chờ thanh toán → Đã xác nhận."
+  },
+  {
+    "id": "V-admin-10",
+    "issue": "Playground: upload quá 5 file trả câu kỹ thuật \"Upload lỗi: Unexpected file field\"; mục 16 không mô tả hành vi mong đợi từng khu vực.",
+    "where": "SPEC mục 16",
+    "suggestion": "Bổ sung thông báo \"Tối đa 5 file\" và mô tả ngắn kết quả mong đợi cho từng khu vực."
+  },
+  {
+    "id": "V-admin-11",
+    "issue": "REQ-NFR-01/02 thiếu điều kiện đo: thời gian chạy, ramp-up, tham số endpoint (page/limit/lọc), có tính rate limit 600 request/phút hay không, throttling và số lần đo LCP, dùng trung vị hay phân vị nào.",
+    "where": "SPEC mục 14 / REQ-NFR-01, REQ-NFR-02",
+    "suggestion": "Bổ sung kịch bản đo chuẩn (ví dụ 20 VU trong 60 giây, limit=20, bỏ qua rate limit bằng X-Test-Key; LCP trung vị 5 lần, Desktop không throttling)."
+  },
+  {
+    "id": "V-admin-12",
+    "issue": "\"Bản mới nhất\" của trình duyệt không cố định; chưa rõ Safari trên macOS hay iOS; chưa có tiêu chí chấp nhận responsive (không cuộn ngang, mốc 600/900 px).",
+    "where": "SPEC mục 14 / REQ-NFR-03",
+    "suggestion": "Ghi phiên bản tối thiểu, hệ điều hành và tiêu chí chấp nhận responsive."
+  },
+  {
+    "id": "V-admin-13",
+    "issue": "LEG0004 (đơn hủy còn giữ lượt dùng FREESHIP) thỏa REQ-DATA-03 vì used_count đã tính cả lượt đó, nhưng vi phạm REQ-CPN-05; REQ-DATA-07 không liệt kê danh sách sai lệch mong đợi của dữ liệu cũ.",
+    "where": "SPEC mục 13 / REQ-DATA-03, REQ-DATA-07",
+    "suggestion": "Liệt kê 9 sai lệch mong đợi (LEG0001–LEG0004, LG-001) để làm kết quả chuẩn cho bộ kiểm tra."
+  },
+  {
+    "id": "V-admin-14",
+    "issue": "qa_readonly không chạy được SELECT * FROM users (quyền theo cột); SPEC gọi chung \"các bảng token\" mà không nêu tên bảng nào bị chặn.",
+    "where": "SPEC mục 13 / REQ-DATA-06",
+    "suggestion": "Ghi rõ các bảng bị chặn và hướng dẫn liệt kê cột khi truy vấn bảng users."
+  },
+  {
+    "id": "V-admin-15",
+    "issue": "Mục 15 không mô tả cấu trúc response, mã lỗi (401 INVALID_TEST_KEY, 409 EMAIL_EXISTS, 404) và giá trị mặc định (mật khẩu Customer@123, họ tên \"Người Dùng Test\") của Test API.",
+    "where": "SPEC mục 15",
+    "suggestion": "Bổ sung bảng request/response cho từng endpoint Test API."
+  }
+]

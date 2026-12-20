@@ -1,0 +1,2 @@
+File mẫu để luyện upload nhiều file trong Postman.
+ShopQA Playground.

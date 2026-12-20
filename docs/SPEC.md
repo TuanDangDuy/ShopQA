@@ -1,0 +1,362 @@
+# ShopQA – Đặc tả nghiệp vụ (Requirement)
+
+> Tài liệu này đóng vai trò **PRD/SRS** của dự án luyện tập. Mỗi quy tắc có mã `REQ-<MODULE>-NN` để truy vết sang test case.
+> Phiên bản: 1.0 · Ngày: 19/12/2026
+
+## 0. Tổng quan
+
+ShopQA là website bán hàng trực tuyến dùng để luyện kiểm thử thủ công, kiểm thử API, kiểm thử database và tự động hóa.
+
+| Thành phần | Công nghệ | Địa chỉ (máy local) |
+|---|---|---|
+| Frontend (FE) | React 18 + Vite, phục vụ bằng Nginx | http://localhost:3000 |
+| Backend (BE) / REST API | Node.js 22 + Express | http://localhost:4000/api/v1 |
+| Tài liệu API (Swagger) | OpenAPI 3.0 | http://localhost:4000/api-docs |
+| Cổng thanh toán giả lập MockPay | Chạy trong BE | http://localhost:4000/mockpay/... |
+| WebSocket realtime | ws | ws://localhost:4000/ws?token=... |
+| Database | PostgreSQL 16 | localhost:5432, DB `shopqa` |
+| Hộp thư giả lập | Mailpit | http://localhost:8025 |
+| Giao diện SQL trên web | Adminer | http://localhost:8080 |
+
+Quy ước chung:
+- Tiền tệ: VND, số nguyên. Hiển thị trên giao diện dạng `1.250.000 ₫` (dấu chấm phân cách hàng nghìn, khoảng trắng, ký hiệu ₫).
+- Thời gian lưu trong DB theo UTC (`timestamptz`), hiển thị trên giao diện theo giờ Việt Nam (Asia/Ho_Chi_Minh) dạng `dd/MM/yyyy HH:mm`.
+- Mọi API trả JSON dạng camelCase. Lỗi trả theo định dạng ở mục 13.
+- Mã module: AUTH, ACC, CAT, CART, CPN, PRC, ORD, PAY, REV, NTF, ADM, RBAC, SEC, PG, TST, DATA, NFR.
+
+## 1. Vai trò và tài khoản mẫu
+
+| Vai trò | Mô tả |
+|---|---|
+| Khách (chưa đăng nhập) | Xem trang chủ, danh sách, chi tiết sản phẩm, đánh giá; đăng ký, đăng nhập |
+| customer | Khách hàng đã đăng nhập: giỏ hàng, đặt hàng, thanh toán, đánh giá, quản lý tài khoản |
+| staff | Nhân viên: xem dashboard, xem sản phẩm, xem và cập nhật trạng thái đơn hàng |
+| admin | Quản trị: toàn quyền trang quản trị |
+
+Tài khoản mẫu (mật khẩu chung cho khách hàng: `Customer@123`):
+
+| Email | Mật khẩu | Vai trò | Trạng thái dữ liệu |
+|---|---|---|---|
+| admin@shopqa.test | Admin@123 | admin | — |
+| staff@shopqa.test | Staff@123 | staff | — |
+| customer01@shopqa.test | Customer@123 | customer | Đã xác thực email; có 2 địa chỉ; có sẵn đơn ở mọi trạng thái (đơn Chờ thanh toán sẽ bị hủy sau 15 phút kể từ lúc reset); giỏ hàng có sẵn 2 sản phẩm; đã dùng mã `MOTLAN`; đã đánh giá "Tai nghe Bluetooth Sóng Âm X5", **chưa** đánh giá "Sách Kiểm thử phần mềm từ A đến Z" (đã giao); có thông báo chưa đọc |
+| customer02@shopqa.test | Customer@123 | customer | Đã xác thực; 1 địa chỉ; chưa có đơn; giỏ trống |
+| customer03@shopqa.test | Customer@123 | customer | Đã xác thực; **chưa có địa chỉ** |
+| customer04@shopqa.test, customer05@shopqa.test | Customer@123 | customer | Đã xác thực; 1 địa chỉ; dùng tự do |
+| unverified@shopqa.test | Customer@123 | customer | **Chưa xác thực email** |
+| blocked@shopqa.test | Customer@123 | customer | **Bị admin khóa** (status = blocked) |
+| legacy@shopqa.test | Customer@123 | customer | Có dữ liệu cũ bị lỗi (dùng cho bài tập SQL) |
+| user01..user30@shopqa.test | Customer@123 | customer | Khách hàng có lịch sử mua hàng (dữ liệu thống kê) |
+
+## 2. Đăng ký, đăng nhập, phiên làm việc (AUTH)
+
+### 2.1 Quy tắc dữ liệu
+- **REQ-AUTH-01 – Email:** bắt buộc, đúng định dạng email, tối đa 100 ký tự, được cắt khoảng trắng hai đầu và lưu chữ thường. Không phân biệt hoa thường khi kiểm tra trùng và khi đăng nhập.
+- **REQ-AUTH-02 – Mật khẩu:** 8–32 ký tự, có ít nhất 1 chữ hoa, 1 chữ thường, 1 chữ số, 1 ký tự đặc biệt trong `!@#$%^&*()_+-=`, không chứa khoảng trắng. Thông báo lỗi: `Mật khẩu phải từ 8–32 ký tự, gồm chữ hoa, chữ thường, số và ký tự đặc biệt`.
+- **REQ-AUTH-03 – Họ tên:** bắt buộc, 2–50 ký tự sau khi cắt khoảng trắng, chỉ gồm chữ cái (có dấu tiếng Việt) và khoảng trắng. Lỗi: `Họ tên từ 2–50 ký tự, chỉ gồm chữ cái và khoảng trắng`.
+- **REQ-AUTH-04 – Số điện thoại:** không bắt buộc khi đăng ký; nếu nhập phải là số di động Việt Nam 10 chữ số, bắt đầu bằng 03, 05, 07, 08 hoặc 09. Lỗi: `Số điện thoại không hợp lệ`.
+
+### 2.2 Đăng ký
+- **REQ-AUTH-05:** Form "Đăng ký" gồm: Họ tên, Email, Số điện thoại, Mật khẩu, Nhập lại mật khẩu, ô "Tôi đồng ý với Điều khoản sử dụng". Nút "Đăng ký" chỉ bật khi đã tích ô đồng ý.
+- **REQ-AUTH-06:** "Nhập lại mật khẩu" phải trùng "Mật khẩu" (kiểm tra ở FE). Lỗi: `Mật khẩu nhập lại không khớp`.
+- **REQ-AUTH-07:** Email đã tồn tại → HTTP 409, mã `EMAIL_EXISTS`, thông báo `Email đã được sử dụng`.
+- **REQ-AUTH-08:** Đăng ký thành công → HTTP 201; tài khoản vai trò customer, chưa xác thực email; hệ thống gửi email tiêu đề `[ShopQA] Xác thực email của bạn` chứa liên kết `http://localhost:3000/verify-email?token=...` có hiệu lực **24 giờ**. FE chuyển sang trang "Đăng nhập" và hiện thông báo `Đăng ký thành công. Vui lòng kiểm tra email để xác thực tài khoản`.
+- **REQ-AUTH-09:** Mở liên kết xác thực hợp lệ → hiện `Xác thực email thành công`. Token sai, hết hạn hoặc đã dùng → `Liên kết xác thực không hợp lệ hoặc đã hết hạn`.
+- **REQ-AUTH-10:** "Gửi lại email xác thực" luôn trả HTTP 200 với cùng một thông báo, kể cả email không tồn tại (chống dò tài khoản). Gửi lại sẽ vô hiệu hóa token xác thực cũ.
+
+### 2.3 Đăng nhập
+- **REQ-AUTH-11:** Đăng nhập đúng → HTTP 200 trả `accessToken` (JWT, hiệu lực 15 phút), `refreshToken` (hiệu lực 7 ngày), `expiresIn` (giây) và thông tin user. FE chuyển về trang trước đó (tham số `redirect`) hoặc trang chủ.
+- **REQ-AUTH-12:** Sai email hoặc sai mật khẩu → HTTP 401, mã `INVALID_CREDENTIALS`, thông báo chung `Email hoặc mật khẩu không đúng` (không tiết lộ email có tồn tại hay không).
+- **REQ-AUTH-13:** Sai mật khẩu **5 lần liên tiếp** → tài khoản bị tạm khóa **15 phút**. Lần sai thứ 1–4 trả 401; lần sai thứ 5 trả HTTP 423, mã `ACCOUNT_TEMP_LOCKED`, thông báo `Tài khoản tạm khóa do đăng nhập sai nhiều lần. Vui lòng thử lại sau 15 phút`. Trong thời gian khóa, kể cả đúng mật khẩu cũng trả 423. Đăng nhập thành công sẽ đưa bộ đếm về 0.
+- **REQ-AUTH-14:** Tài khoản bị admin khóa (blocked) đăng nhập đúng mật khẩu → HTTP 403, mã `ACCOUNT_BLOCKED`, thông báo `Tài khoản đã bị khóa. Vui lòng liên hệ hỗ trợ`.
+- **REQ-AUTH-15:** Tài khoản chưa xác thực email vẫn đăng nhập được; FE hiện dải thông báo `Email của bạn chưa được xác thực.` kèm nút "Gửi lại email xác thực".
+
+### 2.4 Token và đăng xuất
+- **REQ-AUTH-16:** Gọi API cần đăng nhập mà không có token, token sai chữ ký hoặc hết hạn → HTTP 401, mã `UNAUTHORIZED`, thông báo `Vui lòng đăng nhập`.
+- **REQ-AUTH-17:** `POST /auth/refresh` với refresh token hợp lệ → cấp cặp token mới, refresh token cũ bị thu hồi (rotation). Dùng lại refresh token đã bị thu hồi → HTTP 401 `INVALID_REFRESH_TOKEN` và **thu hồi toàn bộ phiên của user đó** (phát hiện token bị đánh cắp).
+- **REQ-AUTH-18:** FE tự gọi refresh khi nhận 401 và thử lại yêu cầu một lần; refresh thất bại → đăng xuất và chuyển về trang "Đăng nhập".
+- **REQ-AUTH-19:** Đăng xuất → thu hồi refresh token hiện tại, HTTP 204; FE xóa token khỏi localStorage.
+
+### 2.5 Quên và đặt lại mật khẩu
+- **REQ-AUTH-20:** "Quên mật khẩu" luôn trả HTTP 200 và FE hiện `Nếu email tồn tại trong hệ thống, chúng tôi đã gửi hướng dẫn đặt lại mật khẩu`.
+- **REQ-AUTH-21:** Email đặt lại có tiêu đề `[ShopQA] Đặt lại mật khẩu`, chứa liên kết `http://localhost:3000/reset-password?token=...`, hiệu lực **30 phút**, **dùng một lần**. Yêu cầu mới **có gửi email** làm vô hiệu hóa các token đặt lại cũ; yêu cầu bị bỏ qua vì vượt giới hạn ở REQ-AUTH-22 không làm thay đổi token cũ.
+- **REQ-AUTH-22:** Mỗi email nhận tối đa **3** email đặt lại mật khẩu trong 1 giờ; từ yêu cầu thứ 4 API vẫn trả 200 nhưng không gửi email.
+- **REQ-AUTH-23:** Đặt lại mật khẩu: mật khẩu mới theo REQ-AUTH-02 và không được trùng mật khẩu hiện tại (HTTP 422 `SAME_PASSWORD`, `Mật khẩu mới không được trùng mật khẩu hiện tại`). Thành công → thu hồi mọi phiên đăng nhập, xóa trạng thái tạm khóa; FE hiện `Đặt lại mật khẩu thành công. Vui lòng đăng nhập`. Token không hợp lệ → HTTP 400 `INVALID_TOKEN`, `Liên kết không hợp lệ hoặc đã hết hạn`.
+
+## 3. Tài khoản và địa chỉ (ACC)
+
+- **REQ-ACC-01:** Trang "Tài khoản" > tab "Hồ sơ": xem và sửa Họ tên, Số điện thoại (theo REQ-AUTH-03, 04). Email chỉ đọc. Lưu thành công hiện `Cập nhật hồ sơ thành công`.
+- **REQ-ACC-02:** API `PATCH /users/me` chỉ cập nhật `fullName`, `phone`; mọi trường khác trong body (role, email, status...) bị bỏ qua.
+- **REQ-ACC-03:** Tab "Đổi mật khẩu": Mật khẩu hiện tại, Mật khẩu mới, Nhập lại mật khẩu mới. Sai mật khẩu hiện tại → HTTP 400 `WRONG_PASSWORD`, `Mật khẩu hiện tại không đúng`. Trùng mật khẩu cũ → 422 `SAME_PASSWORD`. Thành công → thu hồi mọi refresh token của user (không phiên nào gia hạn được nữa), FE đăng xuất và hiện `Đổi mật khẩu thành công. Vui lòng đăng nhập lại`. Access token đã cấp trước đó vẫn dùng được tới khi hết hạn (tối đa 15 phút): đây là đánh đổi đã chấp nhận của JWT không trạng thái.
+- **REQ-ACC-04:** Tab "Sổ địa chỉ": thêm, sửa, xóa, đặt mặc định. Trường: Tên người nhận (2–50 ký tự), Số điện thoại (REQ-AUTH-04, bắt buộc), Địa chỉ (số nhà, đường: 5–200 ký tự), Phường/Xã, Quận/Huyện, Tỉnh/Thành phố (bắt buộc, 2–100 ký tự).
+- **REQ-ACC-05:** Mỗi tài khoản tối đa **5** địa chỉ. Thêm địa chỉ thứ 6 → HTTP 422 `ADDRESS_LIMIT`, `Bạn chỉ được lưu tối đa 5 địa chỉ`.
+- **REQ-ACC-06:** Địa chỉ đầu tiên tự động là mặc định. Mỗi tài khoản luôn có đúng 1 địa chỉ mặc định (nếu có địa chỉ). Xóa địa chỉ mặc định → địa chỉ được tạo gần nhất còn lại trở thành mặc định.
+- **REQ-ACC-07:** User chỉ xem, sửa, xóa địa chỉ của chính mình; địa chỉ của người khác trả HTTP 404 `Không tìm thấy địa chỉ`.
+
+## 4. Danh mục, sản phẩm, tìm kiếm (CAT)
+
+- **REQ-CAT-01:** Danh mục có 2 cấp (danh mục cha, danh mục con). Lọc theo danh mục cha bao gồm sản phẩm của các danh mục con.
+- **REQ-CAT-02:** Khách hàng chỉ thấy sản phẩm `status = active` và chưa bị xóa. Truy cập chi tiết sản phẩm không tồn tại, ngừng bán hoặc đã xóa → HTTP 404 `Không tìm thấy sản phẩm`; FE hiện trang "Không tìm thấy sản phẩm".
+- **REQ-CAT-03:** Giá bán = Giá khuyến mãi nếu có, ngược lại = Giá gốc. Khi có giá khuyến mãi, thẻ sản phẩm hiện giá gốc gạch ngang và nhãn giảm `-NN%` với NN = làm tròn((giá gốc − giá KM) / giá gốc × 100).
+- **REQ-CAT-04:** Sản phẩm tồn kho = 0 hiện nhãn `Hết hàng`, nút "Thêm vào giỏ" bị vô hiệu hóa.
+- **REQ-CAT-05 – Tìm kiếm:** theo tên và SKU, **không phân biệt hoa thường, không phân biệt dấu tiếng Việt** (gõ "dien thoai" tìm được "Điện thoại"), tự cắt khoảng trắng hai đầu. Từ khóa tối đa 100 ký tự (vượt → HTTP 400). Không có kết quả → FE hiện `Không tìm thấy sản phẩm phù hợp`.
+- **REQ-CAT-06 – Lọc giá:** `minPrice`, `maxPrice` là số nguyên ≥ 0, áp dụng trên giá bán, bao gồm cả hai đầu. `minPrice > maxPrice` → HTTP 400 `Giá tối thiểu không được lớn hơn giá tối đa`.
+- **REQ-CAT-07 – Sắp xếp:** `newest` (mặc định, mới nhất trước), `price_asc`, `price_desc` (theo giá bán, so sánh số), `name_asc`, `rating_desc`. Giá trị khác → HTTP 400.
+- **REQ-CAT-08 – Phân trang:** `page` ≥ 1 (mặc định 1), `limit` 1–100 (mặc định 12). Trả `meta: {page, limit, total, totalPages}`. Trang vượt quá số trang → danh sách rỗng, `total` giữ nguyên. Trên FE nút "Trang sau" bị vô hiệu hóa ở trang cuối, "Trang trước" bị vô hiệu hóa ở trang 1.
+- **REQ-CAT-09:** Lọc `inStock=true` chỉ trả sản phẩm còn hàng.
+- **REQ-CAT-10:** Trang chi tiết: tên, SKU, giá, tồn kho (`Còn N sản phẩm`), mô tả, điểm đánh giá trung bình (1 chữ số thập phân) và số lượt đánh giá, ô chọn số lượng (1 đến min(10, tồn kho)), nút "Thêm vào giỏ", danh sách đánh giá.
+
+## 5. Giỏ hàng (CART)
+
+- **REQ-CART-01:** Chỉ user đã đăng nhập mới có giỏ hàng. Khách chọn "Thêm vào giỏ" → chuyển tới "Đăng nhập" kèm `redirect` về trang sản phẩm.
+- **REQ-CART-02:** Số lượng mỗi dòng là số nguyên **1–10**. Thêm sản phẩm đã có trong giỏ sẽ cộng dồn số lượng; tổng vượt 10 → HTTP 422 `MAX_QTY_PER_ITEM`, `Mỗi sản phẩm chỉ được mua tối đa 10`.
+- **REQ-CART-03:** Số lượng không được vượt tồn kho → HTTP 422 `INSUFFICIENT_STOCK`, `Số lượng vượt quá tồn kho (còn N)`. Sản phẩm hết hàng → 422 `OUT_OF_STOCK`, `Sản phẩm đã hết hàng`. Sản phẩm ngừng bán hoặc đã xóa → 422 `PRODUCT_UNAVAILABLE`, `Sản phẩm không còn kinh doanh`.
+- **REQ-CART-04:** Giỏ hàng tối đa **20 sản phẩm khác nhau** → thêm sản phẩm thứ 21 trả 422 `CART_LIMIT`, `Giỏ hàng tối đa 20 sản phẩm khác nhau`.
+- **REQ-CART-05:** Cập nhật số lượng phải trong 1–10 và ≤ tồn kho (quy tắc như REQ-CART-02, 03). Muốn bỏ sản phẩm thì dùng nút "Xóa".
+- **REQ-CART-06:** Biểu tượng giỏ hàng trên thanh điều hướng hiển thị **tổng số lượng** các sản phẩm trong giỏ (ví dụ 2 dòng, số lượng 3 và 2 → hiện 5).
+- **REQ-CART-07:** Giỏ hàng luôn tính theo giá bán **hiện tại**. Nếu sản phẩm trong giỏ bị ngừng bán/xóa hoặc tồn kho < số lượng, dòng đó được đánh dấu `Không đủ hàng` hoặc `Ngừng kinh doanh` và nút "Thanh toán" bị vô hiệu hóa kèm thông báo `Một số sản phẩm trong giỏ không còn đủ hàng. Vui lòng cập nhật giỏ hàng`.
+
+## 6. Mã giảm giá (CPN)
+
+- **REQ-CPN-01:** Mã không phân biệt hoa thường, tự cắt khoảng trắng. Mỗi giỏ/đơn dùng tối đa 1 mã.
+- **REQ-CPN-02 – Loại mã:** `PERCENT` (giảm %; có thể có mức giảm tối đa), `FIXED` (giảm số tiền cố định), `FREESHIP` (miễn phí vận chuyển).
+- **REQ-CPN-03 – Điều kiện và thông báo lỗi** (HTTP 422), kiểm tra theo thứ tự:
+
+| Thứ tự | Điều kiện | Mã lỗi | Thông báo |
+|---|---|---|---|
+| 1 | Mã không tồn tại | COUPON_NOT_FOUND | `Mã giảm giá không tồn tại` |
+| 2 | Mã bị ngừng (active = false) | COUPON_INACTIVE | `Mã giảm giá đã ngừng áp dụng` |
+| 3 | Chưa tới thời gian bắt đầu (`now < startsAt`) | COUPON_NOT_STARTED | `Mã giảm giá chưa đến thời gian áp dụng` |
+| 4 | Đã hết hạn (`now > endsAt`) | COUPON_EXPIRED | `Mã giảm giá đã hết hạn` |
+| 5 | Hết lượt toàn hệ thống (`usedCount >= usageLimit`) | COUPON_USAGE_LIMIT | `Mã giảm giá đã hết lượt sử dụng` |
+| 6 | User đã dùng đủ số lượt cho phép (`perUserLimit`) | COUPON_USER_LIMIT | `Bạn đã dùng hết lượt cho mã giảm giá này` |
+| 7 | Tạm tính < giá trị đơn tối thiểu (`subtotal < minOrderValue`) | COUPON_MIN_ORDER | `Đơn hàng chưa đạt giá trị tối thiểu X để dùng mã này` (X định dạng tiền) |
+
+- **REQ-CPN-04:** Mã được kiểm tra lại khi xem giỏ và khi đặt hàng. Khi xem giỏ mà mã không còn hợp lệ, giỏ trả `coupon.valid = false` kèm thông báo và giảm giá = 0. Đặt hàng với mã không hợp lệ → 422 theo bảng trên.
+- **REQ-CPN-05:** Lượt dùng được tính khi **đặt hàng** (không phải khi thanh toán). Đơn bị hủy → trả lại lượt dùng (giảm `usedCount`, xóa bản ghi sử dụng).
+
+Mã mẫu có sẵn (thời gian tính tương đối theo lúc seed dữ liệu):
+
+| Mã | Loại | Giá trị | Giảm tối đa | Đơn tối thiểu | Ghi chú |
+|---|---|---|---|---|---|
+| WELCOME10 | PERCENT | 10% | 50.000 ₫ | 200.000 ₫ | Mỗi user 1 lần |
+| GIAM50K | FIXED | 50.000 ₫ | — | 300.000 ₫ | |
+| FREESHIP | FREESHIP | — | — | 150.000 ₫ | |
+| SALE50 | PERCENT | 50% | 200.000 ₫ | 500.000 ₫ | |
+| VIP100K | FIXED | 100.000 ₫ | — | 1.000.000 ₫ | Tổng 5 lượt |
+| HETHAN | PERCENT | 20% | — | 0 | Đã hết hạn |
+| SAPTOI | PERCENT | 15% | — | 0 | Chưa đến ngày áp dụng |
+| HETLUOT | FIXED | 30.000 ₫ | — | 0 | Đã dùng hết 2/2 lượt |
+| NGUNG | FIXED | 20.000 ₫ | — | 0 | Đã ngừng áp dụng |
+| MOTLAN | FIXED | 25.000 ₫ | — | 0 | Mỗi user 1 lần; customer01 đã dùng |
+
+## 7. Tính tiền (PRC)
+
+- **REQ-PRC-01 – Tạm tính (subtotal)** = Σ (giá bán × số lượng).
+- **REQ-PRC-02 – Giảm giá (discount):**
+  - PERCENT: `floor(subtotal × value / 100)`, sau đó giới hạn bởi mức giảm tối đa (nếu có).
+  - FIXED: `min(value, subtotal)`.
+  - FREESHIP: discount = 0.
+- **REQ-PRC-03 – Phí vận chuyển:** 30.000 ₫. Miễn phí (0 ₫) khi dùng mã FREESHIP **hoặc** khi `subtotal − discount ≥ 500.000 ₫`.
+- **REQ-PRC-04 – Tổng thanh toán** = subtotal − discount + phí vận chuyển.
+- **REQ-PRC-05:** Số tiền hiển thị ở giỏ hàng, trang thanh toán, đơn hàng, email và trong DB phải trùng khớp nhau đến từng đồng.
+
+## 8. Đặt hàng và quản lý đơn (ORD)
+
+- **REQ-ORD-01:** Chỉ user đã xác thực email mới đặt hàng được; chưa xác thực → HTTP 403 `EMAIL_NOT_VERIFIED`, `Vui lòng xác thực email trước khi đặt hàng`.
+- **REQ-ORD-02:** Đặt hàng cần: giỏ không rỗng (`CART_EMPTY`, `Giỏ hàng đang trống`), địa chỉ giao hàng thuộc user (`Không tìm thấy địa chỉ`), phương thức thanh toán `COD` hoặc `CARD`, ghi chú tối đa 500 ký tự.
+- **REQ-ORD-03:** Kiểm tra lại tồn kho và trạng thái sản phẩm ngay lúc đặt. Không đủ hàng → HTTP 422 `INSUFFICIENT_STOCK`, `Sản phẩm "<tên>" chỉ còn N sản phẩm`. Sản phẩm ngừng bán → 422 `PRODUCT_UNAVAILABLE`.
+- **REQ-ORD-04:** COD chỉ áp dụng cho đơn có tổng thanh toán **≤ 20.000.000 ₫** → vượt trả 422 `COD_LIMIT`, `Đơn hàng trên 20.000.000 ₫ không hỗ trợ thanh toán khi nhận hàng`.
+- **REQ-ORD-05:** Đặt hàng thành công (HTTP 201) trong **một transaction**: tạo đơn và chi tiết đơn (lưu bản chụp tên, SKU, đơn giá, địa chỉ), trừ tồn kho, ghi lịch sử kho (`inventory_movements`, reason ORDER), ghi lượt dùng mã, ghi lịch sử trạng thái, làm trống giỏ. Có lỗi ở bất kỳ bước nào thì không thay đổi dữ liệu nào.
+- **REQ-ORD-06:** Mã đơn dạng `SQ` + `yyMMdd` (ngày giờ Việt Nam) + 5 chữ số tăng dần, ví dụ `SQ26121900042`.
+- **REQ-ORD-07:** Trạng thái ban đầu: COD → `CONFIRMED`; CARD → `PENDING_PAYMENT` và FE chuyển tới cổng MockPay.
+- **REQ-ORD-08 – Chống tạo đơn trùng:** header `Idempotency-Key` (tùy chọn, tối đa 100 ký tự). Cùng user + cùng key trong 24 giờ: cùng nội dung → trả lại đúng kết quả lần đầu kèm header `Idempotent-Replayed: true`, không tạo đơn mới (chỉ lưu kết quả thành công 2xx; yêu cầu lỗi không giữ key để client thử lại); khác nội dung → 422 `IDEMPOTENCY_KEY_REUSED`; yêu cầu đầu còn đang xử lý → 409 `REQUEST_IN_PROGRESS`. FE tự sinh key cho mỗi lần mở trang thanh toán và vô hiệu hóa nút "Đặt hàng" khi đang gửi.
+- **REQ-ORD-09 – Trạng thái đơn:**
+
+| Mã | Nhãn trên giao diện |
+|---|---|
+| PENDING_PAYMENT | Chờ thanh toán |
+| CONFIRMED | Đã xác nhận |
+| SHIPPING | Đang giao |
+| DELIVERED | Đã giao |
+| CANCELLED | Đã hủy |
+
+- **REQ-ORD-10 – Chuyển trạng thái hợp lệ:**
+
+| Từ | Sang | Ai/điều gì |
+|---|---|---|
+| PENDING_PAYMENT | CONFIRMED | Webhook thanh toán thành công |
+| PENDING_PAYMENT | CANCELLED | Khách hủy, staff/admin hủy, hệ thống hủy khi quá hạn thanh toán |
+| CONFIRMED | SHIPPING | staff/admin |
+| CONFIRMED | CANCELLED | Khách hủy, staff/admin hủy |
+| SHIPPING | DELIVERED | staff/admin |
+
+Chuyển trạng thái khác → HTTP 409 `INVALID_STATUS_TRANSITION`, `Không thể chuyển đơn từ "<nhãn cũ>" sang "<nhãn mới>"`. Mỗi lần đổi trạng thái ghi một dòng `order_status_history`.
+- **REQ-ORD-11 – Hủy đơn (khách):** chỉ đơn của mình ở trạng thái Chờ thanh toán hoặc Đã xác nhận; lý do bắt buộc 5–200 ký tự. Hủy thành công: hoàn tồn kho (inventory reason CANCEL), trả lượt dùng mã, nếu đã thanh toán thẻ thì giao dịch chuyển `REFUNDED` và gửi email `[ShopQA] Hoàn tiền đơn hàng <mã>`.
+- **REQ-ORD-12 – Quá hạn thanh toán:** đơn CARD ở trạng thái Chờ thanh toán quá **15 phút** (biến `PAYMENT_TIMEOUT_MINUTES`) bị hệ thống hủy với lý do `Quá hạn thanh toán` (job chạy mỗi 30 giây), xử lý hoàn kho và trả mã như REQ-ORD-11.
+- **REQ-ORD-13 – Danh sách "Đơn hàng của tôi":** mới nhất trước, 10 đơn/trang, lọc theo trạng thái và khoảng ngày (theo ngày Việt Nam). User chỉ xem được đơn của chính mình; đơn của người khác → 404 `Không tìm thấy đơn hàng`.
+- **REQ-ORD-14 – Chi tiết đơn:** danh sách sản phẩm, địa chỉ, phương thức thanh toán, tạm tính/giảm giá/phí ship/tổng, dòng thời gian trạng thái, nút "Hủy đơn" (khi được phép) và "Thanh toán ngay" (khi Chờ thanh toán).
+- **REQ-ORD-15:** Đặt hàng thành công gửi email `[ShopQA] Xác nhận đơn hàng <mã>` có danh sách sản phẩm và tổng tiền.
+
+## 9. Thanh toán MockPay và webhook (PAY)
+
+- **REQ-PAY-01:** `POST /orders/{code}/pay` (chỉ chủ đơn, đơn Chờ thanh toán; ngược lại 409 `ORDER_NOT_PAYABLE`, `Đơn hàng không ở trạng thái chờ thanh toán`) → tạo giao dịch `PENDING` với số tiền = tổng đơn (dùng lại giao dịch PENDING nếu đã có) và trả `checkoutUrl` dạng `http://localhost:4000/mockpay/checkout/<paymentId>`.
+- **REQ-PAY-02 – Trang MockPay:** Số thẻ (16 chữ số, cho phép khoảng trắng), Tên chủ thẻ, Ngày hết hạn `MM/YY` (không ở quá khứ), CVV (3 chữ số); nút "Thanh toán" và "Hủy giao dịch". Dữ liệu sai → hiện lỗi ngay trên trang.
+- **REQ-PAY-03 – Thẻ test:**
+
+| Số thẻ | Kết quả |
+|---|---|
+| 4111 1111 1111 1111 | Thành công, webhook gửi ngay |
+| 4000 0000 0000 0077 | Thành công, webhook **trễ 10 giây** |
+| 4000 0000 0000 0119 | Thành công, webhook bị gửi **2 lần** (trùng event) |
+| 4000 0000 0000 0002 | Thất bại `CARD_DECLINED` |
+| 4000 0000 0000 9995 | Thất bại `INSUFFICIENT_FUNDS` |
+| Số hợp lệ khác | Thất bại `CARD_DECLINED` |
+
+- **REQ-PAY-04:** Sau khi bấm "Thanh toán", MockPay chuyển về `http://localhost:3000/orders/<mã>?payment=success|failed|cancelled`. Với `success`, FE hiện `Đang xác nhận thanh toán...` và hỏi lại trạng thái mỗi 2 giây (tối đa 30 giây) tới khi đơn thành "Đã xác nhận". Với `failed`: `Thanh toán thất bại. Vui lòng thử lại`. Với `cancelled`: `Bạn đã hủy thanh toán`.
+- **REQ-PAY-05 – Webhook** `POST /api/v1/payments/webhook`:
+  - Header: `X-MockPay-Event-Id`, `X-MockPay-Timestamp` (Unix giây), `X-MockPay-Signature` = hex(HMAC-SHA256(secret, `<timestamp>.<rawBody>`)). Secret mặc định: `whsec_shopqa_local`.
+  - Body: `{ "id": "evt_...", "type": "payment.succeeded" | "payment.failed", "data": { "paymentId", "orderCode", "amount", "failureReason" }, "createdAt" }`.
+  - Sai/thiếu chữ ký → 401 `INVALID_SIGNATURE`. Timestamp lệch quá 5 phút → 401 `TIMESTAMP_OUT_OF_RANGE`.
+  - Event trùng `id` → 200 `{ "received": true, "duplicate": true }`, **không xử lý lại**.
+  - `amount` khác số tiền giao dịch → 422 `AMOUNT_MISMATCH`, không đổi dữ liệu.
+  - `payment.succeeded`: giao dịch → SUCCEEDED; đơn Chờ thanh toán → Đã xác nhận. Nếu đơn đã bị hủy (ví dụ quá hạn) → giao dịch tự chuyển REFUNDED (hoàn tiền tự động), đơn giữ Đã hủy.
+  - `payment.failed`: giao dịch → FAILED kèm lý do; đơn giữ Chờ thanh toán để khách thử lại.
+  - MockPay gửi lại webhook tối đa 3 lần (sau 1 s, 3 s, 9 s) nếu nhận mã khác 2xx.
+
+## 10. Đánh giá sản phẩm (REV)
+
+- **REQ-REV-01:** Chỉ khách có đơn **Đã giao** chứa sản phẩm mới được đánh giá; ngược lại 403 `REVIEW_NOT_ALLOWED`, `Bạn chỉ có thể đánh giá sản phẩm đã mua và đã nhận hàng`.
+- **REQ-REV-02:** Mỗi user đánh giá 1 sản phẩm tối đa 1 lần → 409 `REVIEW_EXISTS`, `Bạn đã đánh giá sản phẩm này`.
+- **REQ-REV-03:** Số sao nguyên 1–5; nội dung 10–1000 ký tự sau khi cắt khoảng trắng. Nội dung hiển thị dạng văn bản thuần (HTML bị escape, không thực thi script).
+- **REQ-REV-04:** Sau khi đánh giá, điểm trung bình sản phẩm = trung bình số sao làm tròn 1 chữ số thập phân; số lượt đánh giá tăng 1.
+- **REQ-REV-05:** Danh sách đánh giá mới nhất trước, 5 đánh giá/trang, hiện tên người đánh giá dạng che bớt (ví dụ `Nguyễn V***`).
+
+## 11. Thông báo, email, realtime (NTF)
+
+- **REQ-NTF-01:** Tạo thông báo cho khách khi: đặt hàng thành công, thanh toán thành công/thất bại, đơn chuyển Đang giao, Đã giao, Đã hủy, hoàn tiền.
+- **REQ-NTF-02:** Biểu tượng chuông hiện số thông báo chưa đọc (lớn hơn 9 hiện `9+`). Mở danh sách, chọn một thông báo → đánh dấu đã đọc; "Đánh dấu tất cả đã đọc".
+- **REQ-NTF-03:** Thông báo được đẩy realtime qua WebSocket `ws://localhost:4000/ws?token=<accessToken>`; FE cập nhật số trên chuông và hiện toast mà không cần tải lại trang. Token sai → server đóng kết nối với mã 4401.
+- **REQ-NTF-04:** Tin WebSocket dạng `{ "type": "notification", "data": {...} }` và `{ "type": "order.updated", "data": { "orderCode", "status" } }`. Gửi `{"type":"ping"}` → nhận `{"type":"pong"}`. Staff/admin nhận thêm `{ "type": "admin.order.created" }` khi có đơn mới.
+- **REQ-NTF-05:** Mọi email được gửi qua SMTP tới Mailpit (http://localhost:8025, API `GET /api/v1/messages`).
+
+## 12. Trang quản trị (ADM) và phân quyền (RBAC)
+
+### 12.1 Ma trận quyền (REQ-RBAC-01)
+
+| Chức năng | customer | staff | admin |
+|---|---|---|---|
+| Vào trang `/admin`, xem Dashboard | ✗ | ✓ | ✓ |
+| Xem danh sách sản phẩm quản trị | ✗ | ✓ | ✓ |
+| Tạo / sửa / xóa sản phẩm, tải ảnh, điều chỉnh kho | ✗ | ✗ | ✓ |
+| Xem tất cả đơn hàng, cập nhật trạng thái đơn | ✗ | ✓ | ✓ |
+| Xuất CSV đơn hàng | ✗ | ✗ | ✓ |
+| Quản lý mã giảm giá | ✗ | ✗ | ✓ |
+| Quản lý người dùng (khóa/mở khóa) | ✗ | ✗ | ✓ |
+| Xem nhật ký thao tác (audit log) | ✗ | ✗ | ✓ |
+
+- **REQ-RBAC-02:** Không đủ quyền → HTTP 403 `FORBIDDEN`, `Bạn không có quyền thực hiện thao tác này`. FE ẩn menu không có quyền; truy cập trực tiếp URL không có quyền → trang `403 - Bạn không có quyền truy cập trang này`.
+- **REQ-RBAC-03:** Trạng thái và vai trò user được kiểm tra ở **mỗi request** (không chỉ lúc đăng nhập): user bị khóa đang đăng nhập sẽ nhận 403 `ACCOUNT_BLOCKED` ở request kế tiếp.
+
+### 12.2 Sản phẩm (admin)
+- **REQ-ADM-01 – Kiểm tra dữ liệu sản phẩm:**
+
+| Trường | Quy tắc | Thông báo |
+|---|---|---|
+| SKU | Bắt buộc, `^[A-Z0-9-]{3,20}$`, duy nhất | `SKU 3–20 ký tự, chỉ gồm chữ in hoa, số và dấu gạch ngang` / 409 `SKU đã tồn tại` |
+| Tên | 3–200 ký tự | `Tên sản phẩm từ 3–200 ký tự` |
+| Mô tả | Tối đa 5000 ký tự | `Mô tả tối đa 5000 ký tự` |
+| Danh mục | Phải tồn tại | `Danh mục không tồn tại` |
+| Giá gốc | Số nguyên 1.000 – 1.000.000.000 | `Giá gốc từ 1.000 đến 1.000.000.000` |
+| Giá khuyến mãi | Bỏ trống, hoặc số nguyên ≥ 1.000 và < giá gốc | `Giá khuyến mãi phải nhỏ hơn giá gốc` |
+| Tồn kho | Số nguyên 0 – 100.000 | `Tồn kho từ 0 đến 100.000` |
+| Trạng thái | active / inactive | |
+
+- **REQ-ADM-02:** Xóa sản phẩm là **xóa mềm** (`deleted_at`), có hộp thoại xác nhận `Bạn chắc chắn muốn xóa sản phẩm "<tên>"?`. Sản phẩm đã xóa biến mất khỏi cửa hàng; đơn cũ vẫn giữ thông tin.
+- **REQ-ADM-03:** Ảnh sản phẩm: JPG, PNG hoặc WEBP (kiểm tra cả nội dung file, không chỉ đuôi), tối đa 2 MB. Sai → 400 `Chỉ chấp nhận ảnh JPG, PNG, WEBP` / `Ảnh tối đa 2MB`.
+- **REQ-ADM-04:** Điều chỉnh kho: `delta` (số nguyên khác 0) và lý do (bắt buộc); tồn kho sau điều chỉnh không âm → 422 `Tồn kho sau điều chỉnh không được âm`. Ghi `inventory_movements` reason ADJUST.
+- **REQ-ADM-05:** Mọi thay đổi giá được trigger DB ghi vào `product_price_history`. Mọi thao tác tạo/sửa/xóa của admin và staff ghi `audit_logs` (ai, làm gì, dữ liệu trước/sau).
+
+### 12.3 Đơn hàng (staff, admin)
+- **REQ-ADM-06:** Danh sách đơn lọc theo trạng thái, từ khóa (mã đơn hoặc email khách), khoảng ngày; 20 đơn/trang; cập nhật trạng thái theo REQ-ORD-10 kèm ghi chú tùy chọn.
+- **REQ-ADM-07:** Xuất CSV (chỉ admin): cột `order_code, created_at, customer_email, status, payment_method, subtotal, discount, shipping_fee, total`; mã hóa UTF-8 có BOM; tên file `orders_<from>_<to>.csv`; khoảng ngày tối đa 92 ngày → vượt trả 400 `Khoảng thời gian tối đa 92 ngày`.
+
+### 12.4 Mã giảm giá (admin)
+- **REQ-ADM-08:** Mã `^[A-Z0-9]{4,20}$` duy nhất; PERCENT value 1–100; FIXED value ≥ 1.000; `endsAt > startsAt`; usageLimit, perUserLimit để trống hoặc ≥ 1. Xóa = chuyển sang ngừng áp dụng.
+
+### 12.5 Người dùng (admin)
+- **REQ-ADM-09:** Danh sách user lọc theo email/tên, vai trò, trạng thái. Khóa/mở khóa user customer hoặc staff; khóa sẽ thu hồi mọi phiên. Không thể tự khóa chính mình (422 `Không thể tự khóa tài khoản của chính mình`); không thể khóa admin khác (403).
+
+### 12.6 Dashboard
+- **REQ-ADM-10:** Khoảng ngày mặc định 30 ngày gần nhất (theo ngày Việt Nam). Chỉ số: **Doanh thu** = tổng `total` của đơn ở trạng thái CONFIRMED, SHIPPING, DELIVERED; **Số đơn** = mọi đơn trong khoảng; **Giá trị đơn trung bình** = Doanh thu / số đơn tính doanh thu (làm tròn xuống); **Khách hàng mới**; biểu đồ doanh thu theo ngày; số đơn theo trạng thái; top 5 sản phẩm bán chạy theo số lượng (không tính đơn đã hủy).
+
+## 13. Bảo mật và quy tắc chung (SEC)
+
+- **REQ-SEC-01 – Định dạng lỗi:**
+```json
+{ "error": { "code": "VALIDATION_ERROR", "message": "Dữ liệu không hợp lệ", "details": [ { "field": "email", "message": "Email không đúng định dạng" } ] }, "requestId": "..." }
+```
+- **REQ-SEC-02 – Mã HTTP:** 400 dữ liệu sai định dạng, 401 chưa xác thực, 403 không đủ quyền, 404 không tìm thấy, 409 xung đột trạng thái/trùng, 422 vi phạm quy tắc nghiệp vụ, 423 tạm khóa, 429 quá giới hạn, 500 lỗi hệ thống (`INTERNAL_ERROR`, `Đã có lỗi xảy ra, vui lòng thử lại sau` – không lộ stack trace hay câu SQL).
+- **REQ-SEC-03 – Giới hạn tần suất:** `/auth/login`, `/auth/register`, `/auth/forgot-password`, `/auth/resend-verification`: 30 yêu cầu/phút/IP (vẫn tính cả vào giới hạn chung); mọi API khác: 600 yêu cầu/phút/IP. Vượt → 429 `RATE_LIMITED`, `Bạn thao tác quá nhanh. Vui lòng thử lại sau N giây`, kèm header `Retry-After` và `RateLimit-*`. Request có header `X-Test-Key` hợp lệ được bỏ qua giới hạn (để chạy automation).
+- **REQ-SEC-04:** Mật khẩu lưu dạng bcrypt; API không bao giờ trả `passwordHash`, token xác thực hay token đặt lại.
+- **REQ-SEC-05:** Mọi truy vấn SQL dùng tham số (parameterized), không ghép chuỗi.
+- **REQ-SEC-06:** Mỗi response có header `X-Request-Id`; response có các header bảo mật cơ bản (helmet).
+
+## 14. Dữ liệu và toàn vẹn (DATA)
+
+- **REQ-DATA-01:** `orders.total = subtotal − discount + shipping_fee` cho mọi đơn; `subtotal = Σ order_items.line_total`; `line_total = unit_price × quantity`.
+- **REQ-DATA-02:** Với mọi sản phẩm: `products.stock = Σ inventory_movements.change` của sản phẩm đó.
+- **REQ-DATA-03:** `coupons.used_count = số dòng coupon_usages` của mã đó.
+- **REQ-DATA-04:** Mỗi user có tối đa 1 địa chỉ mặc định (ràng buộc unique index có điều kiện).
+- **REQ-DATA-05:** Ràng buộc DB: `products.stock >= 0`, `sale_price < price`, `reviews.rating` 1–5, email duy nhất, SKU duy nhất, mã đơn duy nhất.
+- **REQ-DATA-06:** User DB chỉ đọc `qa_readonly` / `Readonly@123` chỉ có quyền SELECT, **không** đọc được cột `password_hash` và các bảng token.
+- **REQ-DATA-07:** Dữ liệu cũ của `legacy@shopqa.test` (mã đơn bắt đầu bằng `LEG`) cố ý chứa sai lệch để luyện truy vấn phát hiện lỗi dữ liệu.
+
+## 15. API hỗ trợ kiểm thử (TST)
+
+Chỉ bật khi `ENABLE_TEST_API=true`, cần header `X-Test-Key: qa-secret-key`.
+
+| API | Mục đích |
+|---|---|
+| `POST /api/v1/test/reset` | Đưa toàn bộ DB về dữ liệu mẫu ban đầu, xóa bộ đếm rate limit |
+| `POST /api/v1/test/users` | Tạo nhanh user đã xác thực (`email`, `password`, `role`, `fullName` tùy chọn), trả kèm token |
+| `GET /api/v1/test/bugs`, `PUT /api/v1/test/bugs` | Xem và bật/tắt chế độ lỗi cố ý |
+| `POST /api/v1/test/payments/{paymentId}/simulate` | Giả lập MockPay gửi webhook (`result`, `failureReason`, `delaySeconds`, `duplicate`) |
+| `POST /api/v1/test/jobs/expire-orders` | Chạy ngay job hủy đơn quá hạn (`olderThanMinutes` tùy chọn) |
+| `POST /api/v1/test/users/{email}/unlock` | Xóa trạng thái tạm khóa đăng nhập |
+| `GET /api/v1/test/error` | Cố ý gây lỗi máy chủ (HTTP 500) để kiểm tra định dạng lỗi theo REQ-SEC-01 |
+
+## 16. UI Playground (PG)
+
+Trang `/playground` gồm các khu vực luyện tự động hóa giao diện: phần tử có ID thay đổi, phần tử xuất hiện trễ, nút bật sau thời gian chờ, alert/confirm/prompt, iframe (lồng 2 cấp), Shadow DOM, kéo thả, upload/download file, mở tab mới, menu hiện khi rê chuột, bảng dữ liệu phân trang + sắp xếp (gọi API), danh sách cuộn vô hạn, toast tự biến mất, modal che phủ, phần tử bị che khi click, bàn phím, các loại input (checkbox, radio, select, slider, date), nội dung có ký tự đặc biệt. Chi tiết hành vi xem trực tiếp trên trang.
+
+## 17. Phi chức năng (NFR)
+
+- **REQ-NFR-01:** API danh sách sản phẩm phản hồi P95 < 500 ms với 20 người dùng đồng thời trên máy local.
+- **REQ-NFR-02:** Trang chủ tải xong (LCP) < 2,5 s trên máy local.
+- **REQ-NFR-03:** Hỗ trợ Chrome, Firefox, Safari, Edge bản mới nhất; responsive từ 375 px (mobile) tới 1920 px.
+- **REQ-NFR-04:** Các phần tử chính có thuộc tính `data-testid` ổn định; form có `label` gắn với input (truy cập được).
+
+## 18. Sản phẩm mẫu đáng chú ý (dùng cho test biên)
+
+| SKU | Tên | Giá bán | Tồn | Ghi chú |
+|---|---|---|---|---|
+| AC-001 | Tai nghe Bluetooth Sóng Âm X5 | 500.000 ₫ | 100 | Đúng ngưỡng miễn phí vận chuyển |
+| AC-002 | Sạc nhanh 33W USB-C | 499.000 ₫ | 120 | Ngay dưới ngưỡng miễn phí vận chuyển |
+| AC-003 | Cáp USB-C bện dù 1m | 99.000 ₫ | 300 | Rẻ, dùng để gom đơn |
+| AC-006 | Ốp lưng silicon Nova A5 | 79.000 ₫ | 3 | Tồn kho thấp |
+| AC-008 | Loa Bluetooth mini Lumi Boom | 690.000 ₫ | 25 | **Ngừng bán** (inactive) |
+| AC-009 | Thẻ nhớ microSD 128GB | 245.995 ₫ | 70 | Giá lẻ, dùng test làm tròn khi giảm % |
+| AC-010 | Giá đỡ điện thoại `<Inox> & "Cao cấp"` | 129.000 ₫ | 90 | Tên có ký tự đặc biệt HTML |
+| PH-005 | Điện thoại Orion Mini | 2.190.000 ₫ | 0 | Hết hàng |
+| PH-006 | Điện thoại Zeta Fold Phiên bản giới hạn | 19.990.000 ₫ | 1 | Còn 1 – dùng test mua đồng thời |
+| PH-003 | Điện thoại Lumi X1 Pro 512GB | 22.990.000 ₫ | 12 | Vượt hạn mức COD |
+| LT-003 | Laptop Zeta Air 13 | 20.000.000 ₫ | 15 | Đúng hạn mức COD |
+| FW-005 | Khăn lụa tơ tằm cao cấp 😍 | 250.000 ₫ | 30 | Tên có emoji |
+| BK-105 | (tên dài đúng 200 ký tự) | 450.000 ₫ | 40 | Test hiển thị tên dài |
+| DC-005 | Đồng hồ treo tường vintage | 420.000 ₫ | 10 | **Đã xóa mềm** |
+| FM-005, DC-004 | Thắt lưng da nam, Nến thơm tinh dầu | | 0 | Hết hàng |
+
+## 19. Chế độ lỗi cố ý (Bug mode)
+
+Ứng dụng có khoảng 30 lỗi cố ý ở UI, API, DB, bảo mật, hiệu năng. Mặc định **tắt** (ứng dụng chạy đúng tài liệu này). Bật bằng biến môi trường `BUG_MODE=on` (hoặc `BUGS=B01,B07` để bật một số lỗi), hoặc lúc đang chạy qua `PUT /api/v1/test/bugs`. Khi bật, chân trang hiện nhãn `Chế độ lỗi: BẬT`. Đáp án nằm ở `docs/BUGS_ANSWER_KEY.md` — hãy tự tìm trước khi xem.

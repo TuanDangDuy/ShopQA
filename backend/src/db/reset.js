@@ -1,0 +1,55 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { pool } from './pool.js';
+import { seed } from './seed.js';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const schemaSql = fs.readFileSync(path.join(__dirname, 'schema.sql'), 'utf8');
+
+/** Xóa ảnh sản phẩm đã upload (dữ liệu mẫu không dùng file trong uploads/) */
+function removeUploadedImages() {
+  const dir = path.resolve(process.cwd(), 'uploads');
+  if (!fs.existsSync(dir)) return;
+  for (const f of fs.readdirSync(dir)) if (/^p\d+-[0-9a-f]+\.(png|jpe?g|webp)$/i.test(f)) fs.rmSync(path.join(dir, f), { force: true });
+}
+
+/** Xóa sạch schema public, tạo lại bảng và nạp dữ liệu mẫu */
+export async function resetDatabase() {
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    await client.query('SELECT pg_advisory_xact_lock(424242)');
+    await client.query('DROP SCHEMA IF EXISTS public CASCADE; CREATE SCHEMA public; GRANT USAGE ON SCHEMA public TO public; REVOKE CREATE ON SCHEMA public FROM public;');
+    await client.query(schemaSql);
+    const stats = await seed(client);
+    await client.query('COMMIT');
+    removeUploadedImages();
+    return stats;
+  } catch (err) {
+    await client.query('ROLLBACK').catch(() => {});
+    throw err;
+  } finally {
+    client.release();
+  }
+}
+
+/** Chờ DB sẵn sàng, tạo dữ liệu nếu DB còn trống */
+export async function ensureDatabase() {
+  for (let i = 1; i <= 30; i++) {
+    try {
+      await pool.query('SELECT 1');
+      break;
+    } catch (err) {
+      console.log(`[db] chờ PostgreSQL... (${i}/30) ${err.code ?? err.message}`);
+      await new Promise((r) => setTimeout(r, 2000));
+      if (i === 30) throw err;
+    }
+  }
+  const { rows } = await pool.query("SELECT to_regclass('public.users') AS t");
+  if (!rows[0].t) {
+    console.log('[db] DB trống -> tạo schema và dữ liệu mẫu');
+    const stats = await resetDatabase();
+    console.log('[db] seed xong:', stats);
+  }
+}

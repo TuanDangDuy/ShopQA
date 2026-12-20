@@ -1,0 +1,12 @@
+email,password,expectedStatus,expectedCode
+customer02@shopqa.test,SaiMatKhau@1,401,INVALID_CREDENTIALS
+CUSTOMER02@SHOPQA.TEST,SaiMatKhau@2,401,INVALID_CREDENTIALS
+khongtontai@shopqa.test,Customer@123,401,INVALID_CREDENTIALS
+customer02@shopqa.test,customer@123,401,INVALID_CREDENTIALS
+customer02@shopqa.test," Customer@123",401,INVALID_CREDENTIALS
+blocked@shopqa.test,Customer@123,403,ACCOUNT_BLOCKED
+,Customer@123,400,VALIDATION_ERROR
+customer02@shopqa.test,,400,VALIDATION_ERROR
+"   ",Customer@123,400,VALIDATION_ERROR
+admin@shopqa.test' --,x,401,INVALID_CREDENTIALS
+' OR '1'='1,' OR '1'='1,401,INVALID_CREDENTIALS

@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="vi">
+<head><meta charset="UTF-8"><title>Tab mới - ShopQA Playground</title>
+<style>body{font-family:system-ui,sans-serif;max-width:640px;margin:40px auto}</style></head>
+<body>
+  <h1 data-testid="new-tab-title">Đây là tab mới</h1>
+  <p>Mã bí mật: <b id="secret" data-testid="new-tab-secret"></b></p>
+  <p>Hãy đọc mã bí mật, đóng tab này và quay lại tab gốc để nhập mã.</p>
+  <button data-testid="new-tab-close" onclick="window.close()">Đóng tab</button>
+  <script>
+    const code = new URLSearchParams(location.search).get('code') || 'QA-' + Math.random().toString(36).slice(2, 8).toUpperCase();
+    document.getElementById('secret').textContent = code;
+  </script>
+</body>
+</html>

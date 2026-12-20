@@ -1,0 +1,68 @@
+[
+  {
+    "id": "V-auth-01",
+    "issue": "REQ-ACC-03 đã nói rõ access token cũ vẫn dùng được tới khi hết hạn sau khi đổi mật khẩu, nhưng REQ-AUTH-17 (phát hiện token bị đánh cắp), REQ-AUTH-19 (đăng xuất) và REQ-AUTH-23 (đặt lại mật khẩu) chỉ nói \"thu hồi phiên/refresh token\", không nói access token đã cấp còn hiệu lực tới 15 phút. Thực tế API vẫn chấp nhận access token cũ trong các tình huống này.",
+    "where": "SPEC mục 2.4, 2.5 / REQ-AUTH-17, REQ-AUTH-19, REQ-AUTH-23",
+    "suggestion": "Bổ sung cùng câu chữ như REQ-ACC-03 cho 3 REQ trên (hoặc yêu cầu danh sách chặn access token nếu không chấp nhận rủi ro khi token bị đánh cắp)."
+  },
+  {
+    "id": "V-auth-02",
+    "issue": "REQ-SEC-03 ghi \"30 yêu cầu/phút/IP\" cho 4 endpoint xác thực nhưng không rõ 30 là tính riêng từng endpoint hay chung cho cả 4. Code dùng một bộ đếm chung (ví dụ 20 lần đăng nhập + 11 lần quên mật khẩu trong 1 phút sẽ bị 429).",
+    "where": "SPEC mục 13 / REQ-SEC-03",
+    "suggestion": "Ghi rõ \"tổng cộng cho cả 4 endpoint\" hoặc \"mỗi endpoint\" để test case biên 30/31 có một kết quả duy nhất."
+  },
+  {
+    "id": "V-auth-03",
+    "issue": "Một số câu chữ hiển thị/trả về chưa có trong SPEC, QA đang lấy từ code: thông báo API gửi lại email xác thực (\"Nếu email tồn tại và chưa xác thực, chúng tôi đã gửi lại email xác thực\"), message của INVALID_REFRESH_TOKEN (\"Phiên đăng nhập không hợp lệ hoặc đã hết hạn\"), toast \"Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại\", toast \"Đã đăng xuất\", \"Xin chào <tên>\", lỗi \"Email là bắt buộc\", \"Mật khẩu là bắt buộc\", \"Email tối đa 100 ký tự\", \"Body không phải JSON hợp lệ\".",
+    "where": "SPEC mục 2 / REQ-AUTH-10, REQ-AUTH-17, REQ-AUTH-18, REQ-AUTH-19, REQ-SEC-01",
+    "suggestion": "PO xác nhận và đưa các câu này vào SPEC để kết quả mong đợi có nguồn chính thức."
+  },
+  {
+    "id": "V-auth-04",
+    "issue": "Mâu thuẫn SPEC – code (lỗi thật khi chế độ lỗi TẮT): các input đúng định dạng nhưng vượt kiểu dữ liệu DB gây HTTP 500 INTERNAL_ERROR thay vì 404/400: GET /api/v1/products/99999999999 (REQ-CAT-02 yêu cầu 404 \"Không tìm thấy sản phẩm\"), DELETE /api/v1/addresses/99999999999 (REQ-ACC-07 yêu cầu 404 \"Không tìm thấy địa chỉ\"), GET /api/v1/orders?from=2026-13-45 (REQ-SEC-02: dữ liệu sai định dạng phải 400). Đã kiểm chứng ngày 19–20/12/2026.",
+    "where": "REQ-SEC-02, REQ-CAT-02, REQ-ACC-07; backend rules.id (không giới hạn max), rules.date (chỉ kiểm tra mẫu, không kiểm tra ngày có thật), findVisibleProduct",
+    "suggestion": "Đã sửa ngày 20/12/2026: ID vượt 2147483647 trả 404 (sản phẩm) hoặc 400 VALIDATION_ERROR \"ID không hợp lệ\"; ngày không có thật trả 400 \"Ngày không tồn tại\". TC-SEC-012 chuyển sang dùng GET /api/v1/test/error. Cần PO chốt: ID vượt phạm vi nên trả 400 hay 404 cho thống nhất."
+  },
+  {
+    "id": "V-auth-05",
+    "issue": "REQ-ACC-04 chỉ nêu độ dài trường địa chỉ, chưa có câu chữ thông báo lỗi và thông báo thao tác. Code đang dùng: \"Tên người nhận từ 2–50 ký tự\", \"Số điện thoại là bắt buộc\", \"Địa chỉ từ 5–200 ký tự\", \"Phường/Xã từ 2–100 ký tự\", \"Quận/Huyện từ 2–100 ký tự\", \"Tỉnh/Thành phố từ 2–100 ký tự\", toast \"Thêm địa chỉ thành công\", \"Đã đặt làm địa chỉ mặc định\", \"Đã xóa địa chỉ\".",
+    "where": "SPEC mục 3 / REQ-ACC-04",
+    "suggestion": "Bổ sung bảng thông báo lỗi và toast cho Sổ địa chỉ vào SPEC."
+  },
+  {
+    "id": "V-auth-06",
+    "issue": "REQ-ACC-06 nói \"luôn có đúng 1 địa chỉ mặc định\" nhưng không mô tả khi sửa địa chỉ mặc định và bỏ tích \"Đặt làm địa chỉ mặc định\" (isDefault=false). Code giữ nguyên địa chỉ đó là mặc định; FE cũng không có cách bỏ mặc định ngoài việc đặt địa chỉ khác.",
+    "where": "SPEC mục 3 / REQ-ACC-06",
+    "suggestion": "Ghi rõ: bỏ tích mặc định trên địa chỉ đang mặc định bị bỏ qua (hoặc trả lỗi). TC-ACC-016 bước 7 đang dựa trên giả định giữ nguyên."
+  },
+  {
+    "id": "V-auth-07",
+    "issue": "REQ-AUTH-12 yêu cầu \"không tiết lộ email có tồn tại\" nhưng không có tiêu chí đo về thời gian phản hồi (tấn công dò theo thời gian).",
+    "where": "SPEC mục 2.3 / REQ-AUTH-12",
+    "suggestion": "Thêm tiêu chí, ví dụ chênh lệch thời gian trung bình < 50 ms giữa email tồn tại và không tồn tại (QA đang tạm dùng ngưỡng này ở TC-SEC-013)."
+  },
+  {
+    "id": "V-auth-08",
+    "issue": "Mâu thuẫn giữa REQ-AUTH-12 và REQ-AUTH-13: sau 5 lần sai, email tồn tại trả 423 ACCOUNT_TEMP_LOCKED còn email không tồn tại luôn trả 401, nên kẻ tấn công vẫn dò được email có tồn tại; đồng thời ai cũng có thể cố ý khóa tài khoản người khác 15 phút.",
+    "where": "SPEC mục 2.3 / REQ-AUTH-12, REQ-AUTH-13",
+    "suggestion": "PO quyết định chấp nhận rủi ro hay đổi thiết kế (ví dụ trả cùng mã cho email không tồn tại, hoặc khóa theo IP + tài khoản, CAPTCHA)."
+  },
+  {
+    "id": "V-auth-09",
+    "issue": "SPEC không quy định CORS. Code chỉ cho phép origin http://localhost:3000, http://localhost:5173, http://127.0.0.1:3000 kèm credentials; origin khác không nhận Access-Control-Allow-Origin. Chưa viết test case vì không có requirement.",
+    "where": "SPEC mục 13 (REQ-SEC-*)",
+    "suggestion": "Bổ sung REQ-SEC về danh sách origin được phép để có cơ sở kiểm thử."
+  },
+  {
+    "id": "V-auth-10",
+    "issue": "REQ-SEC-06 chỉ ghi \"header bảo mật cơ bản (helmet)\" mà không liệt kê header; code tắt Content-Security-Policy. JWT_SECRET mặc định \"shopqa-dev-secret-change-me\" nằm trong .env.example và không có yêu cầu về độ mạnh/thay đổi secret khi triển khai (lộ secret cho phép tự ký token admin).",
+    "where": "SPEC mục 13 / REQ-SEC-06",
+    "suggestion": "Liệt kê header bắt buộc (và quyết định về CSP); thêm yêu cầu secret JWT riêng cho từng môi trường, không dùng giá trị mặc định ngoài máy local."
+  },
+  {
+    "id": "V-auth-11",
+    "issue": "REQ-AUTH-11 cho phép tham số redirect nhưng không nói giới hạn đích chuyển hướng (chống open redirect). Code chỉ nhận đường dẫn bắt đầu bằng \"/\"; \"//evil.example\" được router coi là đường dẫn nội bộ và hiện trang 404.",
+    "where": "SPEC mục 2.3 / REQ-AUTH-11",
+    "suggestion": "Ghi rõ redirect chỉ nhận đường dẫn nội bộ của http://localhost:3000; giá trị khác chuyển về trang chủ."
+  }
+]

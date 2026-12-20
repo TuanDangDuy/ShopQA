@@ -1,0 +1,3312 @@
+[
+  {
+    "id": "TC-CAT-001",
+    "title": "Khách chưa đăng nhập, dữ liệu mẫu - Mở trang \"Sản phẩm\" - Hiện 12 sản phẩm mới nhất ở trang 1/4, tổng 47 sản phẩm",
+    "module": "Sản phẩm / Danh sách & phân trang",
+    "req": "REQ-CAT-02, REQ-CAT-07, REQ-CAT-08",
+    "platform": "Web",
+    "preconditions": [
+      "Dữ liệu ở trạng thái mẫu ban đầu (chuẩn bị: gửi POST http://localhost:4000/api/v1/test/reset, header X-Test-Key: qa-secret-key, rồi chờ 10 giây)",
+      "Chưa đăng nhập trên trình duyệt (Chrome bản mới nhất)",
+      "Dữ liệu mẫu có 47 sản phẩm khách nhìn thấy (50 sản phẩm trừ AC-008, LG-001 ngừng bán và DC-005 đã xóa mềm)"
+    ],
+    "steps": [
+      "Truy cập http://localhost:3000",
+      "Chọn \"Sản phẩm\" trên thanh điều hướng",
+      "Quan sát dòng tổng kết phía trên danh sách và ô \"Sắp xếp:\"",
+      "Đếm số thẻ sản phẩm trong danh sách",
+      "Quan sát thẻ sản phẩm đầu tiên",
+      "Cuộn xuống khối phân trang cuối danh sách"
+    ],
+    "data": "Không cần nhập dữ liệu; dùng dữ liệu mẫu sau khi reset",
+    "expected": [
+      {
+        "step": 2,
+        "text": "URL chuyển thành http://localhost:3000/products"
+      },
+      {
+        "step": 3,
+        "text": "Dòng tổng kết hiển thị \"47 sản phẩm\"; ô \"Sắp xếp:\" đang chọn \"Mới nhất\""
+      },
+      {
+        "step": 4,
+        "text": "Có đúng 12 thẻ sản phẩm, mỗi thẻ có tên, giá dạng \"xxx.xxx ₫\" và nút \"Thêm vào giỏ\""
+      },
+      {
+        "step": 5,
+        "text": "Thẻ đầu tiên là sản phẩm tạo gần nhất: tên bắt đầu bằng \"Sách Hướng dẫn toàn tập kiểm thử phần mềm\" (SKU BK-105), giá \"450.000 ₫\""
+      },
+      {
+        "step": 6,
+        "text": "Khối phân trang hiển thị \"Trang 1/4\"; nút \"« Trang trước\" bị vô hiệu hóa; nút \"Trang sau »\" đang bật; có các nút số trang \"1\", \"2\", \"3\""
+      }
+    ],
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Use case",
+    "automation": "Cần tự động hóa",
+    "layer": "UI",
+    "suite": "Smoke, Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Junior",
+    "skills": "UI: điều hướng, đếm phần tử theo data-testid=\"product-card\"; Playwright: locator, expect toHaveCount",
+    "catchesBugs": []
+  },
+  {
+    "id": "TC-CAT-002",
+    "title": "Từ khóa không dấu \"dien thoai\" - Tìm bằng ô tìm kiếm ở header - Ra 7 sản phẩm có chữ \"điện thoại\" trong tên",
+    "module": "Sản phẩm / Tìm kiếm",
+    "req": "REQ-CAT-05",
+    "platform": "Web",
+    "preconditions": [
+      "Dữ liệu ở trạng thái mẫu ban đầu (chuẩn bị: gửi POST http://localhost:4000/api/v1/test/reset, header X-Test-Key: qa-secret-key, rồi chờ 10 giây)",
+      "Chưa đăng nhập trên trình duyệt (Chrome bản mới nhất)"
+    ],
+    "steps": [
+      "Truy cập http://localhost:3000",
+      "Nhập \"dien thoai\" vào ô tìm kiếm \"Tìm sản phẩm, SKU...\" ở header",
+      "Chọn nút \"Tìm\"",
+      "Quan sát dòng tổng kết và danh sách kết quả"
+    ],
+    "data": "Từ khóa: dien thoai (chữ thường, không dấu)",
+    "expected": [
+      {
+        "step": 3,
+        "text": "Chuyển tới trang http://localhost:3000/products với tham số q=dien thoai (trên thanh địa chỉ có thể hiện dạng mã hóa dien%20thoai)"
+      },
+      {
+        "step": 4,
+        "text": "Dòng tổng kết hiển thị: Kết quả cho \"dien thoai\": 7 sản phẩm. Danh sách gồm 6 điện thoại SKU PH-001 đến PH-006 (tên bắt đầu bằng \"Điện thoại\") và \"Giá đỡ điện thoại <Inox> & \"Cao cấp\"\" (AC-010); không có sản phẩm nào khác"
+      }
+    ],
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Phân vùng tương đương",
+    "automation": "Cần tự động hóa",
+    "layer": "UI",
+    "suite": "Smoke, Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Junior",
+    "skills": "UI: form tìm kiếm; Playwright: fill, kiểm tra danh sách kết quả",
+    "catchesBugs": []
+  },
+  {
+    "id": "TC-CAT-003",
+    "title": "Sản phẩm còn hàng AC-001 - Mở trang chi tiết - Hiện đủ tên, SKU, giá, tồn kho, mô tả, điểm đánh giá, ô số lượng và nút \"Thêm vào giỏ\"",
+    "module": "Sản phẩm / Chi tiết sản phẩm",
+    "req": "REQ-CAT-10",
+    "platform": "Web",
+    "preconditions": [
+      "Dữ liệu ở trạng thái mẫu ban đầu (chuẩn bị: gửi POST http://localhost:4000/api/v1/test/reset, header X-Test-Key: qa-secret-key, rồi chờ 10 giây)",
+      "Chưa đăng nhập trên trình duyệt (Chrome bản mới nhất)"
+    ],
+    "steps": [
+      "Truy cập http://localhost:3000/products?q=AC-001",
+      "Chọn tên \"Tai nghe Bluetooth Sóng Âm X5\" trên thẻ sản phẩm",
+      "Quan sát khối thông tin sản phẩm",
+      "Cuộn xuống mục \"Đánh giá sản phẩm\""
+    ],
+    "data": "Sản phẩm AC-001 \"Tai nghe Bluetooth Sóng Âm X5\", id 12, giá 500.000 ₫, tồn 100, 5 đánh giá trung bình 4.2 (dữ liệu mẫu)",
+    "expected": [
+      {
+        "step": 1,
+        "text": "Danh sách có đúng 1 thẻ \"Tai nghe Bluetooth Sóng Âm X5\""
+      },
+      {
+        "step": 2,
+        "text": "URL chuyển thành http://localhost:3000/products/12; breadcrumb hiển thị \"Trang chủ › Phụ kiện › Tai nghe Bluetooth Sóng Âm X5\""
+      },
+      {
+        "step": 3,
+        "text": "Tiêu đề \"Tai nghe Bluetooth Sóng Âm X5\"; dòng \"SKU: AC-001\"; giá \"500.000 ₫\" (không có giá gạch ngang); dòng \"Còn 100 sản phẩm\"; điểm trung bình \"4.2\" (1 chữ số thập phân) kèm \"(5 đánh giá)\"; ô \"Số lượng\" có giá trị 1, nút \"−\" bị vô hiệu hóa, nút \"+\" đang bật; nút \"Thêm vào giỏ\" đang bật; mục \"Mô tả\" có đoạn chứa \"Mã sản phẩm AC-001\""
+      },
+      {
+        "step": 4,
+        "text": "Mục \"Đánh giá sản phẩm\" có 5 đánh giá, mỗi đánh giá có tên người đánh giá dạng che bớt (ví dụ \"Nguyễn V***\"), số sao và ngày dạng dd/MM/yyyy"
+      }
+    ],
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Use case",
+    "automation": "Cần tự động hóa",
+    "layer": "UI",
+    "suite": "Smoke, Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Junior",
+    "skills": "UI: kiểm tra nội dung trang chi tiết; Playwright: toHaveText theo data-testid",
+    "catchesBugs": []
+  },
+  {
+    "id": "TC-CAT-004",
+    "title": "Từ khóa chữ hoa có khoảng trắng, SKU chữ thường hoặc tên không dấu - Tìm kiếm - Chỉ ra đúng \"Tai nghe Bluetooth Sóng Âm X5\"",
+    "module": "Sản phẩm / Tìm kiếm",
+    "req": "REQ-CAT-05",
+    "platform": "Web",
+    "preconditions": [
+      "Dữ liệu ở trạng thái mẫu ban đầu (chuẩn bị: gửi POST http://localhost:4000/api/v1/test/reset, header X-Test-Key: qa-secret-key, rồi chờ 10 giây)",
+      "Chưa đăng nhập trên trình duyệt (Chrome bản mới nhất)"
+    ],
+    "steps": [
+      "Truy cập http://localhost:3000",
+      "Nhập từ khóa của Bộ 1 vào ô tìm kiếm \"Tìm sản phẩm, SKU...\" ở header",
+      "Chọn nút \"Tìm\"",
+      "Quan sát dòng tổng kết và danh sách kết quả",
+      "Xóa nội dung ô tìm kiếm ở header",
+      "Lặp lại bước 2 đến 5 với Bộ 2 và Bộ 3"
+    ],
+    "data": "Bộ 1: \"  TAI NGHE  \" (chữ hoa, 2 khoảng trắng mỗi đầu); Bộ 2: \"ac-001\" (SKU viết thường); Bộ 3: \"tai nghe bluetooth song am\" (không dấu)",
+    "expected": [
+      {
+        "step": 4,
+        "text": "Dòng tổng kết hiển thị \"1 sản phẩm\"; danh sách chỉ có thẻ \"Tai nghe Bluetooth Sóng Âm X5\" giá \"500.000 ₫\""
+      },
+      {
+        "step": 6,
+        "text": "Bộ 2 và Bộ 3 cho kết quả giống bước 4"
+      }
+    ],
+    "priority": "Trung bình",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Phân vùng tương đương",
+    "automation": "Cần tự động hóa",
+    "layer": "UI",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Junior",
+    "skills": "UI: tìm kiếm nhiều bộ dữ liệu; Playwright: test.each / data-driven",
+    "catchesBugs": []
+  },
+  {
+    "id": "TC-CAT-005",
+    "title": "Chọn danh mục cha \"Điện tử\" rồi danh mục con \"Laptop\" - Lọc danh sách - Cha ra 20 sản phẩm gồm cả 3 danh mục con, con ra 5 sản phẩm",
+    "module": "Sản phẩm / Lọc & sắp xếp",
+    "req": "REQ-CAT-01",
+    "platform": "Web",
+    "preconditions": [
+      "Dữ liệu ở trạng thái mẫu ban đầu (chuẩn bị: gửi POST http://localhost:4000/api/v1/test/reset, header X-Test-Key: qa-secret-key, rồi chờ 10 giây)",
+      "Chưa đăng nhập trên trình duyệt (Chrome bản mới nhất)"
+    ],
+    "steps": [
+      "Truy cập http://localhost:3000/products",
+      "Quan sát số trong ngoặc cạnh các danh mục con của \"Điện tử\" ở khối \"Danh mục\"",
+      "Chọn ô chọn \"Điện tử\" trong khối \"Danh mục\"",
+      "Quan sát URL, dòng tổng kết và khối phân trang",
+      "Chọn ô chọn \"Laptop\" trong khối \"Danh mục\"",
+      "Quan sát URL, dòng tổng kết và tên các thẻ sản phẩm"
+    ],
+    "data": "Danh mục cha \"Điện tử\" (slug dien-tu) gồm \"Điện thoại\" (6), \"Laptop\" (5), \"Phụ kiện\" (9)",
+    "expected": [
+      {
+        "step": 2,
+        "text": "Hiển thị \"Điện thoại (6)\", \"Laptop (5)\", \"Phụ kiện (9)\""
+      },
+      {
+        "step": 4,
+        "text": "URL có tham số category=dien-tu; dòng tổng kết \"20 sản phẩm\" (= 6 + 5 + 9); khối phân trang \"Trang 1/2\""
+      },
+      {
+        "step": 6,
+        "text": "URL có tham số category=laptop; dòng tổng kết \"5 sản phẩm\"; cả 5 thẻ có tên bắt đầu bằng \"Laptop\"; không có khối phân trang"
+      }
+    ],
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Phân vùng tương đương",
+    "automation": "Cần tự động hóa",
+    "layer": "UI",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Junior",
+    "skills": "UI: radio button, kiểm tra query string trên URL",
+    "catchesBugs": []
+  },
+  {
+    "id": "TC-CAT-006",
+    "title": "Bật \"Chỉ hiện sản phẩm còn hàng\" - Lọc danh sách và kết quả tìm \"orion\" - Chỉ còn sản phẩm tồn kho > 0, không còn nhãn \"Hết hàng\"",
+    "module": "Sản phẩm / Lọc & sắp xếp",
+    "req": "REQ-CAT-09",
+    "platform": "Web",
+    "preconditions": [
+      "Dữ liệu ở trạng thái mẫu ban đầu (chuẩn bị: gửi POST http://localhost:4000/api/v1/test/reset, header X-Test-Key: qa-secret-key, rồi chờ 10 giây)",
+      "Chưa đăng nhập trên trình duyệt (Chrome bản mới nhất)",
+      "Dữ liệu mẫu có 3 sản phẩm hết hàng đang bán: PH-005, FM-005, DC-004"
+    ],
+    "steps": [
+      "Truy cập http://localhost:3000/products",
+      "Chọn ô đánh dấu \"Chỉ hiện sản phẩm còn hàng\"",
+      "Quan sát URL, dòng tổng kết và khối phân trang",
+      "Truy cập http://localhost:3000/products?q=orion",
+      "Quan sát danh sách kết quả",
+      "Chọn ô đánh dấu \"Chỉ hiện sản phẩm còn hàng\"",
+      "Quan sát URL và danh sách kết quả"
+    ],
+    "data": "Từ khóa: orion (khớp PH-005 hết hàng, LT-001, LT-002, AC-004 còn hàng)",
+    "expected": [
+      {
+        "step": 3,
+        "text": "URL có tham số inStock=true; dòng tổng kết \"44 sản phẩm\" (47 − 3 sản phẩm hết hàng); khối phân trang \"Trang 1/4\""
+      },
+      {
+        "step": 5,
+        "text": "Dòng tổng kết \"4 sản phẩm\"; có thẻ \"Điện thoại Orion Mini\" mang nhãn \"Hết hàng\""
+      },
+      {
+        "step": 7,
+        "text": "URL có cả q=orion và inStock=true; dòng tổng kết \"3 sản phẩm\"; không còn thẻ \"Điện thoại Orion Mini\"; không thẻ nào có nhãn \"Hết hàng\""
+      }
+    ],
+    "priority": "Trung bình",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Phân vùng tương đương",
+    "automation": "Cần tự động hóa",
+    "layer": "UI",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Junior",
+    "skills": "UI: checkbox lọc, kết hợp tìm kiếm và lọc",
+    "catchesBugs": []
+  },
+  {
+    "id": "TC-CAT-007",
+    "title": "Sản phẩm tồn kho = 0 - Xem thẻ sản phẩm và trang chi tiết - Có nhãn \"Hết hàng\", nút \"Thêm vào giỏ\" bị vô hiệu hóa, giỏ không đổi",
+    "module": "Sản phẩm / Chi tiết sản phẩm",
+    "req": "REQ-CAT-04",
+    "platform": "Web",
+    "preconditions": [
+      "Dữ liệu ở trạng thái mẫu ban đầu (chuẩn bị: gửi POST http://localhost:4000/api/v1/test/reset, header X-Test-Key: qa-secret-key, rồi chờ 10 giây)",
+      "Đã đăng nhập customer04@shopqa.test / Customer@123 trên trình duyệt (Chrome bản mới nhất)",
+      "Giỏ hàng của customer04@shopqa.test đang trống (chuẩn bị: truy cập http://localhost:3000/cart, chọn \"Xóa tất cả\" > \"Xóa tất cả\" trong hộp thoại \"Xác nhận\")"
+    ],
+    "steps": [
+      "Truy cập http://localhost:3000/products?q=PH-005",
+      "Quan sát thẻ sản phẩm trong kết quả",
+      "Chọn nút \"Thêm vào giỏ\" trên thẻ",
+      "Chọn tên sản phẩm trên thẻ để mở trang chi tiết",
+      "Quan sát khối thông tin sản phẩm",
+      "Lặp lại bước 1 đến 5 với Bộ 2 (q=FM-005) và Bộ 3 (q=DC-004)"
+    ],
+    "data": "Bộ 1: PH-005 \"Điện thoại Orion Mini\" (tồn 0); Bộ 2: FM-005 \"Thắt lưng da nam\" (tồn 0); Bộ 3: DC-004 \"Nến thơm tinh dầu\" (tồn 0)",
+    "expected": [
+      {
+        "step": 2,
+        "text": "Thẻ \"Điện thoại Orion Mini\" có nhãn \"Hết hàng\" trên ảnh; nút \"Thêm vào giỏ\" bị vô hiệu hóa"
+      },
+      {
+        "step": 3,
+        "text": "Không có phản hồi: không hiện thông báo \"Đã thêm vào giỏ hàng\"; số trên biểu tượng giỏ hàng ở header giữ \"0\""
+      },
+      {
+        "step": 5,
+        "text": "Dòng tồn kho hiển thị \"Hết hàng\"; ô \"Số lượng\" cùng hai nút \"−\", \"+\" bị vô hiệu hóa; nút \"Thêm vào giỏ\" bị vô hiệu hóa"
+      },
+      {
+        "step": 6,
+        "text": "Bộ 2 và Bộ 3 cho kết quả như bước 2, 3 và 5 với tên sản phẩm tương ứng"
+      }
+    ],
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Negative",
+    "technique": "Phân vùng tương đương",
+    "automation": "Cần tự động hóa",
+    "layer": "UI",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Junior",
+    "skills": "UI: kiểm tra trạng thái disabled; Playwright: toBeDisabled",
+    "catchesBugs": []
+  },
+  {
+    "id": "TC-CAT-008",
+    "title": "Sản phẩm ngừng bán, đã xóa mềm hoặc không tồn tại - Mở URL chi tiết và gọi API chi tiết - Trang 404 \"Không tìm thấy sản phẩm\", API trả 404",
+    "module": "Sản phẩm / Chi tiết sản phẩm",
+    "req": "REQ-CAT-02",
+    "platform": "Web, API",
+    "preconditions": [
+      "Dữ liệu ở trạng thái mẫu ban đầu (chuẩn bị: gửi POST http://localhost:4000/api/v1/test/reset, header X-Test-Key: qa-secret-key, rồi chờ 10 giây)",
+      "Chưa đăng nhập trên trình duyệt (Chrome bản mới nhất)"
+    ],
+    "steps": [
+      "Truy cập http://localhost:3000/products/19",
+      "Quan sát nội dung trang",
+      "Gửi request GET http://localhost:4000/api/v1/products/19",
+      "Lặp lại bước 1 đến 3 với Bộ 2 (id 41) và Bộ 3 (id 999999)"
+    ],
+    "data": "Bộ 1: id 19 = AC-008 \"Loa Bluetooth mini Lumi Boom\" (status inactive); Bộ 2: id 41 = DC-005 \"Đồng hồ treo tường vintage\" (đã xóa mềm); Bộ 3: id 999999 (không tồn tại)",
+    "expected": [
+      {
+        "step": 2,
+        "text": "Trang hiển thị \"404\", dòng \"Không tìm thấy sản phẩm\" và nút \"Về trang chủ\"; không hiển thị tên, giá hay nút \"Thêm vào giỏ\" của sản phẩm"
+      },
+      {
+        "step": 3,
+        "text": "HTTP 404; body có error.code \"NOT_FOUND\", error.message \"Không tìm thấy sản phẩm\" và trường requestId"
+      },
+      {
+        "step": 4,
+        "text": "Bộ 2 và Bộ 3 cho kết quả như bước 2 và 3"
+      }
+    ],
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Negative",
+    "technique": "Phân vùng tương đương",
+    "automation": "Cần tự động hóa",
+    "layer": "E2E",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Junior",
+    "skills": "Postman: kiểm tra status code và body lỗi; UI: trang 404",
+    "catchesBugs": []
+  },
+  {
+    "id": "TC-CAT-009",
+    "title": "Sản phẩm có giá khuyến mãi với tỉ lệ giảm lẻ - Xem thẻ và trang chi tiết - Giá gốc gạch ngang, nhãn \"-NN%\" làm tròn đến số nguyên gần nhất",
+    "module": "Sản phẩm / Chi tiết sản phẩm",
+    "req": "REQ-CAT-03",
+    "platform": "Web",
+    "preconditions": [
+      "Dữ liệu ở trạng thái mẫu ban đầu (chuẩn bị: gửi POST http://localhost:4000/api/v1/test/reset, header X-Test-Key: qa-secret-key, rồi chờ 10 giây)",
+      "Chưa đăng nhập trên trình duyệt (Chrome bản mới nhất)"
+    ],
+    "steps": [
+      "Truy cập http://localhost:3000/products?q=FM-002",
+      "Quan sát khối giá và nhãn giảm trên thẻ \"Áo sơ mi nam dài tay\"",
+      "Chọn tên \"Áo sơ mi nam dài tay\" để mở trang chi tiết",
+      "Quan sát khối giá trên trang chi tiết",
+      "Truy cập http://localhost:3000/products?q=BK-003",
+      "Quan sát khối giá và nhãn giảm trên thẻ \"Sách Quản lý thời gian hiệu quả\"",
+      "Truy cập http://localhost:3000/products?q=AC-009",
+      "Quan sát khối giá và nhãn giảm trên thẻ \"Thẻ nhớ microSD 128GB\""
+    ],
+    "data": "FM-002: giá gốc 399.000 ₫, giá KM 349.000 ₫ (giảm 12,53%); BK-003: 115.000 ₫ → 89.000 ₫ (giảm 22,61%); AC-009: 259.000 ₫ → 245.995 ₫ (giảm 5,02%)",
+    "expected": [
+      {
+        "step": 2,
+        "text": "Giá bán \"349.000 ₫\"; giá gốc \"399.000 ₫\" có gạch ngang; nhãn \"-13%\" (12,53% làm tròn lên, không phải \"-12%\")"
+      },
+      {
+        "step": 4,
+        "text": "Giá \"349.000 ₫\", giá gốc \"399.000 ₫\" gạch ngang, nhãn \"-13%\" giống trên thẻ"
+      },
+      {
+        "step": 6,
+        "text": "Giá bán \"89.000 ₫\"; giá gốc \"115.000 ₫\" gạch ngang; nhãn \"-23%\" (không phải \"-22%\")"
+      },
+      {
+        "step": 8,
+        "text": "Giá bán \"245.995 ₫\"; giá gốc \"259.000 ₫\" gạch ngang; nhãn \"-5%\""
+      }
+    ],
+    "priority": "Trung bình",
+    "testType": "Chức năng",
+    "scenarioType": "Edge case",
+    "technique": "Đoán lỗi",
+    "automation": "Cần tự động hóa",
+    "layer": "UI",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Mid",
+    "skills": "Phân tích làm tròn (round vs floor); UI: kiểm tra định dạng giá",
+    "catchesBugs": []
+  },
+  {
+    "id": "TC-CAT-010",
+    "title": "Sản phẩm tồn 3 và tồn 100 - Tăng hoặc nhập ô \"Số lượng\" vượt mức ở trang chi tiết - Ô dừng ở min(10, tồn kho), nút \"+\" bị vô hiệu hóa",
+    "module": "Sản phẩm / Chi tiết sản phẩm",
+    "req": "REQ-CAT-10",
+    "platform": "Web",
+    "preconditions": [
+      "Dữ liệu ở trạng thái mẫu ban đầu (chuẩn bị: gửi POST http://localhost:4000/api/v1/test/reset, header X-Test-Key: qa-secret-key, rồi chờ 10 giây)",
+      "Chưa đăng nhập trên trình duyệt (Chrome bản mới nhất)"
+    ],
+    "steps": [
+      "Truy cập http://localhost:3000/products/17",
+      "Chọn nút \"+\" cạnh ô \"Số lượng\" 2 lần",
+      "Quan sát ô \"Số lượng\" và nút \"+\"",
+      "Chọn toàn bộ nội dung ô \"Số lượng\" (Ctrl+A) và nhập 5",
+      "Quan sát ô \"Số lượng\"",
+      "Truy cập http://localhost:3000/products/12",
+      "Chọn nút \"+\" cạnh ô \"Số lượng\" 9 lần",
+      "Quan sát ô \"Số lượng\" và nút \"+\"",
+      "Chọn toàn bộ nội dung ô \"Số lượng\" (Ctrl+A) và nhập 11",
+      "Quan sát ô \"Số lượng\""
+    ],
+    "data": "AC-006 \"Ốp lưng silicon Nova A5\" (id 17, tồn 3 → tối đa 3); AC-001 \"Tai nghe Bluetooth Sóng Âm X5\" (id 12, tồn 100 → tối đa 10)",
+    "expected": [
+      {
+        "step": 1,
+        "text": "Trang chi tiết hiển thị \"Còn 3 sản phẩm\"; ô \"Số lượng\" = 1"
+      },
+      {
+        "step": 3,
+        "text": "Ô \"Số lượng\" = 3; nút \"+\" bị vô hiệu hóa"
+      },
+      {
+        "step": 5,
+        "text": "Ô \"Số lượng\" tự đưa về 3, không giữ giá trị 5"
+      },
+      {
+        "step": 8,
+        "text": "Ô \"Số lượng\" = 10; nút \"+\" bị vô hiệu hóa"
+      },
+      {
+        "step": 10,
+        "text": "Ô \"Số lượng\" tự đưa về 10, không giữ giá trị 11"
+      }
+    ],
+    "priority": "Trung bình",
+    "testType": "Chức năng",
+    "scenarioType": "Edge case",
+    "technique": "Giá trị biên",
+    "automation": "Cần tự động hóa",
+    "layer": "UI",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "Cách FE xử lý khi nhập ngoài khoảng (tự kẹp giá trị) lấy theo code frontend, SPEC chưa mô tả (V-shop-07)",
+    "level": "Mid",
+    "skills": "Giá trị biên min(10, tồn kho); Playwright: thao tác input number",
+    "catchesBugs": []
+  },
+  {
+    "id": "TC-CAT-011",
+    "title": "Danh sách 47 sản phẩm, 12 sản phẩm/trang - Đi tới trang cuối (trang 4) - Nút \"Trang sau »\" bị vô hiệu hóa, không mở được trang rỗng",
+    "module": "Sản phẩm / Danh sách & phân trang",
+    "req": "REQ-CAT-08",
+    "platform": "Web",
+    "preconditions": [
+      "Dữ liệu ở trạng thái mẫu ban đầu (chuẩn bị: gửi POST http://localhost:4000/api/v1/test/reset, header X-Test-Key: qa-secret-key, rồi chờ 10 giây)",
+      "Chưa đăng nhập trên trình duyệt (Chrome bản mới nhất)"
+    ],
+    "steps": [
+      "Truy cập http://localhost:3000/products",
+      "Quan sát khối phân trang",
+      "Chọn nút số trang \"3\" trong khối phân trang",
+      "Chọn nút số trang \"4\" trong khối phân trang",
+      "Quan sát URL, danh sách và khối phân trang",
+      "Chọn nút \"Trang sau »\"",
+      "Quan sát URL và danh sách"
+    ],
+    "data": "47 sản phẩm hiển thị, limit mặc định 12 → 4 trang (12, 12, 12, 11)",
+    "expected": [
+      {
+        "step": 2,
+        "text": "Hiển thị \"Trang 1/4\"; nút \"« Trang trước\" bị vô hiệu hóa"
+      },
+      {
+        "step": 5,
+        "text": "URL có tham số page=4; hiển thị \"Trang 4/4\"; danh sách có 11 thẻ, thẻ cuối là \"Điện thoại Nova A5 128GB\" (PH-001); nút \"Trang sau »\" bị vô hiệu hóa; nút \"« Trang trước\" đang bật"
+      },
+      {
+        "step": 7,
+        "text": "Không chuyển trang: URL vẫn page=4, vẫn 11 thẻ và \"Trang 4/4\"; không xuất hiện dòng \"Không tìm thấy sản phẩm phù hợp\""
+      }
+    ],
+    "priority": "Trung bình",
+    "testType": "Chức năng",
+    "scenarioType": "Edge case",
+    "technique": "Giá trị biên",
+    "automation": "Cần tự động hóa",
+    "layer": "UI",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Mid",
+    "skills": "Giá trị biên phân trang; Playwright: toBeDisabled, kiểm tra URL",
+    "catchesBugs": [
+      "B03"
+    ]
+  },
+  {
+    "id": "TC-CAT-012",
+    "title": "API danh sách 47 sản phẩm - Gọi trang cuối, trang vượt số trang, limit 1 và limit 100 - Trang vượt trả mảng rỗng, total giữ 47",
+    "module": "Sản phẩm / Danh sách & phân trang",
+    "req": "REQ-CAT-08",
+    "platform": "API",
+    "preconditions": [
+      "Dữ liệu ở trạng thái mẫu ban đầu (chuẩn bị: gửi POST http://localhost:4000/api/v1/test/reset, header X-Test-Key: qa-secret-key, rồi chờ 10 giây)"
+    ],
+    "steps": [
+      "Gửi request GET http://localhost:4000/api/v1/products?page=4",
+      "Gửi request GET http://localhost:4000/api/v1/products?page=5",
+      "Gửi request GET http://localhost:4000/api/v1/products?limit=1",
+      "Gửi request GET http://localhost:4000/api/v1/products?limit=100"
+    ],
+    "data": "page = 4 (trang cuối), 5 (vượt 1 trang); limit = 1 (biên dưới), 100 (biên trên)",
+    "expected": [
+      {
+        "step": 1,
+        "text": "HTTP 200; items có 11 phần tử; meta = {\"page\":4,\"limit\":12,\"total\":47,\"totalPages\":4}"
+      },
+      {
+        "step": 2,
+        "text": "HTTP 200; items là mảng rỗng []; meta = {\"page\":5,\"limit\":12,\"total\":47,\"totalPages\":4}"
+      },
+      {
+        "step": 3,
+        "text": "HTTP 200; items có 1 phần tử; meta.limit = 1, meta.total = 47, meta.totalPages = 47"
+      },
+      {
+        "step": 4,
+        "text": "HTTP 200; items có 47 phần tử; meta.totalPages = 1"
+      }
+    ],
+    "priority": "Trung bình",
+    "testType": "Chức năng",
+    "scenarioType": "Edge case",
+    "technique": "Giá trị biên",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Mid",
+    "skills": "Postman: kiểm tra meta phân trang, test script pm.expect",
+    "catchesBugs": []
+  },
+  {
+    "id": "TC-CAT-013",
+    "title": "API danh sách sản phẩm - Gửi limit, page, sort, minPrice ngoài miền hợp lệ - HTTP 400 VALIDATION_ERROR, không trả danh sách",
+    "module": "Sản phẩm / Lọc & sắp xếp",
+    "req": "REQ-CAT-06, REQ-CAT-07, REQ-CAT-08",
+    "platform": "API",
+    "preconditions": [
+      "API đang chạy tại http://localhost:4000"
+    ],
+    "steps": [
+      "Gửi request GET http://localhost:4000/api/v1/products?limit=0",
+      "Lặp lại bước 1 với chuỗi truy vấn của Bộ 2 đến Bộ 5"
+    ],
+    "data": "Bộ 1: limit=0 → field \"limit\", message \"limit từ 1 đến 100\"; Bộ 2: limit=101 → \"limit\", \"limit từ 1 đến 100\"; Bộ 3: page=0 → \"page\", \"Số trang phải ≥ 1\"; Bộ 4: sort=price → \"sort\", \"Giá trị không hợp lệ, chỉ chấp nhận: newest, price_asc, price_desc, name_asc, rating_desc\"; Bộ 5: minPrice=-1 → \"minPrice\", \"minPrice phải ≥ 0\"",
+    "expected": [
+      {
+        "step": 1,
+        "text": "HTTP 400; error.code \"VALIDATION_ERROR\"; error.message \"Dữ liệu không hợp lệ\"; error.details[0] = {\"field\":\"limit\",\"message\":\"limit từ 1 đến 100\"}; body không có trường items"
+      },
+      {
+        "step": 2,
+        "text": "Mỗi bộ trả HTTP 400, error.code \"VALIDATION_ERROR\", details[0].field và details[0].message đúng như ghi trong Dữ liệu test của bộ; body không có trường items"
+      }
+    ],
+    "priority": "Trung bình",
+    "testType": "Chức năng",
+    "scenarioType": "Negative",
+    "technique": "Giá trị biên",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "SPEC chỉ quy định HTTP 400; câu chữ trong details lấy từ code backend (routes/catalog.js, utils/validate.js) – V-shop-04",
+    "level": "Mid",
+    "skills": "Postman: data file (CSV) chạy Collection Runner, kiểm tra details lỗi",
+    "catchesBugs": []
+  },
+  {
+    "id": "TC-CAT-014",
+    "title": "Từ khóa dài đúng 100 và 101 ký tự - Gọi API tìm kiếm và mở trang kết quả - 100 ký tự được chấp nhận, 101 ký tự trả HTTP 400 \"Từ khóa tối đa 100 ký tự\"",
+    "module": "Sản phẩm / Tìm kiếm",
+    "req": "REQ-CAT-05",
+    "platform": "Web, API",
+    "preconditions": [
+      "Chuẩn bị sẵn chuỗi 100 chữ \"a\" và 101 chữ \"a\" (Postman pre-request: \"a\".repeat(100))",
+      "Chưa đăng nhập trên trình duyệt (Chrome bản mới nhất)"
+    ],
+    "steps": [
+      "Gửi request GET http://localhost:4000/api/v1/products?q={{q100}}",
+      "Gửi request GET http://localhost:4000/api/v1/products?q={{q101}}",
+      "Gửi request GET http://localhost:4000/api/v1/products?q=%20%20{{q100}}%20%20",
+      "Truy cập http://localhost:3000/products?q={{q101}}",
+      "Quan sát vùng danh sách"
+    ],
+    "data": "{{q100}} = 100 chữ \"a\"; {{q101}} = 101 chữ \"a\"; bước 3: 2 khoảng trắng + 100 chữ \"a\" + 2 khoảng trắng (104 ký tự trước khi cắt)",
+    "expected": [
+      {
+        "step": 1,
+        "text": "HTTP 200; items []; meta.total = 0"
+      },
+      {
+        "step": 2,
+        "text": "HTTP 400; error.code \"VALIDATION_ERROR\"; error.details[0] = {\"field\":\"q\",\"message\":\"Từ khóa tối đa 100 ký tự\"}"
+      },
+      {
+        "step": 3,
+        "text": "HTTP 200; meta.total = 0 (khoảng trắng hai đầu bị cắt trước khi kiểm tra độ dài)"
+      },
+      {
+        "step": 5,
+        "text": "Trang hiển thị khối cảnh báo \"Từ khóa tối đa 100 ký tự\" và dòng \"Không tìm thấy sản phẩm phù hợp\"; không có thẻ sản phẩm"
+      }
+    ],
+    "priority": "Trung bình",
+    "testType": "Chức năng",
+    "scenarioType": "Edge case",
+    "technique": "Giá trị biên",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "Thứ tự \"cắt khoảng trắng rồi mới đếm 100 ký tự\" và câu chữ lỗi lấy theo code, chờ PO xác nhận (V-shop-04)",
+    "level": "Mid",
+    "skills": "Postman: biến động, pre-request script; giá trị biên độ dài chuỗi",
+    "catchesBugs": []
+  },
+  {
+    "id": "TC-CAT-015",
+    "title": "Lọc khoảng giá 499.000–500.000 ₫ và khoảng ngược - Gọi API lọc giá - Bao gồm hai đầu theo giá bán; minPrice > maxPrice trả 400",
+    "module": "Sản phẩm / Lọc & sắp xếp",
+    "req": "REQ-CAT-06",
+    "platform": "API",
+    "preconditions": [
+      "Dữ liệu ở trạng thái mẫu ban đầu (chuẩn bị: gửi POST http://localhost:4000/api/v1/test/reset, header X-Test-Key: qa-secret-key, rồi chờ 10 giây)"
+    ],
+    "steps": [
+      "Gửi request GET http://localhost:4000/api/v1/products?minPrice=499000&maxPrice=500000&limit=100",
+      "Gửi request GET http://localhost:4000/api/v1/products?minPrice=499001&maxPrice=499999&limit=100",
+      "Gửi request GET http://localhost:4000/api/v1/products?minPrice=199000&maxPrice=199000&limit=100",
+      "Gửi request GET http://localhost:4000/api/v1/products?minPrice=500000&maxPrice=499000"
+    ],
+    "data": "AC-002 giá bán 499.000 ₫; AC-001 giá bán 500.000 ₫; AC-004 giá gốc 250.000 ₫, giá KM 199.000 ₫; FM-001 giá 199.000 ₫",
+    "expected": [
+      {
+        "step": 1,
+        "text": "HTTP 200; meta.total = 2; items gồm đúng AC-002 (effectivePrice 499000) và AC-001 (effectivePrice 500000)"
+      },
+      {
+        "step": 2,
+        "text": "HTTP 200; items []; meta.total = 0"
+      },
+      {
+        "step": 3,
+        "text": "HTTP 200; meta.total = 2; items gồm AC-004 (price 250000, salePrice 199000, effectivePrice 199000) và FM-001 (effectivePrice 199000) – lọc theo giá bán, không theo giá gốc"
+      },
+      {
+        "step": 4,
+        "text": "HTTP 400; error.code \"VALIDATION_ERROR\"; error.details[0] = {\"field\":\"minPrice\",\"message\":\"Giá tối thiểu không được lớn hơn giá tối đa\"}"
+      }
+    ],
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Edge case",
+    "technique": "Giá trị biên",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "Câu chữ \"Giá tối thiểu không được lớn hơn giá tối đa\" nằm ở error.details[0].message, error.message là \"Dữ liệu không hợp lệ\" (V-shop-04)",
+    "level": "Mid",
+    "skills": "Postman: kiểm tra mảng kết quả theo điều kiện; giá trị biên khoảng đóng",
+    "catchesBugs": []
+  },
+  {
+    "id": "TC-CAT-016",
+    "title": "Sắp xếp sort=price_desc - Gọi API danh sách - Giá bán giảm dần theo giá trị số (35.990.000 ₫ đứng đầu, 79.000 ₫ đứng cuối)",
+    "module": "Sản phẩm / Lọc & sắp xếp",
+    "req": "REQ-CAT-07",
+    "platform": "API",
+    "preconditions": [
+      "Dữ liệu ở trạng thái mẫu ban đầu (chuẩn bị: gửi POST http://localhost:4000/api/v1/test/reset, header X-Test-Key: qa-secret-key, rồi chờ 10 giây)"
+    ],
+    "steps": [
+      "Gửi request GET http://localhost:4000/api/v1/products?sort=price_desc&limit=100",
+      "Ghi lại thứ tự SKU và effectivePrice của các phần tử trong items",
+      "So sánh effectivePrice của từng cặp phần tử liền kề"
+    ],
+    "data": "Giá bán cao nhất LT-005 35.990.000 ₫; thấp nhất AC-006 79.000 ₫; cặp dễ sai khi so sánh chuỗi: PH-002 9.990.000 ₫, AC-003/BK-002 99.000 ₫, LT-004 8.990.000 ₫",
+    "expected": [
+      {
+        "step": 1,
+        "text": "HTTP 200; meta.total = 47; items có 47 phần tử"
+      },
+      {
+        "step": 2,
+        "text": "Ba phần tử đầu: LT-005 (35990000), LT-002 (26990000), PH-003 (22990000); hai phần tử cuối: BK-003 (89000), AC-006 (79000)"
+      },
+      {
+        "step": 3,
+        "text": "Mọi phần tử có effectivePrice ≥ phần tử đứng sau; PH-002 (9990000) đứng sau LT-001 (17490000) và trước LT-004 (8990000); AC-003 và BK-002 (99000) chỉ đứng trước BK-003 và AC-006"
+      }
+    ],
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Đoán lỗi",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Mid",
+    "skills": "Postman: test script duyệt mảng kiểm tra thứ tự giảm dần",
+    "catchesBugs": [
+      "B05"
+    ]
+  },
+  {
+    "id": "TC-CAT-017",
+    "title": "Sản phẩm DC-005 đã xóa mềm - Tìm theo tên, từ khóa riêng và SKU - Không xuất hiện trong kết quả, không được đếm trong danh mục",
+    "module": "Sản phẩm / Tìm kiếm",
+    "req": "REQ-CAT-02, REQ-CAT-05",
+    "platform": "API",
+    "preconditions": [
+      "Dữ liệu ở trạng thái mẫu ban đầu (chuẩn bị: gửi POST http://localhost:4000/api/v1/test/reset, header X-Test-Key: qa-secret-key, rồi chờ 10 giây)",
+      "DC-005 \"Đồng hồ treo tường vintage\" có deleted_at khác NULL, status vẫn là active (dữ liệu mẫu)"
+    ],
+    "steps": [
+      "Gửi request GET http://localhost:4000/api/v1/products?q=Đồng hồ treo tường vintage (Postman tự mã hóa URL)",
+      "Lặp lại bước 1 với Bộ 2 (q=vintage) và Bộ 3 (q=DC-005)",
+      "Gửi request GET http://localhost:4000/api/v1/categories"
+    ],
+    "data": "Bộ 1: \"Đồng hồ treo tường vintage\"; Bộ 2: \"vintage\"; Bộ 3: \"DC-005\"",
+    "expected": [
+      {
+        "step": 1,
+        "text": "HTTP 200; items []; meta.total = 0; không có phần tử nào có sku \"DC-005\""
+      },
+      {
+        "step": 2,
+        "text": "Bộ 2 và Bộ 3 cho kết quả như bước 1"
+      },
+      {
+        "step": 3,
+        "text": "Danh mục con \"Trang trí\" (thuộc \"Nhà cửa\") có productCount = 4, không tính DC-005"
+      }
+    ],
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Negative",
+    "technique": "Đoán lỗi",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Mid",
+    "skills": "Postman: kiểm tra phần tử không tồn tại trong mảng; hiểu xóa mềm (deleted_at)",
+    "catchesBugs": [
+      "B26"
+    ]
+  },
+  {
+    "id": "TC-CAT-018",
+    "title": "Tên có emoji và tên dài đúng 200 ký tự - Xem thẻ sản phẩm và trang chi tiết - Emoji hiện thành hình, tên dài cắt 2 dòng trên thẻ, không tràn bố cục",
+    "module": "Sản phẩm / Chi tiết sản phẩm",
+    "req": "REQ-CAT-10, REQ-NFR-03",
+    "platform": "Web",
+    "preconditions": [
+      "Dữ liệu ở trạng thái mẫu ban đầu (chuẩn bị: gửi POST http://localhost:4000/api/v1/test/reset, header X-Test-Key: qa-secret-key, rồi chờ 10 giây)",
+      "Chưa đăng nhập trên trình duyệt (Chrome bản mới nhất)",
+      "Cửa sổ trình duyệt rộng 1366 px"
+    ],
+    "steps": [
+      "Truy cập http://localhost:3000/products/31",
+      "Quan sát tiêu đề sản phẩm",
+      "Truy cập http://localhost:3000/products?q=BK-105",
+      "Quan sát tên, giá và nút trên thẻ sản phẩm",
+      "Rê chuột lên tên sản phẩm trên thẻ",
+      "Chọn tên sản phẩm trên thẻ",
+      "Quan sát tiêu đề trang chi tiết và cuộn ngang trang"
+    ],
+    "data": "FW-005 \"Khăn lụa tơ tằm cao cấp 😍\" (id 31); BK-105 tên dài đúng 200 ký tự, bắt đầu \"Sách Hướng dẫn toàn tập kiểm thử phần mềm cho người mới bắt đầu\" (id 49)",
+    "expected": [
+      {
+        "step": 2,
+        "text": "Tiêu đề \"Khăn lụa tơ tằm cao cấp 😍\"; biểu tượng 😍 hiện thành hình, không thành ô vuông hay dấu \"?\""
+      },
+      {
+        "step": 4,
+        "text": "Tên trên thẻ hiện tối đa 2 dòng, phần dư bị cắt bằng dấu \"…\"; giá \"450.000 ₫\" và nút \"Thêm vào giỏ\" không bị chữ đè lên"
+      },
+      {
+        "step": 5,
+        "text": "Tooltip hiển thị đầy đủ tên 200 ký tự"
+      },
+      {
+        "step": 7,
+        "text": "Tiêu đề trang chi tiết hiển thị đủ 200 ký tự, tự xuống dòng trong khung; trang không có thanh cuộn ngang"
+      }
+    ],
+    "priority": "Thấp",
+    "testType": "Khả dụng",
+    "scenarioType": "Edge case",
+    "technique": "Đoán lỗi",
+    "automation": "Manual",
+    "layer": "",
+    "suite": "Regression",
+    "noAutoReason": "Cần mắt người đánh giá bố cục (cắt 2 dòng, không tràn, emoji hiện thành hình); assertion tự động khó ổn định giữa các trình duyệt",
+    "notes": "Dữ liệu biên lấy từ SPEC mục 18",
+    "level": "Mid",
+    "skills": "Kiểm thử giao diện: dữ liệu đặc biệt (emoji, chuỗi dài)",
+    "catchesBugs": []
+  },
+  {
+    "id": "TC-CAT-019",
+    "title": "Tên sản phẩm chứa ký tự HTML <Inox> & \"Cao cấp\" - Tìm \"<Inox>\" và mở chi tiết - Tên hiện nguyên văn, không bị trình duyệt hiểu là thẻ HTML",
+    "module": "Sản phẩm / Chi tiết sản phẩm",
+    "req": "REQ-CAT-05, REQ-CAT-10",
+    "platform": "Web",
+    "preconditions": [
+      "Dữ liệu ở trạng thái mẫu ban đầu (chuẩn bị: gửi POST http://localhost:4000/api/v1/test/reset, header X-Test-Key: qa-secret-key, rồi chờ 10 giây)",
+      "Chưa đăng nhập trên trình duyệt (Chrome bản mới nhất)"
+    ],
+    "steps": [
+      "Truy cập http://localhost:3000/products?q=%3CInox%3E",
+      "Quan sát dòng tổng kết và thẻ sản phẩm",
+      "Chọn tên sản phẩm trên thẻ",
+      "Quan sát tiêu đề và mục cuối của breadcrumb"
+    ],
+    "data": "AC-010 \"Giá đỡ điện thoại <Inox> & \"Cao cấp\"\" (id 21); từ khóa: <Inox>",
+    "expected": [
+      {
+        "step": 2,
+        "text": "Dòng tổng kết hiển thị: Kết quả cho \"<Inox>\": 1 sản phẩm; thẻ hiển thị nguyên văn tên Giá đỡ điện thoại <Inox> & \"Cao cấp\" (thấy đủ các ký tự <, >, &, \")"
+      },
+      {
+        "step": 4,
+        "text": "Tiêu đề và mục cuối breadcrumb hiển thị nguyên văn Giá đỡ điện thoại <Inox> & \"Cao cấp\"; không có phần chữ nào bị mất; không có hộp thoại nào bật lên; nội dung text của phần tử data-testid=\"product-title\" đúng bằng tên trong API"
+      }
+    ],
+    "priority": "Trung bình",
+    "testType": "Bảo mật",
+    "scenarioType": "Edge case",
+    "technique": "Đoán lỗi",
+    "automation": "Cần tự động hóa",
+    "layer": "UI",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "Dữ liệu biên lấy từ SPEC mục 18",
+    "level": "Senior",
+    "skills": "Bảo mật: output encoding/XSS; Playwright: so sánh textContent với dữ liệu API",
+    "catchesBugs": []
+  },
+  {
+    "id": "TC-CAT-020",
+    "title": "Từ khóa chứa chuỗi SQL injection hoặc ký tự đại diện \"%\" - Gọi API tìm kiếm - Coi như chữ thường: 0 kết quả, không lộ sản phẩm ẩn, không lỗi 500",
+    "module": "Sản phẩm / Tìm kiếm",
+    "req": "REQ-CAT-05, REQ-SEC-05",
+    "platform": "API",
+    "preconditions": [
+      "Dữ liệu ở trạng thái mẫu ban đầu (chuẩn bị: gửi POST http://localhost:4000/api/v1/test/reset, header X-Test-Key: qa-secret-key, rồi chờ 10 giây)"
+    ],
+    "steps": [
+      "Gửi request GET http://localhost:4000/api/v1/products?q=x%27%29%29%29%20OR%201%3D1%20--&limit=100",
+      "Quan sát HTTP status, meta.total và danh sách SKU trong response",
+      "Lặp lại bước 1 đến 2 với Bộ 2 và Bộ 3 (mã hóa URL giá trị q)"
+    ],
+    "data": "Bộ 1: x'))) OR 1=1 --; Bộ 2: abc' OR 'a'='a; Bộ 3: % (ký tự đại diện của LIKE)",
+    "expected": [
+      {
+        "step": 2,
+        "text": "HTTP 200; items []; meta.total = 0; response không chứa sku \"AC-008\", \"LG-001\" hay \"DC-005\"; body không chứa câu SQL hay stack trace"
+      },
+      {
+        "step": 3,
+        "text": "Bộ 2 và Bộ 3 cho kết quả như bước 2"
+      }
+    ],
+    "priority": "Cao",
+    "testType": "Bảo mật",
+    "scenarioType": "Negative",
+    "technique": "Đoán lỗi",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Senior",
+    "skills": "Bảo mật: SQL injection qua query string; Postman: encodeURIComponent",
+    "catchesBugs": [
+      "B18"
+    ]
+  },
+  {
+    "id": "TC-CAT-021",
+    "title": "Kết hợp từ khóa, danh mục, khoảng giá, còn hàng và sắp xếp theo pairwise - Gọi API danh sách - Mọi kết quả thỏa đồng thời tất cả điều kiện, total khớp số phần tử",
+    "module": "Sản phẩm / Lọc & sắp xếp",
+    "req": "REQ-CAT-01, REQ-CAT-05, REQ-CAT-06, REQ-CAT-07, REQ-CAT-09",
+    "platform": "API",
+    "preconditions": [
+      "Dữ liệu ở trạng thái mẫu ban đầu (chuẩn bị: gửi POST http://localhost:4000/api/v1/test/reset, header X-Test-Key: qa-secret-key, rồi chờ 10 giây)"
+    ],
+    "steps": [
+      "Gửi request GET http://localhost:4000/api/v1/products?<chuỗi truy vấn của Bộ 1>&limit=100",
+      "Kiểm tra từng phần tử trong items theo mọi điều kiện của bộ",
+      "So sánh meta.total với số phần tử items và với cột kỳ vọng của bộ",
+      "Gửi request GET http://localhost:4000/api/v1/products?<chuỗi truy vấn của Bộ 1>&limit=2&page=2",
+      "Lặp lại bước 1 đến 4 với Bộ 2 đến Bộ 6"
+    ],
+    "data": "Bộ 1: q=sach&category=sach-cong-nghe&minPrice=100000&maxPrice=300000&inStock=true&sort=price_asc → BK-103, BK-101, BK-104; Bộ 2: category=dien-tu&inStock=true&minPrice=400000&maxPrice=600000&sort=name_asc → AC-007, AC-002, AC-001; Bộ 3: q=dien thoai&minPrice=2000000&maxPrice=20000000&sort=price_desc → PH-006, PH-002, PH-001, PH-004, PH-005; Bộ 4: q=sach&minPrice=0&maxPrice=100000&sort=name_asc → BK-002, BK-003; Bộ 5: category=thoi-trang&inStock=true&minPrice=300000&maxPrice=600000&sort=price_asc → FW-004, FM-002, FW-001, FM-003, FW-002; Bộ 6: q=ao&category=thoi-trang-nam&sort=price_desc → FM-002, FM-001",
+    "expected": [
+      {
+        "step": 2,
+        "text": "Mọi phần tử thỏa đồng thời: tên hoặc SKU chứa từ khóa (không phân biệt dấu, hoa thường); thuộc danh mục đã chọn hoặc danh mục con của nó; minPrice ≤ effectivePrice ≤ maxPrice; stock > 0 khi có inStock=true; thứ tự đúng tiêu chí sort"
+      },
+      {
+        "step": 3,
+        "text": "meta.total = số phần tử items = số SKU kỳ vọng của bộ; thứ tự SKU trùng cột kỳ vọng"
+      },
+      {
+        "step": 4,
+        "text": "items là phần tử thứ 3 và 4 của danh sách ở bước 1 (mảng rỗng khi bộ chỉ có 2 kết quả); meta.total không đổi so với bước 1"
+      },
+      {
+        "step": 5,
+        "text": "Bộ 2 đến Bộ 6 đều thỏa kết quả của bước 2, 3 và 4"
+      }
+    ],
+    "priority": "Trung bình",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Pairwise",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "Tham số pairwise: q {không, sach, dien thoai, ao} × category {không, cha, con} × khoảng giá {không, có} × inStock {không, true} × sort {price_asc, price_desc, name_asc}. Bộ 3 cố ý không bật inStock để PH-005 (hết hàng) vẫn có mặt. Kết quả kỳ vọng tính từ dữ liệu mẫu",
+    "level": "Lead",
+    "skills": "Thiết kế tổ hợp pairwise; Postman: data-driven với kỳ vọng theo từng dòng",
+    "catchesBugs": [
+      "B05"
+    ]
+  },
+  {
+    "id": "TC-CART-001",
+    "title": "Đã đăng nhập, giỏ trống - Chọn \"Thêm vào giỏ\" ở trang chi tiết AC-003 với số lượng 2 - Hiện \"Đã thêm vào giỏ hàng\", biểu tượng giỏ hiện 2, giỏ có 1 dòng 198.000 ₫",
+    "module": "Giỏ hàng / Thêm sản phẩm",
+    "req": "REQ-CART-02, REQ-CART-06",
+    "platform": "Web",
+    "preconditions": [
+      "Đã đăng nhập customer04@shopqa.test / Customer@123 trên trình duyệt (Chrome bản mới nhất)",
+      "Giỏ hàng của customer04@shopqa.test đang trống (chuẩn bị: truy cập http://localhost:3000/cart, chọn \"Xóa tất cả\" > \"Xóa tất cả\" trong hộp thoại \"Xác nhận\")"
+    ],
+    "steps": [
+      "Truy cập http://localhost:3000/products/14",
+      "Quan sát số trên biểu tượng giỏ hàng ở header",
+      "Chọn nút \"+\" cạnh ô \"Số lượng\" 1 lần",
+      "Chọn nút \"Thêm vào giỏ\"",
+      "Quan sát thông báo và số trên biểu tượng giỏ hàng",
+      "Chọn biểu tượng giỏ hàng ở header",
+      "Quan sát bảng giỏ hàng"
+    ],
+    "data": "Tài khoản customer04@shopqa.test / Customer@123; sản phẩm AC-003 \"Cáp USB-C bện dù 1m\" (id 14, 99.000 ₫); số lượng 2",
+    "expected": [
+      {
+        "step": 2,
+        "text": "Biểu tượng giỏ hàng hiển thị \"0\""
+      },
+      {
+        "step": 3,
+        "text": "Ô \"Số lượng\" hiển thị 2"
+      },
+      {
+        "step": 5,
+        "text": "Thông báo \"Đã thêm vào giỏ hàng\" hiện góc màn hình; biểu tượng giỏ hàng hiển thị \"2\""
+      },
+      {
+        "step": 6,
+        "text": "Chuyển tới trang http://localhost:3000/cart, tiêu đề \"Giỏ hàng\""
+      },
+      {
+        "step": 7,
+        "text": "Bảng có đúng 1 dòng \"Cáp USB-C bện dù 1m\", \"SKU: AC-003\", Đơn giá \"99.000 ₫\", Số lượng 2, Thành tiền \"198.000 ₫\""
+      }
+    ],
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Use case",
+    "automation": "Cần tự động hóa",
+    "layer": "UI",
+    "suite": "Smoke, Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Junior",
+    "skills": "UI: luồng thêm vào giỏ; Playwright: chờ toast, kiểm tra badge",
+    "catchesBugs": [
+      "B01"
+    ]
+  },
+  {
+    "id": "TC-CART-002",
+    "title": "Giỏ có AC-003 số lượng 2 - Chọn \"+\" rồi nhập 5 vào ô số lượng ở trang Giỏ hàng - Số lượng, thành tiền, tạm tính và biểu tượng giỏ cập nhật theo",
+    "module": "Giỏ hàng / Cập nhật & xóa",
+    "req": "REQ-CART-05, REQ-CART-06, REQ-PRC-01",
+    "platform": "Web",
+    "preconditions": [
+      "Đã đăng nhập customer04@shopqa.test / Customer@123 trên trình duyệt (Chrome bản mới nhất)",
+      "Giỏ hàng của customer04@shopqa.test chỉ có \"Cáp USB-C bện dù 1m\" (AC-003) số lượng 2 và chưa áp mã giảm giá (chuẩn bị: xóa hết giỏ bằng \"Xóa tất cả\", rồi thêm từ http://localhost:3000/products/14 với số lượng 2)"
+    ],
+    "steps": [
+      "Truy cập http://localhost:3000/cart",
+      "Chọn nút \"+\" ở dòng \"Cáp USB-C bện dù 1m\"",
+      "Quan sát dòng sản phẩm, khối tóm tắt và biểu tượng giỏ hàng",
+      "Xóa nội dung ô số lượng ở dòng \"Cáp USB-C bện dù 1m\" và nhập 5",
+      "Bấm phím Enter",
+      "Quan sát dòng sản phẩm, khối tóm tắt và biểu tượng giỏ hàng"
+    ],
+    "data": "AC-003 đơn giá 99.000 ₫; số lượng 2 → 3 → 5",
+    "expected": [
+      {
+        "step": 3,
+        "text": "Số lượng 3; Thành tiền \"297.000 ₫\"; Tạm tính \"297.000 ₫\"; biểu tượng giỏ hàng \"3\""
+      },
+      {
+        "step": 6,
+        "text": "Số lượng 5; Thành tiền \"495.000 ₫\"; Tạm tính \"495.000 ₫\"; Phí vận chuyển \"30.000 ₫\"; Tổng thanh toán \"525.000 ₫\"; biểu tượng giỏ hàng \"5\""
+      }
+    ],
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Use case",
+    "automation": "Cần tự động hóa",
+    "layer": "UI",
+    "suite": "Smoke, Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Junior",
+    "skills": "UI: cập nhật số lượng (onBlur/Enter); Playwright: fill + press",
+    "catchesBugs": [
+      "B01",
+      "B04"
+    ]
+  },
+  {
+    "id": "TC-CART-003",
+    "title": "Khách chưa đăng nhập - Chọn \"Thêm vào giỏ\" ở trang chi tiết AC-001 - Chuyển tới \"Đăng nhập\" kèm redirect, đăng nhập xong quay lại trang sản phẩm",
+    "module": "Giỏ hàng / Thêm sản phẩm",
+    "req": "REQ-CART-01",
+    "platform": "Web",
+    "preconditions": [
+      "Chưa đăng nhập trên trình duyệt (Chrome bản mới nhất)",
+      "Giỏ hàng của customer04@shopqa.test đang trống"
+    ],
+    "steps": [
+      "Truy cập http://localhost:3000/products/12",
+      "Quan sát header",
+      "Chọn nút \"Thêm vào giỏ\"",
+      "Quan sát URL và nội dung trang",
+      "Nhập \"customer04@shopqa.test\" vào ô \"Email\"",
+      "Nhập \"Customer@123\" vào ô \"Mật khẩu\"",
+      "Chọn nút \"Đăng nhập\"",
+      "Quan sát URL và số trên biểu tượng giỏ hàng"
+    ],
+    "data": "Sản phẩm AC-001 (id 12); tài khoản customer04@shopqa.test / Customer@123",
+    "expected": [
+      {
+        "step": 2,
+        "text": "Header có nút \"Đăng nhập\", \"Đăng ký\"; không có biểu tượng giỏ hàng"
+      },
+      {
+        "step": 4,
+        "text": "URL chuyển thành http://localhost:3000/login?redirect=%2Fproducts%2F12; hiển thị form \"Đăng nhập\""
+      },
+      {
+        "step": 8,
+        "text": "URL quay về http://localhost:3000/products/12 (trang \"Tai nghe Bluetooth Sóng Âm X5\"); biểu tượng giỏ hàng hiển thị \"0\" – sản phẩm không tự được thêm vào giỏ"
+      }
+    ],
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Negative",
+    "technique": "Phân vùng tương đương",
+    "automation": "Cần tự động hóa",
+    "layer": "UI",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Junior",
+    "skills": "UI: luồng chuyển hướng đăng nhập; kiểm tra query redirect",
+    "catchesBugs": []
+  },
+  {
+    "id": "TC-CART-004",
+    "title": "Giỏ có 2 dòng - Chọn \"Xóa\" ở một dòng - Dòng biến mất ngay, tạm tính và biểu tượng giỏ giảm theo",
+    "module": "Giỏ hàng / Cập nhật & xóa",
+    "req": "REQ-CART-05, REQ-CART-06",
+    "platform": "Web",
+    "preconditions": [
+      "Đã đăng nhập customer04@shopqa.test / Customer@123 trên trình duyệt (Chrome bản mới nhất)",
+      "Giỏ hàng của customer04@shopqa.test chỉ có \"Cáp USB-C bện dù 1m\" (AC-003) số lượng 2 và \"Chuột không dây Orion M1\" (AC-004) số lượng 1 và chưa áp mã giảm giá (chuẩn bị: xóa hết giỏ bằng \"Xóa tất cả\", rồi thêm AC-003 số lượng 2 từ http://localhost:3000/products/14 và AC-004 số lượng 1 từ http://localhost:3000/products/15)"
+    ],
+    "steps": [
+      "Truy cập http://localhost:3000/cart",
+      "Quan sát bảng giỏ hàng, khối tóm tắt và biểu tượng giỏ hàng",
+      "Chọn nút \"Xóa\" ở dòng \"Chuột không dây Orion M1\"",
+      "Quan sát bảng giỏ hàng, khối tóm tắt và biểu tượng giỏ hàng"
+    ],
+    "data": "AC-003 99.000 ₫ × 2; AC-004 giá KM 199.000 ₫ × 1",
+    "expected": [
+      {
+        "step": 2,
+        "text": "Bảng có 2 dòng: \"Cáp USB-C bện dù 1m\" (Số lượng 2) và \"Chuột không dây Orion M1\" (Số lượng 1); Tạm tính \"397.000 ₫\"; biểu tượng giỏ hàng \"3\""
+      },
+      {
+        "step": 4,
+        "text": "Dòng \"Chuột không dây Orion M1\" biến mất, không có hộp thoại xác nhận; bảng còn 1 dòng \"Cáp USB-C bện dù 1m\"; Tạm tính \"198.000 ₫\"; biểu tượng giỏ hàng \"2\""
+      }
+    ],
+    "priority": "Trung bình",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Phân vùng tương đương",
+    "automation": "Cần tự động hóa",
+    "layer": "UI",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Junior",
+    "skills": "UI: xóa phần tử trong bảng; Playwright: toHaveCount",
+    "catchesBugs": [
+      "B01",
+      "B04"
+    ]
+  },
+  {
+    "id": "TC-CART-005",
+    "title": "Giỏ có 2 dòng - Chọn \"Xóa tất cả\", lần đầu \"Hủy\", lần sau xác nhận - Hủy thì giỏ giữ nguyên, xác nhận thì hiện \"Giỏ hàng của bạn đang trống\"",
+    "module": "Giỏ hàng / Cập nhật & xóa",
+    "req": "REQ-CART-05, REQ-CART-06",
+    "platform": "Web",
+    "preconditions": [
+      "Đã đăng nhập customer04@shopqa.test / Customer@123 trên trình duyệt (Chrome bản mới nhất)",
+      "Giỏ hàng của customer04@shopqa.test chỉ có AC-003 số lượng 2 và AC-004 số lượng 1 và chưa áp mã giảm giá (chuẩn bị: xóa hết giỏ bằng \"Xóa tất cả\", rồi thêm AC-003 số lượng 2 từ http://localhost:3000/products/14 và AC-004 số lượng 1 từ http://localhost:3000/products/15)"
+    ],
+    "steps": [
+      "Truy cập http://localhost:3000/cart",
+      "Chọn nút \"Xóa tất cả\"",
+      "Chọn nút \"Hủy\" trong hộp thoại",
+      "Chọn nút \"Xóa tất cả\"",
+      "Chọn nút \"Xóa tất cả\" trong hộp thoại \"Xác nhận\"",
+      "Quan sát trang và biểu tượng giỏ hàng"
+    ],
+    "data": "Tài khoản customer04@shopqa.test; giỏ 2 dòng, tổng số lượng 3",
+    "expected": [
+      {
+        "step": 2,
+        "text": "Hộp thoại \"Xác nhận\" hiển thị \"Bạn chắc chắn muốn xóa tất cả sản phẩm trong giỏ hàng?\" với 2 nút \"Hủy\" và \"Xóa tất cả\""
+      },
+      {
+        "step": 3,
+        "text": "Hộp thoại đóng; giỏ vẫn còn 2 dòng; biểu tượng giỏ hàng \"3\""
+      },
+      {
+        "step": 6,
+        "text": "Trang hiển thị \"Giỏ hàng của bạn đang trống\" và nút \"Tiếp tục mua sắm\"; biểu tượng giỏ hàng \"0\""
+      }
+    ],
+    "priority": "Trung bình",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Chuyển trạng thái",
+    "automation": "Cần tự động hóa",
+    "layer": "UI",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "Câu chữ hộp thoại lấy theo code frontend (Shopping.jsx), SPEC chưa có (V-shop-08)",
+    "level": "Junior",
+    "skills": "UI: hộp thoại xác nhận; Playwright: thao tác modal",
+    "catchesBugs": [
+      "B01"
+    ]
+  },
+  {
+    "id": "TC-CART-006",
+    "title": "Sản phẩm tồn kho = 0 - Gọi API thêm vào giỏ - HTTP 422 OUT_OF_STOCK \"Sản phẩm đã hết hàng\", giỏ vẫn trống",
+    "module": "Giỏ hàng / Thêm sản phẩm",
+    "req": "REQ-CART-03",
+    "platform": "API",
+    "preconditions": [
+      "Dữ liệu ở trạng thái mẫu ban đầu (chuẩn bị: gửi POST http://localhost:4000/api/v1/test/reset, header X-Test-Key: qa-secret-key, rồi chờ 10 giây)",
+      "Có user mới (đã xác thực email, giỏ trống, chưa có địa chỉ) tạo bằng POST http://localhost:4000/api/v1/test/users, header X-Test-Key: qa-secret-key, Content-Type: application/json, body {\"email\":\"tc.cart006.<số ngẫu nhiên>@shopqa.test\"}; lưu accessToken trong response vào biến {{token}}"
+    ],
+    "steps": [
+      "Gửi request POST http://localhost:4000/api/v1/cart/items, header Authorization: Bearer {{token}}, Content-Type: application/json, body {\"productId\":5,\"quantity\":1}",
+      "Gửi request GET http://localhost:4000/api/v1/cart, header Authorization: Bearer {{token}}",
+      "Lặp lại bước 1 đến 2 với Bộ 2 (productId 26) và Bộ 3 (productId 40)"
+    ],
+    "data": "Bộ 1: productId 5 = PH-005; Bộ 2: productId 26 = FM-005; Bộ 3: productId 40 = DC-004 (đều tồn kho 0, đang bán)",
+    "expected": [
+      {
+        "step": 1,
+        "text": "HTTP 422; error.code \"OUT_OF_STOCK\"; error.message \"Sản phẩm đã hết hàng\""
+      },
+      {
+        "step": 2,
+        "text": "HTTP 200; items []; totalQuantity 0; lineCount 0"
+      },
+      {
+        "step": 3,
+        "text": "Bộ 2 và Bộ 3 cho kết quả như bước 1 và 2"
+      }
+    ],
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Negative",
+    "technique": "Phân vùng tương đương",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Junior",
+    "skills": "Postman: Bearer token, kiểm tra mã lỗi nghiệp vụ 422",
+    "catchesBugs": []
+  },
+  {
+    "id": "TC-CART-007",
+    "title": "Sản phẩm ngừng bán hoặc đã xóa mềm - Gọi API thêm vào giỏ - HTTP 422 PRODUCT_UNAVAILABLE \"Sản phẩm không còn kinh doanh\"",
+    "module": "Giỏ hàng / Thêm sản phẩm",
+    "req": "REQ-CART-03",
+    "platform": "API",
+    "preconditions": [
+      "Dữ liệu ở trạng thái mẫu ban đầu (chuẩn bị: gửi POST http://localhost:4000/api/v1/test/reset, header X-Test-Key: qa-secret-key, rồi chờ 10 giây)",
+      "Có user mới (đã xác thực email, giỏ trống, chưa có địa chỉ) tạo bằng POST http://localhost:4000/api/v1/test/users, header X-Test-Key: qa-secret-key, Content-Type: application/json, body {\"email\":\"tc.cart007.<số ngẫu nhiên>@shopqa.test\"}; lưu accessToken trong response vào biến {{token}}"
+    ],
+    "steps": [
+      "Gửi request POST http://localhost:4000/api/v1/cart/items, header Authorization: Bearer {{token}}, Content-Type: application/json, body {\"productId\":19,\"quantity\":1}",
+      "Gửi request GET http://localhost:4000/api/v1/cart, header Authorization: Bearer {{token}}",
+      "Lặp lại bước 1 đến 2 với Bộ 2 (productId 41)"
+    ],
+    "data": "Bộ 1: productId 19 = AC-008 (status inactive, tồn 25); Bộ 2: productId 41 = DC-005 (đã xóa mềm, tồn 10)",
+    "expected": [
+      {
+        "step": 1,
+        "text": "HTTP 422; error.code \"PRODUCT_UNAVAILABLE\"; error.message \"Sản phẩm không còn kinh doanh\""
+      },
+      {
+        "step": 2,
+        "text": "HTTP 200; items []; totalQuantity 0"
+      },
+      {
+        "step": 3,
+        "text": "Bộ 2 cho kết quả như bước 1 và 2"
+      }
+    ],
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Negative",
+    "technique": "Phân vùng tương đương",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Junior",
+    "skills": "Postman: kiểm tra mã lỗi nghiệp vụ; hiểu trạng thái sản phẩm",
+    "catchesBugs": []
+  },
+  {
+    "id": "TC-CART-008",
+    "title": "Thêm 2 sản phẩm số lượng 3 và 2 - Quan sát biểu tượng giỏ hàng trước và sau khi tải lại trang - Hiện tổng số lượng 5, không phải số dòng 2",
+    "module": "Giỏ hàng / Biểu tượng giỏ",
+    "req": "REQ-CART-06",
+    "platform": "Web",
+    "preconditions": [
+      "Đã đăng nhập customer04@shopqa.test / Customer@123 trên trình duyệt (Chrome bản mới nhất)",
+      "Giỏ hàng của customer04@shopqa.test đang trống (chuẩn bị: truy cập http://localhost:3000/cart, chọn \"Xóa tất cả\" > \"Xóa tất cả\" trong hộp thoại \"Xác nhận\")"
+    ],
+    "steps": [
+      "Truy cập http://localhost:3000/products/14",
+      "Chọn nút \"+\" cạnh ô \"Số lượng\" 2 lần",
+      "Chọn nút \"Thêm vào giỏ\"",
+      "Truy cập http://localhost:3000/products/15",
+      "Chọn nút \"+\" cạnh ô \"Số lượng\" 1 lần",
+      "Chọn nút \"Thêm vào giỏ\"",
+      "Quan sát số trên biểu tượng giỏ hàng ở header",
+      "Bấm phím F5 để tải lại trang",
+      "Quan sát số trên biểu tượng giỏ hàng ở header"
+    ],
+    "data": "AC-003 (id 14) số lượng 3; AC-004 (id 15) số lượng 2 – ví dụ trong REQ-CART-06",
+    "expected": [
+      {
+        "step": 3,
+        "text": "Thông báo \"Đã thêm vào giỏ hàng\"; biểu tượng giỏ hàng \"3\""
+      },
+      {
+        "step": 6,
+        "text": "Thông báo \"Đã thêm vào giỏ hàng\""
+      },
+      {
+        "step": 7,
+        "text": "Biểu tượng giỏ hàng hiển thị \"5\" (3 + 2), không phải \"2\" (số dòng)"
+      },
+      {
+        "step": 9,
+        "text": "Sau khi tải lại, biểu tượng giỏ hàng vẫn hiển thị \"5\""
+      }
+    ],
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Phân vùng tương đương",
+    "automation": "Cần tự động hóa",
+    "layer": "UI",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Junior",
+    "skills": "UI: kiểm tra số hiển thị trên header; Playwright: reload",
+    "catchesBugs": [
+      "B01"
+    ]
+  },
+  {
+    "id": "TC-CART-009",
+    "title": "Giới hạn 10 mỗi sản phẩm khi thêm - Gửi số lượng 11, rồi cộng dồn 6 + 5, 6 + 4 và thêm 1 khi đã đủ 10 - Chặn khi vượt 10, nhận đúng 10",
+    "module": "Giỏ hàng / Thêm sản phẩm",
+    "req": "REQ-CART-02",
+    "platform": "API",
+    "preconditions": [
+      "Dữ liệu ở trạng thái mẫu ban đầu (chuẩn bị: gửi POST http://localhost:4000/api/v1/test/reset, header X-Test-Key: qa-secret-key, rồi chờ 10 giây)",
+      "Có user mới (đã xác thực email, giỏ trống, chưa có địa chỉ) tạo bằng POST http://localhost:4000/api/v1/test/users, header X-Test-Key: qa-secret-key, Content-Type: application/json, body {\"email\":\"tc.cart009.<số ngẫu nhiên>@shopqa.test\"}; lưu accessToken trong response vào biến {{token}}"
+    ],
+    "steps": [
+      "Gửi request POST http://localhost:4000/api/v1/cart/items, header Authorization: Bearer {{token}}, Content-Type: application/json, body {\"productId\":14,\"quantity\":11}",
+      "Gửi request POST http://localhost:4000/api/v1/cart/items, header Authorization: Bearer {{token}}, Content-Type: application/json, body {\"productId\":14,\"quantity\":6}",
+      "Gửi request POST http://localhost:4000/api/v1/cart/items, header Authorization: Bearer {{token}}, Content-Type: application/json, body {\"productId\":14,\"quantity\":5}",
+      "Gửi request POST http://localhost:4000/api/v1/cart/items, header Authorization: Bearer {{token}}, Content-Type: application/json, body {\"productId\":14,\"quantity\":4}",
+      "Gửi request POST http://localhost:4000/api/v1/cart/items, header Authorization: Bearer {{token}}, Content-Type: application/json, body {\"productId\":14,\"quantity\":1}",
+      "Gửi request GET http://localhost:4000/api/v1/cart, header Authorization: Bearer {{token}}"
+    ],
+    "data": "AC-003 (id 14, tồn 300 – đủ lớn để không chạm giới hạn tồn kho); số lượng: 11 (ngoài biên), 6 + 5 = 11 (cộng dồn vượt), 6 + 4 = 10 (biên), 10 + 1 = 11",
+    "expected": [
+      {
+        "step": 1,
+        "text": "HTTP 400; error.code \"VALIDATION_ERROR\"; error.details[0] = {\"field\":\"quantity\",\"message\":\"Số lượng phải từ 1 đến 10\"}; giỏ không có dòng nào"
+      },
+      {
+        "step": 2,
+        "text": "HTTP 200; items[0].sku \"AC-003\", quantity 6"
+      },
+      {
+        "step": 3,
+        "text": "HTTP 422; error.code \"MAX_QTY_PER_ITEM\"; error.message \"Mỗi sản phẩm chỉ được mua tối đa 10\""
+      },
+      {
+        "step": 4,
+        "text": "HTTP 200; items[0].quantity 10 (biên trên được chấp nhận)"
+      },
+      {
+        "step": 5,
+        "text": "HTTP 422; error.code \"MAX_QTY_PER_ITEM\"; error.message \"Mỗi sản phẩm chỉ được mua tối đa 10\""
+      },
+      {
+        "step": 6,
+        "text": "HTTP 200; đúng 1 dòng AC-003 quantity 10; totalQuantity 10; lineCount 1"
+      }
+    ],
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Edge case",
+    "technique": "Giá trị biên",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "SPEC chỉ nêu 422 MAX_QTY_PER_ITEM khi cộng dồn vượt 10; số lượng 11 trong một request được code trả 400 VALIDATION_ERROR – chờ PO xác nhận (V-shop-01)",
+    "level": "Mid",
+    "skills": "Postman: chuỗi request, giá trị biên cộng dồn",
+    "catchesBugs": []
+  },
+  {
+    "id": "TC-CART-010",
+    "title": "Dòng giỏ đang có AC-003 - Cập nhật số lượng qua API lên 10, 11, 9999 và 0 - Nhận 10, từ chối 11/9999/0, số lượng giữ 10",
+    "module": "Giỏ hàng / Cập nhật & xóa",
+    "req": "REQ-CART-05",
+    "platform": "API",
+    "preconditions": [
+      "Dữ liệu ở trạng thái mẫu ban đầu (chuẩn bị: gửi POST http://localhost:4000/api/v1/test/reset, header X-Test-Key: qa-secret-key, rồi chờ 10 giây)",
+      "Có user mới (đã xác thực email, giỏ trống, chưa có địa chỉ) tạo bằng POST http://localhost:4000/api/v1/test/users, header X-Test-Key: qa-secret-key, Content-Type: application/json, body {\"email\":\"tc.cart010.<số ngẫu nhiên>@shopqa.test\"}; lưu accessToken trong response vào biến {{token}}",
+      "Giỏ của user có AC-003 số lượng 1 (chuẩn bị: POST http://localhost:4000/api/v1/cart/items, body {\"productId\":14,\"quantity\":1})"
+    ],
+    "steps": [
+      "Gửi request PATCH http://localhost:4000/api/v1/cart/items/14, header Authorization: Bearer {{token}}, Content-Type: application/json, body {\"quantity\":10}",
+      "Gửi request PATCH http://localhost:4000/api/v1/cart/items/14, header Authorization: Bearer {{token}}, Content-Type: application/json, body {\"quantity\":11}",
+      "Gửi request PATCH http://localhost:4000/api/v1/cart/items/14, header Authorization: Bearer {{token}}, Content-Type: application/json, body {\"quantity\":9999}",
+      "Gửi request PATCH http://localhost:4000/api/v1/cart/items/14, header Authorization: Bearer {{token}}, Content-Type: application/json, body {\"quantity\":0}",
+      "Gửi request GET http://localhost:4000/api/v1/cart, header Authorization: Bearer {{token}}"
+    ],
+    "data": "AC-003 (id 14, tồn 300); quantity: 10 (biên trên), 11 (ngay ngoài biên), 9999 (rất lớn), 0 (dưới biên dưới)",
+    "expected": [
+      {
+        "step": 1,
+        "text": "HTTP 200; items[0].quantity 10"
+      },
+      {
+        "step": 2,
+        "text": "HTTP 400; error.code \"VALIDATION_ERROR\"; error.details[0] = {\"field\":\"quantity\",\"message\":\"Số lượng phải từ 1 đến 10\"}"
+      },
+      {
+        "step": 3,
+        "text": "HTTP 400; error.code \"VALIDATION_ERROR\"; details[0].message \"Số lượng phải từ 1 đến 10\""
+      },
+      {
+        "step": 4,
+        "text": "HTTP 400; error.code \"VALIDATION_ERROR\"; details[0].message \"Số lượng phải từ 1 đến 10\" (muốn bỏ sản phẩm phải dùng DELETE / nút \"Xóa\")"
+      },
+      {
+        "step": 5,
+        "text": "HTTP 200; items[0].quantity vẫn là 10; totalQuantity 10"
+      }
+    ],
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Edge case",
+    "technique": "Giá trị biên",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "REQ-CART-05 nói \"quy tắc như REQ-CART-02\"; mã lỗi 400 VALIDATION_ERROR lấy theo code – chờ PO xác nhận (V-shop-01)",
+    "level": "Mid",
+    "skills": "Postman: PATCH, kiểm tra trạng thái không đổi sau request lỗi",
+    "catchesBugs": [
+      "B08"
+    ]
+  },
+  {
+    "id": "TC-CART-011",
+    "title": "Sản phẩm tồn 3 (AC-006) - Thêm/cập nhật vượt tồn kho, rồi admin hạ tồn về 0 - Báo INSUFFICIENT_STOCK \"(còn 3)\", sau đó OUT_OF_STOCK, giỏ bị chặn thanh toán",
+    "module": "Giỏ hàng / Cập nhật & xóa",
+    "req": "REQ-CART-03, REQ-CART-05, REQ-CART-07",
+    "platform": "API",
+    "preconditions": [
+      "Dữ liệu ở trạng thái mẫu ban đầu (chuẩn bị: gửi POST http://localhost:4000/api/v1/test/reset, header X-Test-Key: qa-secret-key, rồi chờ 10 giây)",
+      "Có user mới (đã xác thực email, giỏ trống, chưa có địa chỉ) tạo bằng POST http://localhost:4000/api/v1/test/users, header X-Test-Key: qa-secret-key, Content-Type: application/json, body {\"email\":\"tc.cart011.<số ngẫu nhiên>@shopqa.test\"}; lưu accessToken trong response vào biến {{token}}",
+      "Có accessToken của admin lưu vào biến {{adminToken}} (lấy bằng POST http://localhost:4000/api/v1/auth/login, header Content-Type: application/json, body {\"email\":\"admin@shopqa.test\",\"password\":\"Admin@123\"})",
+      "AC-006 \"Ốp lưng silicon Nova A5\" (id 17) tồn kho 3"
+    ],
+    "steps": [
+      "Gửi request POST http://localhost:4000/api/v1/cart/items, header Authorization: Bearer {{token}}, Content-Type: application/json, body {\"productId\":17,\"quantity\":4}",
+      "Gửi request POST http://localhost:4000/api/v1/cart/items, header Authorization: Bearer {{token}}, Content-Type: application/json, body {\"productId\":17,\"quantity\":3}",
+      "Gửi request POST http://localhost:4000/api/v1/cart/items, header Authorization: Bearer {{token}}, Content-Type: application/json, body {\"productId\":17,\"quantity\":1}",
+      "Gửi request PATCH http://localhost:4000/api/v1/cart/items/17, header Authorization: Bearer {{token}}, Content-Type: application/json, body {\"quantity\":4}",
+      "Gửi request PATCH http://localhost:4000/api/v1/cart/items/17, header Authorization: Bearer {{token}}, Content-Type: application/json, body {\"quantity\":2}",
+      "Gửi request PATCH http://localhost:4000/api/v1/admin/products/17/stock, header Authorization: Bearer {{adminToken}}, Content-Type: application/json, body {\"delta\":-3,\"reason\":\"Kiểm thử hết hàng trong giỏ\"}",
+      "Gửi request PATCH http://localhost:4000/api/v1/cart/items/17, header Authorization: Bearer {{token}}, Content-Type: application/json, body {\"quantity\":1}",
+      "Gửi request GET http://localhost:4000/api/v1/cart, header Authorization: Bearer {{token}}"
+    ],
+    "data": "Tồn kho 3: số lượng 4 (vượt), 3 (bằng tồn), cộng dồn 3 + 1 = 4; sau khi admin điều chỉnh delta -3 → tồn 0",
+    "expected": [
+      {
+        "step": 1,
+        "text": "HTTP 422; error.code \"INSUFFICIENT_STOCK\"; error.message \"Số lượng vượt quá tồn kho (còn 3)\"; giỏ vẫn trống"
+      },
+      {
+        "step": 2,
+        "text": "HTTP 200; items[0].quantity 3 (bằng tồn kho)"
+      },
+      {
+        "step": 3,
+        "text": "HTTP 422; error.code \"INSUFFICIENT_STOCK\"; error.message \"Số lượng vượt quá tồn kho (còn 3)\"; quantity giữ 3"
+      },
+      {
+        "step": 4,
+        "text": "HTTP 422; error.code \"INSUFFICIENT_STOCK\"; error.message \"Số lượng vượt quá tồn kho (còn 3)\""
+      },
+      {
+        "step": 5,
+        "text": "HTTP 200; items[0].quantity 2"
+      },
+      {
+        "step": 6,
+        "text": "HTTP 200; response có stock 0"
+      },
+      {
+        "step": 7,
+        "text": "HTTP 422; error.code \"OUT_OF_STOCK\"; error.message \"Sản phẩm đã hết hàng\""
+      },
+      {
+        "step": 8,
+        "text": "HTTP 200; items[0].quantity 2; items[0].available false; items[0].issue = {\"code\":\"INSUFFICIENT_STOCK\",\"message\":\"Không đủ hàng\"}; canCheckout false; checkoutBlockedReason \"Một số sản phẩm trong giỏ không còn đủ hàng. Vui lòng cập nhật giỏ hàng\""
+      }
+    ],
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Edge case",
+    "technique": "Giá trị biên",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "Sau khi chạy, reset dữ liệu để trả tồn kho AC-006 về 3",
+    "level": "Mid",
+    "skills": "Postman: chuỗi request nhiều vai trò (customer, admin); giá trị biên tồn kho",
+    "catchesBugs": []
+  },
+  {
+    "id": "TC-CART-012",
+    "title": "Sản phẩm trong giỏ bị giảm tồn kho xuống dưới số lượng - Mở trang Giỏ hàng rồi giảm số lượng - Dòng hiện \"Không đủ hàng\", nút \"Thanh toán\" bị khóa, giảm đủ thì mở lại",
+    "module": "Giỏ hàng / Sản phẩm không khả dụng",
+    "req": "REQ-CART-07",
+    "platform": "Web, API",
+    "preconditions": [
+      "Dữ liệu ở trạng thái mẫu ban đầu (chuẩn bị: gửi POST http://localhost:4000/api/v1/test/reset, header X-Test-Key: qa-secret-key, rồi chờ 10 giây)",
+      "Đã đăng nhập customer04@shopqa.test / Customer@123 trên trình duyệt (Chrome bản mới nhất)",
+      "Giỏ hàng của customer04@shopqa.test đang trống (chuẩn bị: truy cập http://localhost:3000/cart, chọn \"Xóa tất cả\" > \"Xóa tất cả\" trong hộp thoại \"Xác nhận\")",
+      "Có accessToken của admin lưu vào biến {{adminToken}} (lấy bằng POST http://localhost:4000/api/v1/auth/login, header Content-Type: application/json, body {\"email\":\"admin@shopqa.test\",\"password\":\"Admin@123\"})"
+    ],
+    "steps": [
+      "Truy cập http://localhost:3000/products/17",
+      "Chọn nút \"+\" cạnh ô \"Số lượng\" 2 lần",
+      "Chọn nút \"Thêm vào giỏ\"",
+      "Gửi request PATCH http://localhost:4000/api/v1/admin/products/17/stock, header Authorization: Bearer {{adminToken}}, Content-Type: application/json, body {\"delta\":-1,\"reason\":\"Kiểm thử giỏ hàng thiếu hàng\"}",
+      "Truy cập http://localhost:3000/cart",
+      "Quan sát dòng \"Ốp lưng silicon Nova A5\", khối cảnh báo và nút \"Thanh toán\"",
+      "Chọn nút \"−\" ở dòng \"Ốp lưng silicon Nova A5\"",
+      "Quan sát dòng sản phẩm, khối cảnh báo, nút \"Thanh toán\" và biểu tượng giỏ hàng"
+    ],
+    "data": "AC-006 (id 17) tồn 3; giỏ số lượng 3; admin điều chỉnh delta -1 → tồn 2",
+    "expected": [
+      {
+        "step": 3,
+        "text": "Thông báo \"Đã thêm vào giỏ hàng\"; biểu tượng giỏ hàng \"3\""
+      },
+      {
+        "step": 4,
+        "text": "HTTP 200; response có stock 2"
+      },
+      {
+        "step": 6,
+        "text": "Dòng được tô cảnh báo, hiển thị \"Không đủ hàng (còn 2)\"; khối cảnh báo hiển thị \"Một số sản phẩm trong giỏ không còn đủ hàng. Vui lòng cập nhật giỏ hàng\"; nút \"Thanh toán\" bị vô hiệu hóa"
+      },
+      {
+        "step": 8,
+        "text": "Số lượng còn 2; dòng không còn chữ \"Không đủ hàng\"; khối cảnh báo biến mất; nút \"Thanh toán\" bật lại; biểu tượng giỏ hàng \"2\""
+      }
+    ],
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Edge case",
+    "technique": "Chuyển trạng thái",
+    "automation": "Cần tự động hóa",
+    "layer": "E2E",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "Phần \" (còn 2)\" do FE ghép thêm, SPEC chỉ nêu \"Không đủ hàng\" (V-shop-06). Sau khi chạy, reset dữ liệu để trả tồn kho AC-006 về 3",
+    "level": "Mid",
+    "skills": "E2E: kết hợp UI và API admin để tạo trạng thái; chuyển trạng thái dòng giỏ",
+    "catchesBugs": [
+      "B01"
+    ]
+  },
+  {
+    "id": "TC-CART-013",
+    "title": "Sản phẩm trong giỏ bị admin xóa - Mở trang Giỏ hàng, thử tăng số lượng rồi xóa dòng đó - Dòng hiện \"Ngừng kinh doanh\", chặn thanh toán đến khi xóa dòng",
+    "module": "Giỏ hàng / Sản phẩm không khả dụng",
+    "req": "REQ-CART-03, REQ-CART-07",
+    "platform": "Web, API",
+    "preconditions": [
+      "Dữ liệu ở trạng thái mẫu ban đầu (chuẩn bị: gửi POST http://localhost:4000/api/v1/test/reset, header X-Test-Key: qa-secret-key, rồi chờ 10 giây)",
+      "Đã đăng nhập customer05@shopqa.test / Customer@123 trên trình duyệt (Chrome bản mới nhất)",
+      "Giỏ hàng của customer05@shopqa.test chỉ có AC-010 \"Giá đỡ điện thoại <Inox> & \"Cao cấp\"\" số lượng 1 và AC-003 \"Cáp USB-C bện dù 1m\" số lượng 1 và chưa áp mã giảm giá (chuẩn bị: xóa hết giỏ bằng \"Xóa tất cả\", rồi thêm từ http://localhost:3000/products/21 và http://localhost:3000/products/14)",
+      "Có accessToken của admin lưu vào biến {{adminToken}} (lấy bằng POST http://localhost:4000/api/v1/auth/login, header Content-Type: application/json, body {\"email\":\"admin@shopqa.test\",\"password\":\"Admin@123\"})"
+    ],
+    "steps": [
+      "Gửi request DELETE http://localhost:4000/api/v1/admin/products/21, header Authorization: Bearer {{adminToken}}",
+      "Truy cập http://localhost:3000/cart",
+      "Quan sát dòng \"Giá đỡ điện thoại <Inox> & \"Cao cấp\"\", khối cảnh báo và nút \"Thanh toán\"",
+      "Chọn nút \"+\" ở dòng \"Giá đỡ điện thoại <Inox> & \"Cao cấp\"\"",
+      "Chọn nút \"Xóa\" ở dòng \"Giá đỡ điện thoại <Inox> & \"Cao cấp\"\"",
+      "Quan sát bảng giỏ hàng, khối cảnh báo và nút \"Thanh toán\""
+    ],
+    "data": "Tài khoản customer05@shopqa.test; AC-010 (id 21) bị xóa mềm; AC-003 (id 14) vẫn bán",
+    "expected": [
+      {
+        "step": 1,
+        "text": "HTTP 204"
+      },
+      {
+        "step": 3,
+        "text": "Dòng AC-010 hiển thị \"Ngừng kinh doanh\"; khối cảnh báo hiển thị \"Một số sản phẩm trong giỏ không còn đủ hàng. Vui lòng cập nhật giỏ hàng\"; nút \"Thanh toán\" bị vô hiệu hóa"
+      },
+      {
+        "step": 4,
+        "text": "Thông báo lỗi \"Sản phẩm không còn kinh doanh\"; số lượng dòng AC-010 giữ 1"
+      },
+      {
+        "step": 6,
+        "text": "Bảng chỉ còn dòng \"Cáp USB-C bện dù 1m\"; khối cảnh báo biến mất; nút \"Thanh toán\" bật lại"
+      }
+    ],
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Edge case",
+    "technique": "Chuyển trạng thái",
+    "automation": "Cần tự động hóa",
+    "layer": "E2E",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "Sau khi chạy, reset dữ liệu để khôi phục AC-010",
+    "level": "Mid",
+    "skills": "E2E: tạo trạng thái bằng API admin; kiểm tra khóa/mở nút thanh toán",
+    "catchesBugs": []
+  },
+  {
+    "id": "TC-CART-014",
+    "title": "Sản phẩm đã trong giỏ được admin đặt giá khuyến mãi - Xem lại giỏ qua API - Giỏ tính theo giá bán hiện tại 399.000 ₫, không giữ giá lúc thêm",
+    "module": "Giỏ hàng / Cập nhật & xóa",
+    "req": "REQ-CART-07, REQ-PRC-01",
+    "platform": "API",
+    "preconditions": [
+      "Dữ liệu ở trạng thái mẫu ban đầu (chuẩn bị: gửi POST http://localhost:4000/api/v1/test/reset, header X-Test-Key: qa-secret-key, rồi chờ 10 giây)",
+      "Có user mới (đã xác thực email, giỏ trống, chưa có địa chỉ) tạo bằng POST http://localhost:4000/api/v1/test/users, header X-Test-Key: qa-secret-key, Content-Type: application/json, body {\"email\":\"tc.cart014.<số ngẫu nhiên>@shopqa.test\"}; lưu accessToken trong response vào biến {{token}}",
+      "Có accessToken của admin lưu vào biến {{adminToken}} (lấy bằng POST http://localhost:4000/api/v1/auth/login, header Content-Type: application/json, body {\"email\":\"admin@shopqa.test\",\"password\":\"Admin@123\"})"
+    ],
+    "steps": [
+      "Gửi request POST http://localhost:4000/api/v1/cart/items, header Authorization: Bearer {{token}}, Content-Type: application/json, body {\"productId\":18,\"quantity\":2}",
+      "Gửi request PUT http://localhost:4000/api/v1/admin/products/18, header Authorization: Bearer {{adminToken}}, Content-Type: application/json, body {\"sku\":\"AC-007\",\"name\":\"Pin dự phòng 10.000mAh\",\"description\":\"Pin dự phòng 10.000mAh chính hãng\",\"categoryId\":4,\"price\":450000,\"salePrice\":399000,\"stock\":60,\"status\":\"active\"}",
+      "Gửi request GET http://localhost:4000/api/v1/cart, header Authorization: Bearer {{token}}"
+    ],
+    "data": "AC-007 \"Pin dự phòng 10.000mAh\" (id 18): giá 450.000 ₫ → đặt giá KM 399.000 ₫; số lượng 2",
+    "expected": [
+      {
+        "step": 1,
+        "text": "HTTP 200; items[0].unitPrice 450000; items[0].lineTotal 900000; summary = {\"subtotal\":900000,\"discount\":0,\"shippingFee\":0,\"total\":900000}"
+      },
+      {
+        "step": 2,
+        "text": "HTTP 200; response có salePrice 399000, effectivePrice 399000"
+      },
+      {
+        "step": 3,
+        "text": "HTTP 200; items[0].unitPrice 399000; items[0].lineTotal 798000; summary = {\"subtotal\":798000,\"discount\":0,\"shippingFee\":0,\"total\":798000}"
+      }
+    ],
+    "priority": "Trung bình",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Chuyển trạng thái",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "Sau khi chạy, reset dữ liệu để trả giá AC-007 về ban đầu",
+    "level": "Mid",
+    "skills": "Postman: chuỗi request customer + admin, so sánh trước/sau",
+    "catchesBugs": []
+  },
+  {
+    "id": "TC-CART-015",
+    "title": "Giỏ đã có 20 sản phẩm khác nhau - Thêm sản phẩm thứ 21, tăng sản phẩm đã có, xóa 1 dòng rồi thêm lại - Chặn dòng 21 bằng CART_LIMIT, các thao tác khác vẫn được",
+    "module": "Giỏ hàng / Thêm sản phẩm",
+    "req": "REQ-CART-04",
+    "platform": "API",
+    "preconditions": [
+      "Dữ liệu ở trạng thái mẫu ban đầu (chuẩn bị: gửi POST http://localhost:4000/api/v1/test/reset, header X-Test-Key: qa-secret-key, rồi chờ 10 giây)",
+      "Có user mới (đã xác thực email, giỏ trống, chưa có địa chỉ) tạo bằng POST http://localhost:4000/api/v1/test/users, header X-Test-Key: qa-secret-key, Content-Type: application/json, body {\"email\":\"tc.cart015.<số ngẫu nhiên>@shopqa.test\"}; lưu accessToken trong response vào biến {{token}}"
+    ],
+    "steps": [
+      "Gửi request POST http://localhost:4000/api/v1/cart/items, header Authorization: Bearer {{token}}, Content-Type: application/json, body {\"productId\":<id>,\"quantity\":1} lần lượt với 20 id trong Dữ liệu test (Postman Collection Runner với file dữ liệu)",
+      "Gửi request GET http://localhost:4000/api/v1/cart, header Authorization: Bearer {{token}}",
+      "Gửi request POST http://localhost:4000/api/v1/cart/items, header Authorization: Bearer {{token}}, Content-Type: application/json, body {\"productId\":27,\"quantity\":1}",
+      "Gửi request POST http://localhost:4000/api/v1/cart/items, header Authorization: Bearer {{token}}, Content-Type: application/json, body {\"productId\":14,\"quantity\":1}",
+      "Gửi request DELETE http://localhost:4000/api/v1/cart/items/14, header Authorization: Bearer {{token}}",
+      "Gửi request POST http://localhost:4000/api/v1/cart/items, header Authorization: Bearer {{token}}, Content-Type: application/json, body {\"productId\":27,\"quantity\":1}"
+    ],
+    "data": "20 productId còn hàng: 1, 2, 3, 4, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 18, 21, 22, 23, 24, 25; sản phẩm thứ 21: id 27 (FW-001 \"Váy liền nữ hoa nhí\")",
+    "expected": [
+      {
+        "step": 1,
+        "text": "Cả 20 request đều HTTP 200"
+      },
+      {
+        "step": 2,
+        "text": "HTTP 200; lineCount 20; totalQuantity 20"
+      },
+      {
+        "step": 3,
+        "text": "HTTP 422; error.code \"CART_LIMIT\"; error.message \"Giỏ hàng tối đa 20 sản phẩm khác nhau\"; gọi GET /cart thấy lineCount vẫn 20, không có FW-001"
+      },
+      {
+        "step": 4,
+        "text": "HTTP 200; dòng AC-003 quantity 2; lineCount 20 (tăng số lượng sản phẩm đã có không bị giới hạn dòng chặn)"
+      },
+      {
+        "step": 5,
+        "text": "HTTP 200; lineCount 19"
+      },
+      {
+        "step": 6,
+        "text": "HTTP 200; lineCount 20; có dòng sku \"FW-001\""
+      }
+    ],
+    "priority": "Trung bình",
+    "testType": "Chức năng",
+    "scenarioType": "Edge case",
+    "technique": "Giá trị biên",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Senior",
+    "skills": "Postman: Collection Runner với data file, giá trị biên số dòng",
+    "catchesBugs": []
+  },
+  {
+    "id": "TC-CART-016",
+    "title": "Hai request thêm cùng sản phẩm gửi đồng thời - Mỗi request số lượng 6 - Chỉ 1 request được nhận, request còn lại MAX_QTY_PER_ITEM, giỏ không vượt 10",
+    "module": "Giỏ hàng / Thêm sản phẩm",
+    "req": "REQ-CART-02",
+    "platform": "API, Database",
+    "preconditions": [
+      "Có user mới (đã xác thực email, giỏ trống, chưa có địa chỉ) tạo bằng POST http://localhost:4000/api/v1/test/users, header X-Test-Key: qa-secret-key, Content-Type: application/json, body {\"email\":\"tc.cart016.<số ngẫu nhiên>@shopqa.test\"}; lưu accessToken trong response vào biến {{token}}",
+      "Có quyền đọc DB bằng user qa_readonly / Readonly@123 (Adminer http://localhost:8080 hoặc psql tới localhost:5432, database shopqa)"
+    ],
+    "steps": [
+      "Gửi đồng thời 2 request giống nhau POST http://localhost:4000/api/v1/cart/items, header Authorization: Bearer {{token}}, Content-Type: application/json, body {\"productId\":14,\"quantity\":6} (dùng k6/JMeter hoặc script Promise.all)",
+      "Ghi lại HTTP status và body của 2 response",
+      "Gửi request GET http://localhost:4000/api/v1/cart, header Authorization: Bearer {{token}}",
+      "Chạy SQL: SELECT ci.quantity FROM cart_items ci JOIN carts c ON c.id = ci.cart_id JOIN users u ON u.id = c.user_id WHERE u.email = '<email user test>' AND ci.product_id = 14;",
+      "Gửi request DELETE http://localhost:4000/api/v1/cart, header Authorization: Bearer {{token}}, rồi lặp lại bước 1 đến 4 thêm 4 lần"
+    ],
+    "data": "AC-003 (id 14, tồn 300); 2 × 6 = 12 > 10",
+    "expected": [
+      {
+        "step": 2,
+        "text": "Đúng 1 response HTTP 200 (quantity 6) và 1 response HTTP 422 với error.code \"MAX_QTY_PER_ITEM\", error.message \"Mỗi sản phẩm chỉ được mua tối đa 10\"; không có response 500"
+      },
+      {
+        "step": 3,
+        "text": "HTTP 200; 1 dòng AC-003 quantity 6 (không phải 12); totalQuantity 6"
+      },
+      {
+        "step": 4,
+        "text": "Trả về đúng 1 dòng, quantity = 6"
+      },
+      {
+        "step": 5,
+        "text": "Cả 5 lần chạy đều cho kết quả như bước 2 đến 4"
+      }
+    ],
+    "priority": "Trung bình",
+    "testType": "Chức năng",
+    "scenarioType": "Edge case",
+    "technique": "Đoán lỗi",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Senior",
+    "skills": "Đồng thời/race condition: gửi request song song; SQL: kiểm chứng cart_items",
+    "catchesBugs": []
+  },
+  {
+    "id": "TC-CART-017",
+    "title": "Chuỗi thêm, cộng dồn, xóa sản phẩm trên giao diện - Đối soát biểu tượng giỏ, khối tóm tắt, API /cart và bảng cart_items - Ba nguồn khớp nhau sau mỗi thao tác",
+    "module": "Giỏ hàng / Biểu tượng giỏ",
+    "req": "REQ-CART-02, REQ-CART-06, REQ-PRC-01, REQ-PRC-05",
+    "platform": "Web, API, Database",
+    "preconditions": [
+      "Dữ liệu ở trạng thái mẫu ban đầu (chuẩn bị: gửi POST http://localhost:4000/api/v1/test/reset, header X-Test-Key: qa-secret-key, rồi chờ 10 giây)",
+      "Đã đăng nhập customer05@shopqa.test / Customer@123 trên trình duyệt (Chrome bản mới nhất)",
+      "Giỏ hàng của customer05@shopqa.test đang trống (chuẩn bị: truy cập http://localhost:3000/cart, chọn \"Xóa tất cả\" > \"Xóa tất cả\" trong hộp thoại \"Xác nhận\")",
+      "Có accessToken của customer05@shopqa.test lưu vào biến {{token}} (POST http://localhost:4000/api/v1/auth/login, header Content-Type: application/json, body {\"email\":\"customer05@shopqa.test\",\"password\":\"Customer@123\"})",
+      "Có quyền đọc DB bằng user qa_readonly / Readonly@123 (Adminer http://localhost:8080 hoặc psql tới localhost:5432, database shopqa)"
+    ],
+    "steps": [
+      "Truy cập http://localhost:3000/products/14",
+      "Chọn nút \"+\" cạnh ô \"Số lượng\" 2 lần",
+      "Chọn nút \"Thêm vào giỏ\"",
+      "Chọn nút \"Thêm vào giỏ\" thêm 1 lần nữa (ô \"Số lượng\" vẫn là 3)",
+      "Truy cập http://localhost:3000/products/33",
+      "Chọn nút \"Thêm vào giỏ\"",
+      "Truy cập http://localhost:3000/cart",
+      "Ghi lại số trên biểu tượng giỏ hàng, các dòng sản phẩm và 4 số trong khối tóm tắt",
+      "Gửi request GET http://localhost:4000/api/v1/cart, header Authorization: Bearer {{token}}",
+      "Chạy SQL: SELECT p.sku, ci.quantity FROM cart_items ci JOIN carts c ON c.id = ci.cart_id JOIN users u ON u.id = c.user_id JOIN products p ON p.id = ci.product_id WHERE u.email = 'customer05@shopqa.test' ORDER BY p.sku;",
+      "Chọn nút \"Xóa\" ở dòng \"Bộ nồi inox 5 món\"",
+      "Lặp lại bước 8 đến 10"
+    ],
+    "data": "AC-003 \"Cáp USB-C bện dù 1m\" (id 14, 99.000 ₫) thêm 3 + 3 = 6; KB-002 \"Bộ nồi inox 5 món\" (id 33, 1.250.000 ₫) số lượng 1",
+    "expected": [
+      {
+        "step": 3,
+        "text": "Thông báo \"Đã thêm vào giỏ hàng\"; biểu tượng giỏ hàng \"3\""
+      },
+      {
+        "step": 4,
+        "text": "Biểu tượng giỏ hàng \"6\" (cộng dồn 3 + 3)"
+      },
+      {
+        "step": 6,
+        "text": "Biểu tượng giỏ hàng \"7\""
+      },
+      {
+        "step": 8,
+        "text": "2 dòng: \"Cáp USB-C bện dù 1m\" Số lượng 6, Thành tiền \"594.000 ₫\"; \"Bộ nồi inox 5 món\" Số lượng 1, Thành tiền \"1.250.000 ₫\"; Tạm tính \"1.844.000 ₫\"; Giảm giá \"0 ₫\"; Phí vận chuyển \"Miễn phí\"; Tổng thanh toán \"1.844.000 ₫\"; biểu tượng giỏ hàng \"7\""
+      },
+      {
+        "step": 9,
+        "text": "HTTP 200; totalQuantity 7; lineCount 2; summary = {\"subtotal\":1844000,\"discount\":0,\"shippingFee\":0,\"total\":1844000} – khớp số ở bước 8"
+      },
+      {
+        "step": 10,
+        "text": "Đúng 2 dòng: AC-003 | 6 và KB-002 | 1 (cộng dồn không tạo dòng trùng); tổng quantity 7 = số trên biểu tượng giỏ hàng"
+      },
+      {
+        "step": 12,
+        "text": "Biểu tượng giỏ hàng \"6\"; Tạm tính \"594.000 ₫\"; Phí vận chuyển \"Miễn phí\"; Tổng thanh toán \"594.000 ₫\"; API: totalQuantity 6, lineCount 1, summary.subtotal 594000; SQL: còn 1 dòng AC-003 | 6"
+      }
+    ],
+    "priority": "Trung bình",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Use case",
+    "automation": "Cần tự động hóa",
+    "layer": "E2E",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Lead",
+    "skills": "Đối soát UI – API – DB; SQL: JOIN carts/cart_items/products; thiết kế điểm kiểm tra sau mỗi thao tác",
+    "catchesBugs": [
+      "B01",
+      "B04"
+    ]
+  },
+  {
+    "id": "TC-CPN-001",
+    "title": "Giỏ 1.250.000 ₫ - Nhập mã \"GIAM50K\" và chọn \"Áp dụng\" - Giảm 50.000 ₫, tổng còn 1.200.000 ₫, hiện mã kèm nút \"Gỡ mã\"",
+    "module": "Mã giảm giá / Áp dụng mã",
+    "req": "REQ-CPN-02, REQ-CPN-03, REQ-PRC-02",
+    "platform": "Web",
+    "preconditions": [
+      "Đã đăng nhập customer02@shopqa.test / Customer@123 trên trình duyệt (Chrome bản mới nhất)",
+      "Giỏ hàng của customer02@shopqa.test chỉ có \"Bộ nồi inox 5 món\" (KB-002, 1.250.000 ₫) số lượng 1 và chưa áp mã giảm giá (chuẩn bị: xóa hết giỏ bằng \"Xóa tất cả\", rồi thêm từ http://localhost:3000/products/33 với số lượng 1)"
+    ],
+    "steps": [
+      "Truy cập http://localhost:3000/cart",
+      "Quan sát khối tóm tắt",
+      "Nhập \"GIAM50K\" vào ô \"Mã giảm giá\"",
+      "Chọn nút \"Áp dụng\"",
+      "Quan sát khối \"Mã giảm giá\" và khối tóm tắt"
+    ],
+    "data": "Mã GIAM50K: FIXED 50.000 ₫, đơn tối thiểu 300.000 ₫; giỏ KB-002 × 1 = 1.250.000 ₫",
+    "expected": [
+      {
+        "step": 2,
+        "text": "Tạm tính \"1.250.000 ₫\"; Giảm giá \"0 ₫\"; Phí vận chuyển \"Miễn phí\"; Tổng thanh toán \"1.250.000 ₫\""
+      },
+      {
+        "step": 4,
+        "text": "Thông báo \"Áp dụng mã giảm giá thành công\""
+      },
+      {
+        "step": 5,
+        "text": "Khối mã hiển thị \"GIAM50K – Giảm 50.000 ₫ cho đơn từ 300.000 ₫\" và nút \"Gỡ mã\"; ô nhập mã không còn hiển thị; dòng \"Giảm giá (GIAM50K)\" hiển thị \"-50.000 ₫\"; Phí vận chuyển \"Miễn phí\"; Tổng thanh toán \"1.200.000 ₫\""
+      }
+    ],
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Use case",
+    "automation": "Cần tự động hóa",
+    "layer": "UI",
+    "suite": "Smoke, Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Junior",
+    "skills": "UI: form áp mã; Playwright: kiểm tra khối tóm tắt tiền",
+    "catchesBugs": [
+      "B04"
+    ]
+  },
+  {
+    "id": "TC-CPN-002",
+    "title": "Giỏ đã áp GIAM50K - Chọn \"Gỡ mã\" rồi áp \"FREESHIP\" - Giỏ chỉ giữ 1 mã tại một thời điểm, gỡ mã thì tổng trở về 1.250.000 ₫",
+    "module": "Mã giảm giá / Áp dụng mã",
+    "req": "REQ-CPN-01",
+    "platform": "Web",
+    "preconditions": [
+      "Đã đăng nhập customer02@shopqa.test / Customer@123 trên trình duyệt (Chrome bản mới nhất)",
+      "Giỏ hàng của customer02@shopqa.test chỉ có KB-002 số lượng 1 và đã áp mã GIAM50K (chuẩn bị: xóa hết giỏ bằng \"Xóa tất cả\", rồi thêm KB-002 từ http://localhost:3000/products/33, sau đó áp mã \"GIAM50K\" ở trang Giỏ hàng)"
+    ],
+    "steps": [
+      "Truy cập http://localhost:3000/cart",
+      "Quan sát khối \"Mã giảm giá\" và khối tóm tắt",
+      "Chọn nút \"Gỡ mã\"",
+      "Quan sát khối \"Mã giảm giá\" và khối tóm tắt",
+      "Nhập \"FREESHIP\" vào ô \"Mã giảm giá\"",
+      "Chọn nút \"Áp dụng\"",
+      "Quan sát khối \"Mã giảm giá\" và khối tóm tắt"
+    ],
+    "data": "Mã GIAM50K đang áp; mã FREESHIP (miễn phí vận chuyển, đơn tối thiểu 150.000 ₫)",
+    "expected": [
+      {
+        "step": 2,
+        "text": "Chỉ có 1 mã \"GIAM50K – Giảm 50.000 ₫ cho đơn từ 300.000 ₫\" với nút \"Gỡ mã\"; không có ô nhập mã thứ hai; Tổng thanh toán \"1.200.000 ₫\""
+      },
+      {
+        "step": 4,
+        "text": "Ô nhập mã (gợi ý \"VD: WELCOME10\") và nút \"Áp dụng\" hiện lại; dòng \"Giảm giá\" hiển thị \"0 ₫\", không kèm tên mã; Tổng thanh toán \"1.250.000 ₫\""
+      },
+      {
+        "step": 6,
+        "text": "Thông báo \"Áp dụng mã giảm giá thành công\""
+      },
+      {
+        "step": 7,
+        "text": "Khối mã chỉ còn \"FREESHIP – Miễn phí vận chuyển cho đơn từ 150.000 ₫\"; Giảm giá (FREESHIP) \"0 ₫\"; Phí vận chuyển \"Miễn phí\"; Tổng thanh toán \"1.250.000 ₫\""
+      }
+    ],
+    "priority": "Trung bình",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Chuyển trạng thái",
+    "automation": "Cần tự động hóa",
+    "layer": "UI",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "SPEC chưa nói áp mã thứ hai qua API thì thay thế hay bị từ chối (V-shop-03)",
+    "level": "Junior",
+    "skills": "UI: trạng thái có/không có mã; Playwright: kiểm tra phần tử ẩn/hiện",
+    "catchesBugs": [
+      "B04"
+    ]
+  },
+  {
+    "id": "TC-CPN-003",
+    "title": "Mã nhập chữ thường, có khoảng trắng hai đầu hoặc hoa thường lẫn lộn - Chọn \"Áp dụng\" - Được nhận là GIAM50K, giảm 50.000 ₫",
+    "module": "Mã giảm giá / Áp dụng mã",
+    "req": "REQ-CPN-01",
+    "platform": "Web",
+    "preconditions": [
+      "Đã đăng nhập customer02@shopqa.test / Customer@123 trên trình duyệt (Chrome bản mới nhất)",
+      "Giỏ hàng của customer02@shopqa.test chỉ có \"Bộ nồi inox 5 món\" (KB-002, 1.250.000 ₫) số lượng 1 và chưa áp mã giảm giá (chuẩn bị: xóa hết giỏ bằng \"Xóa tất cả\", rồi thêm từ http://localhost:3000/products/33 với số lượng 1)"
+    ],
+    "steps": [
+      "Truy cập http://localhost:3000/cart",
+      "Nhập mã của Bộ 1 vào ô \"Mã giảm giá\"",
+      "Chọn nút \"Áp dụng\"",
+      "Quan sát khối \"Mã giảm giá\" và khối tóm tắt",
+      "Chọn nút \"Gỡ mã\"",
+      "Lặp lại bước 2 đến 4 với Bộ 2"
+    ],
+    "data": "Bộ 1: \"  giam50k  \" (chữ thường, 2 khoảng trắng mỗi đầu); Bộ 2: \"GiAm50K\"",
+    "expected": [
+      {
+        "step": 3,
+        "text": "Thông báo \"Áp dụng mã giảm giá thành công\""
+      },
+      {
+        "step": 4,
+        "text": "Khối mã hiển thị \"GIAM50K – Giảm 50.000 ₫ cho đơn từ 300.000 ₫\" (chữ in hoa); dòng \"Giảm giá (GIAM50K)\" \"-50.000 ₫\"; Tổng thanh toán \"1.200.000 ₫\""
+      },
+      {
+        "step": 6,
+        "text": "Bộ 2 cho kết quả như bước 3 và 4"
+      }
+    ],
+    "priority": "Trung bình",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Phân vùng tương đương",
+    "automation": "Cần tự động hóa",
+    "layer": "UI",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Junior",
+    "skills": "UI: chuẩn hóa dữ liệu nhập (trim, hoa thường)",
+    "catchesBugs": [
+      "B04"
+    ]
+  },
+  {
+    "id": "TC-CPN-004",
+    "title": "Mã không tồn tại \"KHONGCO\" - Chọn \"Áp dụng\" - Hiện \"Mã giảm giá không tồn tại\", tổng tiền giữ nguyên",
+    "module": "Mã giảm giá / Áp dụng mã",
+    "req": "REQ-CPN-03",
+    "platform": "Web",
+    "preconditions": [
+      "Đã đăng nhập customer02@shopqa.test / Customer@123 trên trình duyệt (Chrome bản mới nhất)",
+      "Giỏ hàng của customer02@shopqa.test chỉ có \"Bộ nồi inox 5 món\" (KB-002, 1.250.000 ₫) số lượng 1 và chưa áp mã giảm giá (chuẩn bị: xóa hết giỏ bằng \"Xóa tất cả\", rồi thêm từ http://localhost:3000/products/33 với số lượng 1)"
+    ],
+    "steps": [
+      "Truy cập http://localhost:3000/cart",
+      "Nhập \"KHONGCO\" vào ô \"Mã giảm giá\"",
+      "Chọn nút \"Áp dụng\"",
+      "Quan sát khối \"Mã giảm giá\" và khối tóm tắt"
+    ],
+    "data": "Mã: KHONGCO (không có trong bảng coupons)",
+    "expected": [
+      {
+        "step": 3,
+        "text": "Dưới ô nhập mã hiển thị \"Mã giảm giá không tồn tại\"; không có thông báo \"Áp dụng mã giảm giá thành công\""
+      },
+      {
+        "step": 4,
+        "text": "Ô nhập mã vẫn hiển thị; Giảm giá \"0 ₫\"; Tổng thanh toán \"1.250.000 ₫\""
+      }
+    ],
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Negative",
+    "technique": "Phân vùng tương đương",
+    "automation": "Cần tự động hóa",
+    "layer": "UI",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Junior",
+    "skills": "UI: kiểm tra thông báo lỗi dưới ô nhập",
+    "catchesBugs": []
+  },
+  {
+    "id": "TC-CPN-005",
+    "title": "Mã \"NGUNG\" (đã ngừng áp dụng, active = false), giỏ 1.000.000 ₫ - Gọi API áp mã - HTTP 422 COUPON_INACTIVE \"Mã giảm giá đã ngừng áp dụng\", giỏ không được giảm giá",
+    "module": "Mã giảm giá / Áp dụng mã",
+    "req": "REQ-CPN-03",
+    "platform": "API",
+    "preconditions": [
+      "Dữ liệu ở trạng thái mẫu ban đầu (chuẩn bị: gửi POST http://localhost:4000/api/v1/test/reset, header X-Test-Key: qa-secret-key, rồi chờ 10 giây)",
+      "Có user mới (đã xác thực email, giỏ trống, chưa có địa chỉ) tạo bằng POST http://localhost:4000/api/v1/test/users, header X-Test-Key: qa-secret-key, Content-Type: application/json, body {\"email\":\"tc.cpn005.<số ngẫu nhiên>@shopqa.test\"}; lưu accessToken trong response vào biến {{token}}",
+      "Giỏ của user có AC-001 số lượng 2, tạm tính 1.000.000 ₫ (chuẩn bị: POST http://localhost:4000/api/v1/cart/items, body {\"productId\":12,\"quantity\":2})"
+    ],
+    "steps": [
+      "Gửi request POST http://localhost:4000/api/v1/cart/coupon, header Authorization: Bearer {{token}}, Content-Type: application/json, body {\"code\":\"NGUNG\"}",
+      "Gửi request GET http://localhost:4000/api/v1/cart, header Authorization: Bearer {{token}}"
+    ],
+    "data": "Mã NGUNG: đã ngừng áp dụng, active = false (bảng mã mẫu SPEC mục 6); tạm tính 1.000.000 ₫ đủ mọi mức tối thiểu để chỉ còn điều kiện đang kiểm tra bị vi phạm",
+    "expected": [
+      {
+        "step": 1,
+        "text": "HTTP 422; error.code \"COUPON_INACTIVE\"; error.message \"Mã giảm giá đã ngừng áp dụng\""
+      },
+      {
+        "step": 2,
+        "text": "HTTP 200; coupon null; summary = {\"subtotal\":1000000,\"discount\":0,\"shippingFee\":0,\"total\":1000000}"
+      }
+    ],
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Negative",
+    "technique": "Phân vùng tương đương",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Junior",
+    "skills": "Postman: kiểm tra mã lỗi và thông báo nghiệp vụ",
+    "catchesBugs": []
+  },
+  {
+    "id": "TC-CPN-006",
+    "title": "Mã \"SAPTOI\" chưa đến ngày bắt đầu - Chọn \"Áp dụng\" ở trang Giỏ hàng - Hiện \"Mã giảm giá chưa đến thời gian áp dụng\", không giảm giá",
+    "module": "Mã giảm giá / Áp dụng mã",
+    "req": "REQ-CPN-03",
+    "platform": "Web",
+    "preconditions": [
+      "Dữ liệu ở trạng thái mẫu ban đầu (chuẩn bị: gửi POST http://localhost:4000/api/v1/test/reset, header X-Test-Key: qa-secret-key, rồi chờ 10 giây)",
+      "Đã đăng nhập customer02@shopqa.test / Customer@123 trên trình duyệt (Chrome bản mới nhất)",
+      "Giỏ hàng của customer02@shopqa.test chỉ có \"Bộ nồi inox 5 món\" (KB-002, 1.250.000 ₫) số lượng 1 và chưa áp mã giảm giá (chuẩn bị: xóa hết giỏ bằng \"Xóa tất cả\", rồi thêm từ http://localhost:3000/products/33 với số lượng 1)"
+    ],
+    "steps": [
+      "Truy cập http://localhost:3000/cart",
+      "Nhập \"SAPTOI\" vào ô \"Mã giảm giá\"",
+      "Chọn nút \"Áp dụng\"",
+      "Quan sát khối \"Mã giảm giá\" và khối tóm tắt"
+    ],
+    "data": "Mã SAPTOI: PERCENT 15%, bắt đầu sau thời điểm seed 30 ngày",
+    "expected": [
+      {
+        "step": 3,
+        "text": "Dưới ô nhập mã hiển thị \"Mã giảm giá chưa đến thời gian áp dụng\""
+      },
+      {
+        "step": 4,
+        "text": "Ô nhập mã vẫn hiển thị; Giảm giá \"0 ₫\"; Tổng thanh toán \"1.250.000 ₫\""
+      }
+    ],
+    "priority": "Trung bình",
+    "testType": "Chức năng",
+    "scenarioType": "Negative",
+    "technique": "Phân vùng tương đương",
+    "automation": "Cần tự động hóa",
+    "layer": "UI",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Junior",
+    "skills": "UI: thông báo lỗi theo điều kiện thời gian",
+    "catchesBugs": []
+  },
+  {
+    "id": "TC-CPN-007",
+    "title": "Mã \"HETHAN\" (đã hết hạn từ 1 ngày trước thời điểm seed), giỏ 1.000.000 ₫ - Gọi API áp mã - HTTP 422 COUPON_EXPIRED \"Mã giảm giá đã hết hạn\", giỏ không được giảm giá",
+    "module": "Mã giảm giá / Áp dụng mã",
+    "req": "REQ-CPN-03",
+    "platform": "API",
+    "preconditions": [
+      "Dữ liệu ở trạng thái mẫu ban đầu (chuẩn bị: gửi POST http://localhost:4000/api/v1/test/reset, header X-Test-Key: qa-secret-key, rồi chờ 10 giây)",
+      "Có user mới (đã xác thực email, giỏ trống, chưa có địa chỉ) tạo bằng POST http://localhost:4000/api/v1/test/users, header X-Test-Key: qa-secret-key, Content-Type: application/json, body {\"email\":\"tc.cpn007.<số ngẫu nhiên>@shopqa.test\"}; lưu accessToken trong response vào biến {{token}}",
+      "Giỏ của user có AC-001 số lượng 2, tạm tính 1.000.000 ₫ (chuẩn bị: POST http://localhost:4000/api/v1/cart/items, body {\"productId\":12,\"quantity\":2})"
+    ],
+    "steps": [
+      "Gửi request POST http://localhost:4000/api/v1/cart/coupon, header Authorization: Bearer {{token}}, Content-Type: application/json, body {\"code\":\"HETHAN\"}",
+      "Gửi request GET http://localhost:4000/api/v1/cart, header Authorization: Bearer {{token}}"
+    ],
+    "data": "Mã HETHAN: đã hết hạn từ 1 ngày trước thời điểm seed (bảng mã mẫu SPEC mục 6); tạm tính 1.000.000 ₫ đủ mọi mức tối thiểu để chỉ còn điều kiện đang kiểm tra bị vi phạm",
+    "expected": [
+      {
+        "step": 1,
+        "text": "HTTP 422; error.code \"COUPON_EXPIRED\"; error.message \"Mã giảm giá đã hết hạn\""
+      },
+      {
+        "step": 2,
+        "text": "HTTP 200; coupon null; summary = {\"subtotal\":1000000,\"discount\":0,\"shippingFee\":0,\"total\":1000000}"
+      }
+    ],
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Negative",
+    "technique": "Phân vùng tương đương",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Junior",
+    "skills": "Postman: kiểm tra mã lỗi và thông báo nghiệp vụ",
+    "catchesBugs": []
+  },
+  {
+    "id": "TC-CPN-008",
+    "title": "Mã \"HETLUOT\" (đã dùng 2/2 lượt toàn hệ thống), giỏ 1.000.000 ₫ - Gọi API áp mã - HTTP 422 COUPON_USAGE_LIMIT \"Mã giảm giá đã hết lượt sử dụng\", giỏ không được giảm giá",
+    "module": "Mã giảm giá / Áp dụng mã",
+    "req": "REQ-CPN-03",
+    "platform": "API",
+    "preconditions": [
+      "Dữ liệu ở trạng thái mẫu ban đầu (chuẩn bị: gửi POST http://localhost:4000/api/v1/test/reset, header X-Test-Key: qa-secret-key, rồi chờ 10 giây)",
+      "Có user mới (đã xác thực email, giỏ trống, chưa có địa chỉ) tạo bằng POST http://localhost:4000/api/v1/test/users, header X-Test-Key: qa-secret-key, Content-Type: application/json, body {\"email\":\"tc.cpn008.<số ngẫu nhiên>@shopqa.test\"}; lưu accessToken trong response vào biến {{token}}",
+      "Giỏ của user có AC-001 số lượng 2, tạm tính 1.000.000 ₫ (chuẩn bị: POST http://localhost:4000/api/v1/cart/items, body {\"productId\":12,\"quantity\":2})"
+    ],
+    "steps": [
+      "Gửi request POST http://localhost:4000/api/v1/cart/coupon, header Authorization: Bearer {{token}}, Content-Type: application/json, body {\"code\":\"HETLUOT\"}",
+      "Gửi request GET http://localhost:4000/api/v1/cart, header Authorization: Bearer {{token}}"
+    ],
+    "data": "Mã HETLUOT: đã dùng 2/2 lượt toàn hệ thống (bảng mã mẫu SPEC mục 6); tạm tính 1.000.000 ₫ đủ mọi mức tối thiểu để chỉ còn điều kiện đang kiểm tra bị vi phạm",
+    "expected": [
+      {
+        "step": 1,
+        "text": "HTTP 422; error.code \"COUPON_USAGE_LIMIT\"; error.message \"Mã giảm giá đã hết lượt sử dụng\""
+      },
+      {
+        "step": 2,
+        "text": "HTTP 200; coupon null; summary = {\"subtotal\":1000000,\"discount\":0,\"shippingFee\":0,\"total\":1000000}"
+      }
+    ],
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Negative",
+    "technique": "Phân vùng tương đương",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Junior",
+    "skills": "Postman: kiểm tra mã lỗi và thông báo nghiệp vụ",
+    "catchesBugs": []
+  },
+  {
+    "id": "TC-CPN-009",
+    "title": "customer01 đã dùng mã một lần \"MOTLAN\" - Áp lại mã ở trang Giỏ hàng - Hiện \"Bạn đã dùng hết lượt cho mã giảm giá này\", tổng giữ 597.000 ₫",
+    "module": "Mã giảm giá / Lượt sử dụng",
+    "req": "REQ-CPN-03",
+    "platform": "Web",
+    "preconditions": [
+      "Dữ liệu ở trạng thái mẫu ban đầu (chuẩn bị: gửi POST http://localhost:4000/api/v1/test/reset, header X-Test-Key: qa-secret-key, rồi chờ 10 giây)",
+      "Đã đăng nhập customer01@shopqa.test / Customer@123 trên trình duyệt (Chrome bản mới nhất)",
+      "customer01 đã có 1 đơn dùng MOTLAN; giỏ có sẵn \"Áo thun nam cotton basic\" × 2 và \"Chuột không dây Orion M1\" × 1 (dữ liệu mẫu)"
+    ],
+    "steps": [
+      "Truy cập http://localhost:3000/cart",
+      "Quan sát khối tóm tắt",
+      "Nhập \"MOTLAN\" vào ô \"Mã giảm giá\"",
+      "Chọn nút \"Áp dụng\"",
+      "Quan sát khối \"Mã giảm giá\" và khối tóm tắt"
+    ],
+    "data": "Mã MOTLAN: FIXED 25.000 ₫, mỗi khách 1 lần, đơn tối thiểu 0; tạm tính 199.000 × 2 + 199.000 = 597.000 ₫",
+    "expected": [
+      {
+        "step": 2,
+        "text": "Tạm tính \"597.000 ₫\"; Giảm giá \"0 ₫\"; Phí vận chuyển \"Miễn phí\"; Tổng thanh toán \"597.000 ₫\""
+      },
+      {
+        "step": 4,
+        "text": "Dưới ô nhập mã hiển thị \"Bạn đã dùng hết lượt cho mã giảm giá này\"; không có thông báo \"Áp dụng mã giảm giá thành công\""
+      },
+      {
+        "step": 5,
+        "text": "Ô nhập mã vẫn hiển thị; không có dòng \"Giảm giá (MOTLAN)\"; Tổng thanh toán giữ \"597.000 ₫\""
+      }
+    ],
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Negative",
+    "technique": "Phân vùng tương đương",
+    "automation": "Cần tự động hóa",
+    "layer": "UI",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Junior",
+    "skills": "UI: dùng dữ liệu mẫu có sẵn lịch sử; kiểm tra giới hạn theo user",
+    "catchesBugs": [
+      "B28",
+      "B04"
+    ]
+  },
+  {
+    "id": "TC-CPN-010",
+    "title": "Tạm tính đúng bằng giá trị đơn tối thiểu của mã - Gọi API áp mã - Mã được chấp nhận (điều kiện là ≥, không phải >)",
+    "module": "Mã giảm giá / Áp dụng mã",
+    "req": "REQ-CPN-03, REQ-PRC-02",
+    "platform": "API",
+    "preconditions": [
+      "Dữ liệu ở trạng thái mẫu ban đầu (chuẩn bị: gửi POST http://localhost:4000/api/v1/test/reset, header X-Test-Key: qa-secret-key, rồi chờ 10 giây)",
+      "Có user mới (đã xác thực email, giỏ trống, chưa có địa chỉ) tạo bằng POST http://localhost:4000/api/v1/test/users, header X-Test-Key: qa-secret-key, Content-Type: application/json, body {\"email\":\"tc.cpn010.<số ngẫu nhiên>@shopqa.test\"}; lưu accessToken trong response vào biến {{token}}"
+    ],
+    "steps": [
+      "Gửi request POST http://localhost:4000/api/v1/cart/items, header Authorization: Bearer {{token}}, Content-Type: application/json, body {\"productId\":<id>,\"quantity\":<số lượng>} với id và số lượng của Bộ 1",
+      "Gửi request GET http://localhost:4000/api/v1/cart, header Authorization: Bearer {{token}}",
+      "Gửi request POST http://localhost:4000/api/v1/cart/coupon, header Authorization: Bearer {{token}}, Content-Type: application/json, body {\"code\":\"GIAM50K\"} (mã của Bộ 1)",
+      "Gửi request DELETE http://localhost:4000/api/v1/cart, header Authorization: Bearer {{token}}",
+      "Lặp lại bước 1 đến 4 với Bộ 2, Bộ 3, Bộ 4"
+    ],
+    "data": "Bộ 1: DC-003 (id 39) × 2 = 300.000 ₫ + GIAM50K (tối thiểu 300.000 ₫) → discount 50000, shippingFee 30000, total 280000; Bộ 2: DC-003 × 1 = 150.000 ₫ + FREESHIP (tối thiểu 150.000 ₫) → discount 0, shippingFee 0, total 150000; Bộ 3: AC-001 (id 12) × 1 = 500.000 ₫ + SALE50 (tối thiểu 500.000 ₫) → discount 200000, shippingFee 30000, total 330000; Bộ 4: AC-001 × 2 = 1.000.000 ₫ + VIP100K (tối thiểu 1.000.000 ₫, còn 2/5 lượt) → discount 100000, shippingFee 0, total 900000",
+    "expected": [
+      {
+        "step": 2,
+        "text": "HTTP 200; summary.subtotal 300000 (đúng bằng mức tối thiểu)"
+      },
+      {
+        "step": 3,
+        "text": "HTTP 200; response không chứa trường error; coupon.code \"GIAM50K\"; coupon.valid true; summary = {\"subtotal\":300000,\"discount\":50000,\"shippingFee\":30000,\"total\":280000}"
+      },
+      {
+        "step": 4,
+        "text": "HTTP 200; items []; coupon null"
+      },
+      {
+        "step": 5,
+        "text": "Mỗi bộ: HTTP 200 ở bước 3, coupon.valid true, coupon.code đúng mã của bộ, summary.discount, summary.shippingFee, summary.total đúng như ghi trong bộ"
+      }
+    ],
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Edge case",
+    "technique": "Giá trị biên",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "Không có tổ hợp sản phẩm mẫu nào cho tạm tính đúng 200.000 ₫ nên WELCOME10 không kiểm tra được tại biên (V-shop-05)",
+    "level": "Mid",
+    "skills": "Giá trị biên ≥; Postman: data-driven nhiều bộ",
+    "catchesBugs": [
+      "B07"
+    ]
+  },
+  {
+    "id": "TC-CPN-011",
+    "title": "Tạm tính thấp hơn giá trị đơn tối thiểu của mã - Gọi API áp mã - HTTP 422 COUPON_MIN_ORDER kèm mức tối thiểu định dạng tiền",
+    "module": "Mã giảm giá / Áp dụng mã",
+    "req": "REQ-CPN-03",
+    "platform": "API",
+    "preconditions": [
+      "Dữ liệu ở trạng thái mẫu ban đầu (chuẩn bị: gửi POST http://localhost:4000/api/v1/test/reset, header X-Test-Key: qa-secret-key, rồi chờ 10 giây)",
+      "Có user mới (đã xác thực email, giỏ trống, chưa có địa chỉ) tạo bằng POST http://localhost:4000/api/v1/test/users, header X-Test-Key: qa-secret-key, Content-Type: application/json, body {\"email\":\"tc.cpn011.<số ngẫu nhiên>@shopqa.test\"}; lưu accessToken trong response vào biến {{token}}"
+    ],
+    "steps": [
+      "Gửi request POST http://localhost:4000/api/v1/cart/items, header Authorization: Bearer {{token}}, Content-Type: application/json, body {\"productId\":<id>,\"quantity\":1} lần lượt cho từng sản phẩm của Bộ 1",
+      "Gửi request POST http://localhost:4000/api/v1/cart/coupon, header Authorization: Bearer {{token}}, Content-Type: application/json, body {\"code\":\"GIAM50K\"} (mã của Bộ 1)",
+      "Gửi request GET http://localhost:4000/api/v1/cart, header Authorization: Bearer {{token}}",
+      "Gửi request DELETE http://localhost:4000/api/v1/cart, header Authorization: Bearer {{token}}",
+      "Lặp lại bước 1 đến 4 với Bộ 2 đến Bộ 5"
+    ],
+    "data": "Bộ 1: AC-003 (id 14) + FM-001 (id 22) = 298.000 ₫ + GIAM50K → X = \"300.000 ₫\"; Bộ 2: AC-010 (id 21) × 1 = 129.000 ₫ + FREESHIP → X = \"150.000 ₫\"; Bộ 3: AC-002 (id 13) × 1 = 499.000 ₫ + SALE50 → X = \"500.000 ₫\"; Bộ 4: AC-001 (id 12) + AC-002 (id 13) = 999.000 ₫ + VIP100K → X = \"1.000.000 ₫\"; Bộ 5: FM-001 (id 22) × 1 = 199.000 ₫ + WELCOME10 → X = \"200.000 ₫\"",
+    "expected": [
+      {
+        "step": 2,
+        "text": "HTTP 422; error.code \"COUPON_MIN_ORDER\"; error.message \"Đơn hàng chưa đạt giá trị tối thiểu 300.000 ₫ để dùng mã này\""
+      },
+      {
+        "step": 3,
+        "text": "HTTP 200; coupon null; summary.discount 0"
+      },
+      {
+        "step": 5,
+        "text": "Mỗi bộ: HTTP 422 COUPON_MIN_ORDER với error.message \"Đơn hàng chưa đạt giá trị tối thiểu X để dùng mã này\", X là mức tối thiểu của bộ; giỏ không được gắn mã"
+      }
+    ],
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Edge case",
+    "technique": "Giá trị biên",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "Giá sản phẩm mẫu là bội số 1.000 ₫ nên giá trị gần biên nhất tạo được là 298.000/129.000/499.000/999.000/199.000 ₫, không có 299.999 ₫ (V-shop-05)",
+    "level": "Mid",
+    "skills": "Giá trị biên ngay dưới mức tối thiểu; kiểm tra định dạng tiền trong thông báo",
+    "catchesBugs": []
+  },
+  {
+    "id": "TC-CPN-012",
+    "title": "Giỏ 300.000 ₫ đã áp GIAM50K - Giảm số lượng xuống còn 150.000 ₫ rồi tăng lại - Mã chuyển sang không hợp lệ (giảm giá 0 ₫) rồi hợp lệ trở lại",
+    "module": "Mã giảm giá / Áp dụng mã",
+    "req": "REQ-CPN-04",
+    "platform": "Web",
+    "preconditions": [
+      "Đã đăng nhập customer02@shopqa.test / Customer@123 trên trình duyệt (Chrome bản mới nhất)",
+      "Giỏ hàng của customer02@shopqa.test chỉ có \"Cây xanh để bàn mini\" (DC-003, 150.000 ₫) số lượng 2 và đã áp mã GIAM50K (chuẩn bị: xóa hết giỏ bằng \"Xóa tất cả\", rồi thêm DC-003 số lượng 2 từ http://localhost:3000/products/39, rồi áp mã \"GIAM50K\" ở trang Giỏ hàng)"
+    ],
+    "steps": [
+      "Truy cập http://localhost:3000/cart",
+      "Quan sát khối \"Mã giảm giá\" và khối tóm tắt",
+      "Chọn nút \"−\" ở dòng \"Cây xanh để bàn mini\"",
+      "Quan sát khối \"Mã giảm giá\" và khối tóm tắt",
+      "Chọn nút \"+\" ở dòng \"Cây xanh để bàn mini\"",
+      "Quan sát khối \"Mã giảm giá\" và khối tóm tắt"
+    ],
+    "data": "DC-003 150.000 ₫: số lượng 2 (300.000 ₫ = mức tối thiểu GIAM50K) → 1 (150.000 ₫) → 2",
+    "expected": [
+      {
+        "step": 2,
+        "text": "Khối mã \"GIAM50K – Giảm 50.000 ₫ cho đơn từ 300.000 ₫\"; Tạm tính \"300.000 ₫\"; Giảm giá (GIAM50K) \"-50.000 ₫\"; Phí vận chuyển \"30.000 ₫\"; Tổng thanh toán \"280.000 ₫\""
+      },
+      {
+        "step": 4,
+        "text": "Số lượng 1; khối mã hiển thị chữ đỏ \"GIAM50K – Đơn hàng chưa đạt giá trị tối thiểu 300.000 ₫ để dùng mã này\" kèm nút \"Gỡ mã\"; Tạm tính \"150.000 ₫\"; dòng \"Giảm giá\" \"0 ₫\" không kèm tên mã; Phí vận chuyển \"30.000 ₫\"; Tổng thanh toán \"180.000 ₫\""
+      },
+      {
+        "step": 6,
+        "text": "Số lượng 2; mã hợp lệ trở lại \"GIAM50K – Giảm 50.000 ₫ cho đơn từ 300.000 ₫\"; Giảm giá (GIAM50K) \"-50.000 ₫\"; Tổng thanh toán \"280.000 ₫\""
+      }
+    ],
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Edge case",
+    "technique": "Chuyển trạng thái",
+    "automation": "Cần tự động hóa",
+    "layer": "UI",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Mid",
+    "skills": "Chuyển trạng thái mã (hợp lệ ↔ không hợp lệ) theo giỏ; Playwright: chờ cập nhật tóm tắt",
+    "catchesBugs": [
+      "B07",
+      "B04"
+    ]
+  },
+  {
+    "id": "TC-CPN-013",
+    "title": "Giỏ còn gắn mã GIAM50K nhưng đã không hợp lệ - Gọi API đặt hàng - HTTP 422 COUPON_MIN_ORDER, không tạo đơn, giỏ giữ nguyên",
+    "module": "Mã giảm giá / Áp dụng mã",
+    "req": "REQ-CPN-04",
+    "platform": "API",
+    "preconditions": [
+      "Dữ liệu ở trạng thái mẫu ban đầu (chuẩn bị: gửi POST http://localhost:4000/api/v1/test/reset, header X-Test-Key: qa-secret-key, rồi chờ 10 giây)",
+      "Có user mới (đã xác thực email, giỏ trống, chưa có địa chỉ) tạo bằng POST http://localhost:4000/api/v1/test/users, header X-Test-Key: qa-secret-key, Content-Type: application/json, body {\"email\":\"tc.cpn013.<số ngẫu nhiên>@shopqa.test\"}; lưu accessToken trong response vào biến {{token}}",
+      "User của {{token}} có 1 địa chỉ giao hàng, id lưu vào biến {{addressId}} (tạo bằng POST http://localhost:4000/api/v1/addresses, header Authorization: Bearer {{token}}, Content-Type: application/json, body {\"receiverName\":\"Người Nhận Test\",\"phone\":\"0912000111\",\"street\":\"12 Đường Kiểm Thử\",\"ward\":\"Phường Bến Nghé\",\"district\":\"Quận 1\",\"city\":\"TP. Hồ Chí Minh\"})"
+    ],
+    "steps": [
+      "Gửi request POST http://localhost:4000/api/v1/cart/items, header Authorization: Bearer {{token}}, Content-Type: application/json, body {\"productId\":39,\"quantity\":2}",
+      "Gửi request POST http://localhost:4000/api/v1/cart/coupon, header Authorization: Bearer {{token}}, Content-Type: application/json, body {\"code\":\"GIAM50K\"}",
+      "Gửi request PATCH http://localhost:4000/api/v1/cart/items/39, header Authorization: Bearer {{token}}, Content-Type: application/json, body {\"quantity\":1}",
+      "Gửi request POST http://localhost:4000/api/v1/orders, header Authorization: Bearer {{token}}, Content-Type: application/json, body {\"addressId\":{{addressId}},\"paymentMethod\":\"COD\"}",
+      "Gửi request GET http://localhost:4000/api/v1/orders, header Authorization: Bearer {{token}}",
+      "Gửi request GET http://localhost:4000/api/v1/cart, header Authorization: Bearer {{token}}"
+    ],
+    "data": "DC-003 (id 39) 150.000 ₫ × 2 → × 1; mã GIAM50K (tối thiểu 300.000 ₫); thanh toán COD",
+    "expected": [
+      {
+        "step": 2,
+        "text": "HTTP 200; coupon.valid true; summary.discount 50000"
+      },
+      {
+        "step": 3,
+        "text": "HTTP 200; coupon.code \"GIAM50K\"; coupon.valid false; coupon.errorCode \"COUPON_MIN_ORDER\"; coupon.message \"Đơn hàng chưa đạt giá trị tối thiểu 300.000 ₫ để dùng mã này\"; summary = {\"subtotal\":150000,\"discount\":0,\"shippingFee\":30000,\"total\":180000}"
+      },
+      {
+        "step": 4,
+        "text": "HTTP 422; error.code \"COUPON_MIN_ORDER\"; error.message \"Đơn hàng chưa đạt giá trị tối thiểu 300.000 ₫ để dùng mã này\""
+      },
+      {
+        "step": 5,
+        "text": "HTTP 200; items [] – không có đơn nào được tạo"
+      },
+      {
+        "step": 6,
+        "text": "HTTP 200; giỏ giữ nguyên: 1 dòng DC-003 quantity 1; coupon.code \"GIAM50K\", coupon.valid false"
+      }
+    ],
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Negative",
+    "technique": "Chuyển trạng thái",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Mid",
+    "skills": "Postman: chaining, kiểm tra không có tác dụng phụ (không tạo đơn)",
+    "catchesBugs": [
+      "B07"
+    ]
+  },
+  {
+    "id": "TC-CPN-014",
+    "title": "Đặt hàng có mã GIAM50K rồi hủy đơn - Kiểm tra coupons.used_count và coupon_usages - Áp mã chưa tính lượt, đặt hàng +1 lượt, hủy đơn trả lại lượt",
+    "module": "Mã giảm giá / Lượt sử dụng",
+    "req": "REQ-CPN-05, REQ-DATA-03",
+    "platform": "API, Database",
+    "preconditions": [
+      "Dữ liệu ở trạng thái mẫu ban đầu (chuẩn bị: gửi POST http://localhost:4000/api/v1/test/reset, header X-Test-Key: qa-secret-key, rồi chờ 10 giây)",
+      "Có user mới (đã xác thực email, giỏ trống, chưa có địa chỉ) tạo bằng POST http://localhost:4000/api/v1/test/users, header X-Test-Key: qa-secret-key, Content-Type: application/json, body {\"email\":\"tc.cpn014.<số ngẫu nhiên>@shopqa.test\"}; lưu accessToken trong response vào biến {{token}}",
+      "User của {{token}} có 1 địa chỉ giao hàng, id lưu vào biến {{addressId}} (tạo bằng POST http://localhost:4000/api/v1/addresses, header Authorization: Bearer {{token}}, Content-Type: application/json, body {\"receiverName\":\"Người Nhận Test\",\"phone\":\"0912000111\",\"street\":\"12 Đường Kiểm Thử\",\"ward\":\"Phường Bến Nghé\",\"district\":\"Quận 1\",\"city\":\"TP. Hồ Chí Minh\"})",
+      "Có quyền đọc DB bằng user qa_readonly / Readonly@123 (Adminer http://localhost:8080 hoặc psql tới localhost:5432, database shopqa)"
+    ],
+    "steps": [
+      "Chạy SQL: SELECT used_count FROM coupons WHERE code = 'GIAM50K'; ghi lại giá trị N",
+      "Gửi request POST http://localhost:4000/api/v1/cart/items, header Authorization: Bearer {{token}}, Content-Type: application/json, body {\"productId\":39,\"quantity\":2}",
+      "Gửi request POST http://localhost:4000/api/v1/cart/coupon, header Authorization: Bearer {{token}}, Content-Type: application/json, body {\"code\":\"GIAM50K\"}",
+      "Chạy lại câu SQL ở bước 1",
+      "Gửi request POST http://localhost:4000/api/v1/orders, header Authorization: Bearer {{token}}, Content-Type: application/json, body {\"addressId\":{{addressId}},\"paymentMethod\":\"COD\"}; lưu code trong response vào biến {{orderCode}}",
+      "Chạy SQL: SELECT c.used_count, (SELECT count(*) FROM coupon_usages cu WHERE cu.coupon_id = c.id) AS usages FROM coupons c WHERE c.code = 'GIAM50K';",
+      "Chạy SQL: SELECT cu.user_id, o.code FROM coupon_usages cu JOIN orders o ON o.id = cu.order_id WHERE o.code = '{{orderCode}}';",
+      "Gửi request POST http://localhost:4000/api/v1/orders/{{orderCode}}/cancel, header Authorization: Bearer {{token}}, Content-Type: application/json, body {\"reason\":\"Khách đổi ý, kiểm thử trả lượt mã\"}",
+      "Lặp lại bước 6 và 7"
+    ],
+    "data": "Mã GIAM50K (used_count mẫu = 35); giỏ DC-003 × 2 = 300.000 ₫; lý do hủy 34 ký tự",
+    "expected": [
+      {
+        "step": 1,
+        "text": "Trả về 1 dòng; ghi lại N (dữ liệu mẫu: 35)"
+      },
+      {
+        "step": 4,
+        "text": "used_count vẫn bằng N (áp mã vào giỏ chưa tính lượt)"
+      },
+      {
+        "step": 5,
+        "text": "HTTP 201; status \"CONFIRMED\"; couponCode \"GIAM50K\"; discount 50000"
+      },
+      {
+        "step": 6,
+        "text": "used_count = N + 1; usages = used_count"
+      },
+      {
+        "step": 7,
+        "text": "Đúng 1 dòng: user_id của user test, code = {{orderCode}}"
+      },
+      {
+        "step": 8,
+        "text": "HTTP 200; status \"CANCELLED\""
+      },
+      {
+        "step": 9,
+        "text": "Bước 6: used_count = N; usages = used_count. Bước 7: 0 dòng (bản ghi sử dụng đã bị xóa)"
+      }
+    ],
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Chuyển trạng thái",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Mid",
+    "skills": "SQL: kiểm chứng coupons.used_count và coupon_usages; Postman: lưu biến orderCode",
+    "catchesBugs": [
+      "B07"
+    ]
+  },
+  {
+    "id": "TC-CPN-015",
+    "title": "User đã dùng WELCOME10 trong một đơn, giỏ mới 199.000 ₫ - Áp lại WELCOME10 trước và sau khi đủ tối thiểu - Luôn báo COUPON_USER_LIMIT, không báo COUPON_MIN_ORDER",
+    "module": "Mã giảm giá / Thứ tự kiểm tra điều kiện",
+    "req": "REQ-CPN-03, REQ-CPN-01",
+    "platform": "API",
+    "preconditions": [
+      "Dữ liệu ở trạng thái mẫu ban đầu (chuẩn bị: gửi POST http://localhost:4000/api/v1/test/reset, header X-Test-Key: qa-secret-key, rồi chờ 10 giây)",
+      "Có user mới (đã xác thực email, giỏ trống, chưa có địa chỉ) tạo bằng POST http://localhost:4000/api/v1/test/users, header X-Test-Key: qa-secret-key, Content-Type: application/json, body {\"email\":\"tc.cpn015.<số ngẫu nhiên>@shopqa.test\"}; lưu accessToken trong response vào biến {{token}}",
+      "User của {{token}} có 1 địa chỉ giao hàng, id lưu vào biến {{addressId}} (tạo bằng POST http://localhost:4000/api/v1/addresses, header Authorization: Bearer {{token}}, Content-Type: application/json, body {\"receiverName\":\"Người Nhận Test\",\"phone\":\"0912000111\",\"street\":\"12 Đường Kiểm Thử\",\"ward\":\"Phường Bến Nghé\",\"district\":\"Quận 1\",\"city\":\"TP. Hồ Chí Minh\"})"
+    ],
+    "steps": [
+      "Gửi request POST http://localhost:4000/api/v1/cart/items, header Authorization: Bearer {{token}}, Content-Type: application/json, body {\"productId\":12,\"quantity\":1}",
+      "Gửi request POST http://localhost:4000/api/v1/cart/coupon, header Authorization: Bearer {{token}}, Content-Type: application/json, body {\"code\":\"WELCOME10\"}",
+      "Gửi request POST http://localhost:4000/api/v1/orders, header Authorization: Bearer {{token}}, Content-Type: application/json, body {\"addressId\":{{addressId}},\"paymentMethod\":\"COD\"}",
+      "Gửi request POST http://localhost:4000/api/v1/cart/items, header Authorization: Bearer {{token}}, Content-Type: application/json, body {\"productId\":22,\"quantity\":1}",
+      "Gửi request POST http://localhost:4000/api/v1/cart/coupon, header Authorization: Bearer {{token}}, Content-Type: application/json, body {\"code\":\"WELCOME10\"}",
+      "Gửi request POST http://localhost:4000/api/v1/cart/items, header Authorization: Bearer {{token}}, Content-Type: application/json, body {\"productId\":12,\"quantity\":1}",
+      "Gửi request POST http://localhost:4000/api/v1/cart/coupon, header Authorization: Bearer {{token}}, Content-Type: application/json, body {\"code\":\"welcome10\"}"
+    ],
+    "data": "WELCOME10: PERCENT 10%, tối đa 50.000 ₫, tối thiểu 200.000 ₫, mỗi user 1 lần; đơn đầu AC-001 500.000 ₫; giỏ sau: FM-001 199.000 ₫ (vi phạm điều kiện 6 và 7), rồi thêm AC-001 → 699.000 ₫ (chỉ vi phạm điều kiện 6)",
+    "expected": [
+      {
+        "step": 2,
+        "text": "HTTP 200; coupon.valid true; summary.discount 50000"
+      },
+      {
+        "step": 3,
+        "text": "HTTP 201; couponCode \"WELCOME10\"; discount 50000"
+      },
+      {
+        "step": 5,
+        "text": "HTTP 422; error.code \"COUPON_USER_LIMIT\"; error.message \"Bạn đã dùng hết lượt cho mã giảm giá này\" (điều kiện 6 được kiểm tra trước điều kiện 7 dù tạm tính 199.000 ₫ < 200.000 ₫)"
+      },
+      {
+        "step": 7,
+        "text": "HTTP 422; error.code \"COUPON_USER_LIMIT\"; error.message \"Bạn đã dùng hết lượt cho mã giảm giá này\""
+      }
+    ],
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Negative",
+    "technique": "Bảng quyết định",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Mid",
+    "skills": "Bảng quyết định thứ tự lỗi; Postman: chuỗi request đặt hàng",
+    "catchesBugs": [
+      "B28"
+    ]
+  },
+  {
+    "id": "TC-CPN-016",
+    "title": "Mã vi phạm cùng lúc nhiều điều kiện (ngừng/hết hạn/chưa bắt đầu kèm chưa đạt tối thiểu) - Gọi API áp mã - Báo lỗi của điều kiện đứng trước theo thứ tự REQ-CPN-03",
+    "module": "Mã giảm giá / Thứ tự kiểm tra điều kiện",
+    "req": "REQ-CPN-03",
+    "platform": "API",
+    "preconditions": [
+      "Dữ liệu ở trạng thái mẫu ban đầu (chuẩn bị: gửi POST http://localhost:4000/api/v1/test/reset, header X-Test-Key: qa-secret-key, rồi chờ 10 giây)",
+      "Có accessToken của admin lưu vào biến {{adminToken}} (lấy bằng POST http://localhost:4000/api/v1/auth/login, header Content-Type: application/json, body {\"email\":\"admin@shopqa.test\",\"password\":\"Admin@123\"})",
+      "Có user mới (đã xác thực email, giỏ trống, chưa có địa chỉ) tạo bằng POST http://localhost:4000/api/v1/test/users, header X-Test-Key: qa-secret-key, Content-Type: application/json, body {\"email\":\"tc.cpn016.<số ngẫu nhiên>@shopqa.test\"}; lưu accessToken trong response vào biến {{token}}",
+      "Giỏ của user có AC-003 số lượng 1, tạm tính 99.000 ₫ (chuẩn bị: POST http://localhost:4000/api/v1/cart/items, body {\"productId\":14,\"quantity\":1})"
+    ],
+    "steps": [
+      "Gửi request POST http://localhost:4000/api/v1/admin/coupons, header Authorization: Bearer {{adminToken}}, Content-Type: application/json, body {\"code\":\"TCNGUNGHETHAN\",\"description\":\"Kiểm thử: ngừng + hết hạn + tối thiểu cao\",\"type\":\"FIXED\",\"value\":20000,\"minOrderValue\":10000000,\"startsAt\":\"2025-01-01T00:00:00+07:00\",\"endsAt\":\"2025-01-31T23:59:59+07:00\",\"active\":false}",
+      "Gửi request POST http://localhost:4000/api/v1/admin/coupons, header Authorization: Bearer {{adminToken}}, Content-Type: application/json, body {\"code\":\"TCHETHANMIN\",\"description\":\"Kiểm thử: hết hạn + tối thiểu cao\",\"type\":\"FIXED\",\"value\":20000,\"minOrderValue\":10000000,\"startsAt\":\"2025-01-01T00:00:00+07:00\",\"endsAt\":\"2025-01-31T23:59:59+07:00\",\"active\":true}",
+      "Gửi request POST http://localhost:4000/api/v1/admin/coupons, header Authorization: Bearer {{adminToken}}, Content-Type: application/json, body {\"code\":\"TCSAPTOIMIN\",\"description\":\"Kiểm thử: chưa bắt đầu + tối thiểu cao\",\"type\":\"FIXED\",\"value\":20000,\"minOrderValue\":10000000,\"startsAt\":\"2030-01-01T00:00:00+07:00\",\"endsAt\":\"2030-12-31T23:59:59+07:00\",\"active\":true}",
+      "Gửi request POST http://localhost:4000/api/v1/cart/coupon, header Authorization: Bearer {{token}}, Content-Type: application/json, body {\"code\":\"TCNGUNGHETHAN\"}",
+      "Gửi request POST http://localhost:4000/api/v1/cart/coupon, header Authorization: Bearer {{token}}, Content-Type: application/json, body {\"code\":\"TCHETHANMIN\"}",
+      "Gửi request POST http://localhost:4000/api/v1/cart/coupon, header Authorization: Bearer {{token}}, Content-Type: application/json, body {\"code\":\"TCSAPTOIMIN\"}"
+    ],
+    "data": "Bảng quyết định: R1 TCNGUNGHETHAN vi phạm điều kiện 2, 4, 7 → báo 2; R2 TCHETHANMIN vi phạm 4, 7 → báo 4; R3 TCSAPTOIMIN vi phạm 3, 7 → báo 3. Tạm tính 99.000 ₫ < 10.000.000 ₫",
+    "expected": [
+      {
+        "step": 1,
+        "text": "HTTP 201; code \"TCNGUNGHETHAN\"; active false"
+      },
+      {
+        "step": 2,
+        "text": "HTTP 201; code \"TCHETHANMIN\""
+      },
+      {
+        "step": 3,
+        "text": "HTTP 201; code \"TCSAPTOIMIN\""
+      },
+      {
+        "step": 4,
+        "text": "HTTP 422; error.code \"COUPON_INACTIVE\"; error.message \"Mã giảm giá đã ngừng áp dụng\""
+      },
+      {
+        "step": 5,
+        "text": "HTTP 422; error.code \"COUPON_EXPIRED\"; error.message \"Mã giảm giá đã hết hạn\""
+      },
+      {
+        "step": 6,
+        "text": "HTTP 422; error.code \"COUPON_NOT_STARTED\"; error.message \"Mã giảm giá chưa đến thời gian áp dụng\""
+      }
+    ],
+    "priority": "Trung bình",
+    "testType": "Chức năng",
+    "scenarioType": "Negative",
+    "technique": "Bảng quyết định",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "Mã mẫu chỉ vi phạm 1 điều kiện nên phải tự tạo mã vi phạm nhiều điều kiện. Sau khi chạy, reset dữ liệu để xóa mã kiểm thử",
+    "level": "Lead",
+    "skills": "Thiết kế dữ liệu cho bảng quyết định thứ tự lỗi; Postman: tạo dữ liệu bằng API admin",
+    "catchesBugs": []
+  },
+  {
+    "id": "TC-CPN-017",
+    "title": "Mã 1 lượt toàn hệ thống đã bị chính user dùng, giỏ dưới mức tối thiểu - Áp lại mã - Báo COUPON_USAGE_LIMIT (điều kiện 5) trước USER_LIMIT và MIN_ORDER",
+    "module": "Mã giảm giá / Thứ tự kiểm tra điều kiện",
+    "req": "REQ-CPN-03, REQ-CPN-05",
+    "platform": "API",
+    "preconditions": [
+      "Dữ liệu ở trạng thái mẫu ban đầu (chuẩn bị: gửi POST http://localhost:4000/api/v1/test/reset, header X-Test-Key: qa-secret-key, rồi chờ 10 giây)",
+      "Có accessToken của admin lưu vào biến {{adminToken}} (lấy bằng POST http://localhost:4000/api/v1/auth/login, header Content-Type: application/json, body {\"email\":\"admin@shopqa.test\",\"password\":\"Admin@123\"})",
+      "Có user mới (đã xác thực email, giỏ trống, chưa có địa chỉ) tạo bằng POST http://localhost:4000/api/v1/test/users, header X-Test-Key: qa-secret-key, Content-Type: application/json, body {\"email\":\"tc.cpn017.<số ngẫu nhiên>@shopqa.test\"}; lưu accessToken trong response vào biến {{token}}",
+      "User của {{token}} có 1 địa chỉ giao hàng, id lưu vào biến {{addressId}} (tạo bằng POST http://localhost:4000/api/v1/addresses, header Authorization: Bearer {{token}}, Content-Type: application/json, body {\"receiverName\":\"Người Nhận Test\",\"phone\":\"0912000111\",\"street\":\"12 Đường Kiểm Thử\",\"ward\":\"Phường Bến Nghé\",\"district\":\"Quận 1\",\"city\":\"TP. Hồ Chí Minh\"})"
+    ],
+    "steps": [
+      "Gửi request POST http://localhost:4000/api/v1/admin/coupons, header Authorization: Bearer {{adminToken}}, Content-Type: application/json, body {\"code\":\"TCMOTLUOT\",\"description\":\"Kiểm thử: 1 lượt hệ thống, 1 lượt mỗi khách\",\"type\":\"FIXED\",\"value\":30000,\"minOrderValue\":300000,\"startsAt\":\"2025-01-01T00:00:00+07:00\",\"endsAt\":\"2030-12-31T23:59:59+07:00\",\"usageLimit\":1,\"perUserLimit\":1,\"active\":true}",
+      "Gửi request POST http://localhost:4000/api/v1/cart/items, header Authorization: Bearer {{token}}, Content-Type: application/json, body {\"productId\":39,\"quantity\":2}",
+      "Gửi request POST http://localhost:4000/api/v1/cart/coupon, header Authorization: Bearer {{token}}, Content-Type: application/json, body {\"code\":\"TCMOTLUOT\"}",
+      "Gửi request POST http://localhost:4000/api/v1/orders, header Authorization: Bearer {{token}}, Content-Type: application/json, body {\"addressId\":{{addressId}},\"paymentMethod\":\"COD\"}",
+      "Gửi request POST http://localhost:4000/api/v1/cart/items, header Authorization: Bearer {{token}}, Content-Type: application/json, body {\"productId\":39,\"quantity\":1}",
+      "Gửi request POST http://localhost:4000/api/v1/cart/coupon, header Authorization: Bearer {{token}}, Content-Type: application/json, body {\"code\":\"TCMOTLUOT\"}",
+      "Gửi request GET http://localhost:4000/api/v1/admin/coupons, header Authorization: Bearer {{adminToken}}"
+    ],
+    "data": "TCMOTLUOT: FIXED 30.000 ₫, tối thiểu 300.000 ₫, usageLimit 1, perUserLimit 1; đơn đầu DC-003 × 2 = 300.000 ₫; giỏ sau DC-003 × 1 = 150.000 ₫ (vi phạm điều kiện 5, 6, 7)",
+    "expected": [
+      {
+        "step": 1,
+        "text": "HTTP 201; usageLimit 1; usedCount 0"
+      },
+      {
+        "step": 3,
+        "text": "HTTP 200; coupon.valid true; summary.discount 30000"
+      },
+      {
+        "step": 4,
+        "text": "HTTP 201; couponCode \"TCMOTLUOT\"; discount 30000"
+      },
+      {
+        "step": 6,
+        "text": "HTTP 422; error.code \"COUPON_USAGE_LIMIT\"; error.message \"Mã giảm giá đã hết lượt sử dụng\" (không phải COUPON_USER_LIMIT hay COUPON_MIN_ORDER)"
+      },
+      {
+        "step": 7,
+        "text": "HTTP 200; phần tử code \"TCMOTLUOT\" có usedCount 1, usageLimit 1"
+      }
+    ],
+    "priority": "Trung bình",
+    "testType": "Chức năng",
+    "scenarioType": "Negative",
+    "technique": "Bảng quyết định",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "Bảng quyết định thứ tự lỗi: hàng R4 (5, 6, 7 cùng vi phạm → báo 5). Sau khi chạy, reset dữ liệu để xóa mã kiểm thử",
+    "level": "Lead",
+    "skills": "Thiết kế dữ liệu đa điều kiện; Postman: chaining admin + customer",
+    "catchesBugs": [
+      "B07"
+    ]
+  },
+  {
+    "id": "TC-PRC-001",
+    "title": "Giỏ 2 dòng tạm tính 397.000 ₫, không mã - Mở trang Giỏ hàng - Tạm tính = Σ giá × số lượng, phí vận chuyển 30.000 ₫, tổng 427.000 ₫",
+    "module": "Tính tiền / Tạm tính & định dạng tiền",
+    "req": "REQ-PRC-01, REQ-PRC-03, REQ-PRC-04",
+    "platform": "Web",
+    "preconditions": [
+      "Đã đăng nhập customer02@shopqa.test / Customer@123 trên trình duyệt (Chrome bản mới nhất)",
+      "Giỏ hàng của customer02@shopqa.test chỉ có \"Cáp USB-C bện dù 1m\" (AC-003) số lượng 2 và \"Áo thun nam cotton basic\" (FM-001) số lượng 1 và chưa áp mã giảm giá (chuẩn bị: xóa hết giỏ bằng \"Xóa tất cả\", rồi thêm AC-003 số lượng 2 từ http://localhost:3000/products/14 và FM-001 số lượng 1 từ http://localhost:3000/products/22)"
+    ],
+    "steps": [
+      "Truy cập http://localhost:3000/cart",
+      "Quan sát cột \"Đơn giá\", \"Số lượng\", \"Thành tiền\" của từng dòng",
+      "Quan sát khối tóm tắt"
+    ],
+    "data": "AC-003 99.000 ₫ × 2; FM-001 199.000 ₫ × 1",
+    "expected": [
+      {
+        "step": 2,
+        "text": "\"Cáp USB-C bện dù 1m\": Đơn giá \"99.000 ₫\", Số lượng 2, Thành tiền \"198.000 ₫\"; \"Áo thun nam cotton basic\": Đơn giá \"199.000 ₫\", Số lượng 1, Thành tiền \"199.000 ₫\""
+      },
+      {
+        "step": 3,
+        "text": "Tạm tính \"397.000 ₫\" (= 198.000 + 199.000); Giảm giá \"0 ₫\"; Phí vận chuyển \"30.000 ₫\"; Tổng thanh toán \"427.000 ₫\"; dòng gợi ý \"Mua thêm 103.000 ₫ để được miễn phí vận chuyển\""
+      }
+    ],
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Use case",
+    "automation": "Cần tự động hóa",
+    "layer": "UI",
+    "suite": "Smoke, Regression",
+    "noAutoReason": "",
+    "notes": "Câu gợi ý \"Mua thêm ... để được miễn phí vận chuyển\" lấy theo code frontend (V-shop-08)",
+    "level": "Junior",
+    "skills": "Tính tiền cơ bản; Playwright: đọc và so sánh số tiền",
+    "catchesBugs": [
+      "B04"
+    ]
+  },
+  {
+    "id": "TC-PRC-002",
+    "title": "Giỏ có sản phẩm giá 1.250.000 ₫ - Xem khối tóm tắt rồi tăng số lượng lên 2 - Mọi số tiền dùng dấu chấm phân cách nghìn dạng \"1.250.000 ₫\"",
+    "module": "Tính tiền / Tạm tính & định dạng tiền",
+    "req": "REQ-PRC-04, REQ-PRC-05",
+    "platform": "Web",
+    "preconditions": [
+      "Đã đăng nhập customer02@shopqa.test / Customer@123 trên trình duyệt (Chrome bản mới nhất)",
+      "Giỏ hàng của customer02@shopqa.test chỉ có \"Bộ nồi inox 5 món\" (KB-002) số lượng 1 và chưa áp mã giảm giá (chuẩn bị: xóa hết giỏ bằng \"Xóa tất cả\", rồi thêm từ http://localhost:3000/products/33 với số lượng 1)"
+    ],
+    "steps": [
+      "Truy cập http://localhost:3000/cart",
+      "Quan sát dòng sản phẩm và khối tóm tắt",
+      "Chọn nút \"+\" ở dòng \"Bộ nồi inox 5 món\"",
+      "Quan sát dòng sản phẩm và khối tóm tắt"
+    ],
+    "data": "KB-002 \"Bộ nồi inox 5 món\" 1.250.000 ₫; số lượng 1 → 2",
+    "expected": [
+      {
+        "step": 2,
+        "text": "Đơn giá \"1.250.000 ₫\"; Thành tiền \"1.250.000 ₫\"; Tạm tính \"1.250.000 ₫\"; Giảm giá \"0 ₫\"; Phí vận chuyển \"Miễn phí\"; Tổng thanh toán \"1.250.000 ₫\"; không số tiền nào dùng dấu phẩy (ví dụ \"1,250,000 ₫\")"
+      },
+      {
+        "step": 4,
+        "text": "Thành tiền \"2.500.000 ₫\"; Tạm tính \"2.500.000 ₫\"; Tổng thanh toán \"2.500.000 ₫\""
+      }
+    ],
+    "priority": "Trung bình",
+    "testType": "Khả dụng",
+    "scenarioType": "Positive",
+    "technique": "Kinh nghiệm",
+    "automation": "Cần tự động hóa",
+    "layer": "UI",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "Định dạng tiền theo Quy ước chung (SPEC mục 0)",
+    "level": "Junior",
+    "skills": "UI: kiểm tra định dạng tiền; Playwright: regex định dạng",
+    "catchesBugs": [
+      "B04"
+    ]
+  },
+  {
+    "id": "TC-PRC-003",
+    "title": "Tạm tính đúng 500.000 ₫ (AC-001), không mã - Xem trang Giỏ hàng và trang Thanh toán - Miễn phí vận chuyển, tổng 500.000 ₫",
+    "module": "Tính tiền / Phí vận chuyển",
+    "req": "REQ-PRC-03, REQ-PRC-05",
+    "platform": "Web",
+    "preconditions": [
+      "Đã đăng nhập customer02@shopqa.test / Customer@123 trên trình duyệt (Chrome bản mới nhất)",
+      "Giỏ hàng của customer02@shopqa.test chỉ có \"Tai nghe Bluetooth Sóng Âm X5\" (AC-001) số lượng 1 và chưa áp mã giảm giá (chuẩn bị: xóa hết giỏ bằng \"Xóa tất cả\", rồi thêm từ http://localhost:3000/products/12 với số lượng 1)"
+    ],
+    "steps": [
+      "Truy cập http://localhost:3000/cart",
+      "Quan sát khối tóm tắt",
+      "Chọn nút \"Thanh toán\"",
+      "Quan sát khối tóm tắt bên phải trang \"Thanh toán\""
+    ],
+    "data": "AC-001 500.000 ₫ – đúng ngưỡng miễn phí vận chuyển (SPEC mục 18)",
+    "expected": [
+      {
+        "step": 2,
+        "text": "Tạm tính \"500.000 ₫\"; Giảm giá \"0 ₫\"; Phí vận chuyển \"Miễn phí\"; Tổng thanh toán \"500.000 ₫\"; không có dòng \"Mua thêm ... để được miễn phí vận chuyển\""
+      },
+      {
+        "step": 3,
+        "text": "Chuyển tới http://localhost:3000/checkout, tiêu đề \"Thanh toán\""
+      },
+      {
+        "step": 4,
+        "text": "Khối \"Đơn hàng (1 sản phẩm)\" hiển thị Tạm tính \"500.000 ₫\", Phí vận chuyển \"Miễn phí\", Tổng thanh toán \"500.000 ₫\" – trùng trang Giỏ hàng"
+      }
+    ],
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Edge case",
+    "technique": "Giá trị biên",
+    "automation": "Cần tự động hóa",
+    "layer": "UI",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "Bảng quyết định phí vận chuyển (REQ-PRC-03): R1 có mã FREESHIP → 0 ₫ (TC-PRC-010); R2 không FREESHIP, tạm tính − giảm giá ≥ 500.000 ₫ → 0 ₫ (TC-PRC-003, 006, 009); R3 không FREESHIP, tạm tính − giảm giá < 500.000 ₫ → 30.000 ₫ (TC-PRC-004, 001); R3 biến thể tạm tính ≥ 500.000 ₫ nhưng sau giảm < 500.000 ₫ → 30.000 ₫ (TC-PRC-007, 008)",
+    "level": "Mid",
+    "skills": "Giá trị biên ngưỡng miễn phí vận chuyển",
+    "catchesBugs": [
+      "B04"
+    ]
+  },
+  {
+    "id": "TC-PRC-004",
+    "title": "Tạm tính 499.000 ₫ (AC-002), ngay dưới ngưỡng, không mã - Xem trang Giỏ hàng - Phí vận chuyển 30.000 ₫, tổng 529.000 ₫, gợi ý mua thêm 1.000 ₫",
+    "module": "Tính tiền / Phí vận chuyển",
+    "req": "REQ-PRC-03, REQ-PRC-04",
+    "platform": "Web",
+    "preconditions": [
+      "Đã đăng nhập customer02@shopqa.test / Customer@123 trên trình duyệt (Chrome bản mới nhất)",
+      "Giỏ hàng của customer02@shopqa.test chỉ có \"Sạc nhanh 33W USB-C\" (AC-002) số lượng 1 và chưa áp mã giảm giá (chuẩn bị: xóa hết giỏ bằng \"Xóa tất cả\", rồi thêm từ http://localhost:3000/products/13 với số lượng 1)"
+    ],
+    "steps": [
+      "Truy cập http://localhost:3000/cart",
+      "Quan sát khối tóm tắt"
+    ],
+    "data": "AC-002 499.000 ₫ – ngay dưới ngưỡng 500.000 ₫ (SPEC mục 18)",
+    "expected": [
+      {
+        "step": 2,
+        "text": "Tạm tính \"499.000 ₫\"; Giảm giá \"0 ₫\"; Phí vận chuyển \"30.000 ₫\"; Tổng thanh toán \"529.000 ₫\"; dòng gợi ý \"Mua thêm 1.000 ₫ để được miễn phí vận chuyển\""
+      }
+    ],
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Edge case",
+    "technique": "Giá trị biên",
+    "automation": "Cần tự động hóa",
+    "layer": "UI",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "Bảng quyết định phí vận chuyển (REQ-PRC-03): R1 có mã FREESHIP → 0 ₫ (TC-PRC-010); R2 không FREESHIP, tạm tính − giảm giá ≥ 500.000 ₫ → 0 ₫ (TC-PRC-003, 006, 009); R3 không FREESHIP, tạm tính − giảm giá < 500.000 ₫ → 30.000 ₫ (TC-PRC-004, 001); R3 biến thể tạm tính ≥ 500.000 ₫ nhưng sau giảm < 500.000 ₫ → 30.000 ₫ (TC-PRC-007, 008)",
+    "level": "Mid",
+    "skills": "Giá trị biên ngay dưới ngưỡng",
+    "catchesBugs": [
+      "B04"
+    ]
+  },
+  {
+    "id": "TC-PRC-005",
+    "title": "Giá lẻ 245.995 ₫ (AC-009) với mã WELCOME10 - Gọi API áp mã, rồi tăng số lượng lên 2 - Giảm giá làm tròn xuống: 24.599 ₫ và 49.199 ₫",
+    "module": "Tính tiền / Giảm giá",
+    "req": "REQ-PRC-02, REQ-PRC-04",
+    "platform": "API",
+    "preconditions": [
+      "Dữ liệu ở trạng thái mẫu ban đầu (chuẩn bị: gửi POST http://localhost:4000/api/v1/test/reset, header X-Test-Key: qa-secret-key, rồi chờ 10 giây)",
+      "Có user mới (đã xác thực email, giỏ trống, chưa có địa chỉ) tạo bằng POST http://localhost:4000/api/v1/test/users, header X-Test-Key: qa-secret-key, Content-Type: application/json, body {\"email\":\"tc.prc005.<số ngẫu nhiên>@shopqa.test\"}; lưu accessToken trong response vào biến {{token}}"
+    ],
+    "steps": [
+      "Gửi request POST http://localhost:4000/api/v1/cart/items, header Authorization: Bearer {{token}}, Content-Type: application/json, body {\"productId\":20,\"quantity\":1}",
+      "Gửi request POST http://localhost:4000/api/v1/cart/coupon, header Authorization: Bearer {{token}}, Content-Type: application/json, body {\"code\":\"WELCOME10\"}",
+      "Gửi request PATCH http://localhost:4000/api/v1/cart/items/20, header Authorization: Bearer {{token}}, Content-Type: application/json, body {\"quantity\":2}"
+    ],
+    "data": "AC-009 \"Thẻ nhớ microSD 128GB\" (id 20) 245.995 ₫; WELCOME10 10%, tối đa 50.000 ₫, tối thiểu 200.000 ₫",
+    "expected": [
+      {
+        "step": 1,
+        "text": "HTTP 200; summary = {\"subtotal\":245995,\"discount\":0,\"shippingFee\":30000,\"total\":275995}"
+      },
+      {
+        "step": 2,
+        "text": "HTTP 200; summary.discount 24599 (= floor(24.599,5), không phải 24600); summary.shippingFee 30000; summary.total 251396"
+      },
+      {
+        "step": 3,
+        "text": "HTTP 200; summary.subtotal 491990; summary.discount 49199 (= floor(49.199), chưa chạm mức tối đa 50.000); summary.shippingFee 30000; summary.total 472791"
+      }
+    ],
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Edge case",
+    "technique": "Giá trị biên",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Mid",
+    "skills": "Làm tròn xuống (floor) khi giảm %; Postman: kiểm tra số nguyên",
+    "catchesBugs": []
+  },
+  {
+    "id": "TC-PRC-006",
+    "title": "Mã WELCOME10 (10%, tối đa 50.000 ₫) - Áp cho giỏ 500.000 ₫ rồi tăng lên 1.000.000 ₫ - Giảm đúng 50.000 ₫ ở cả hai mức, phí ship tính sau khi trừ giảm giá",
+    "module": "Tính tiền / Giảm giá",
+    "req": "REQ-PRC-02, REQ-PRC-03, REQ-PRC-04",
+    "platform": "API",
+    "preconditions": [
+      "Dữ liệu ở trạng thái mẫu ban đầu (chuẩn bị: gửi POST http://localhost:4000/api/v1/test/reset, header X-Test-Key: qa-secret-key, rồi chờ 10 giây)",
+      "Có user mới (đã xác thực email, giỏ trống, chưa có địa chỉ) tạo bằng POST http://localhost:4000/api/v1/test/users, header X-Test-Key: qa-secret-key, Content-Type: application/json, body {\"email\":\"tc.prc006.<số ngẫu nhiên>@shopqa.test\"}; lưu accessToken trong response vào biến {{token}}"
+    ],
+    "steps": [
+      "Gửi request POST http://localhost:4000/api/v1/cart/items, header Authorization: Bearer {{token}}, Content-Type: application/json, body {\"productId\":12,\"quantity\":1}",
+      "Gửi request POST http://localhost:4000/api/v1/cart/coupon, header Authorization: Bearer {{token}}, Content-Type: application/json, body {\"code\":\"WELCOME10\"}",
+      "Gửi request PATCH http://localhost:4000/api/v1/cart/items/12, header Authorization: Bearer {{token}}, Content-Type: application/json, body {\"quantity\":2}"
+    ],
+    "data": "AC-001 (id 12) 500.000 ₫ × 1 → × 2; 10% của 500.000 = 50.000 (bằng mức tối đa); 10% của 1.000.000 = 100.000 (vượt mức tối đa)",
+    "expected": [
+      {
+        "step": 2,
+        "text": "HTTP 200; summary = {\"subtotal\":500000,\"discount\":50000,\"shippingFee\":30000,\"total\":480000} (500.000 − 50.000 = 450.000 < 500.000 nên tính phí ship)"
+      },
+      {
+        "step": 3,
+        "text": "HTTP 200; summary = {\"subtotal\":1000000,\"discount\":50000,\"shippingFee\":0,\"total\":950000} (100.000 bị giới hạn còn 50.000)"
+      }
+    ],
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Edge case",
+    "technique": "Giá trị biên",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "Bảng quyết định phí vận chuyển (REQ-PRC-03): R1 có mã FREESHIP → 0 ₫ (TC-PRC-010); R2 không FREESHIP, tạm tính − giảm giá ≥ 500.000 ₫ → 0 ₫ (TC-PRC-003, 006, 009); R3 không FREESHIP, tạm tính − giảm giá < 500.000 ₫ → 30.000 ₫ (TC-PRC-004, 001); R3 biến thể tạm tính ≥ 500.000 ₫ nhưng sau giảm < 500.000 ₫ → 30.000 ₫ (TC-PRC-007, 008)",
+    "level": "Mid",
+    "skills": "Giá trị biên mức giảm tối đa; thứ tự tính giảm giá → phí ship",
+    "catchesBugs": [
+      "B09",
+      "B10"
+    ]
+  },
+  {
+    "id": "TC-PRC-007",
+    "title": "Giỏ đúng 500.000 ₫ áp mã SALE50 (50%, tối đa 200.000 ₫) - Áp mã ở trang Giỏ hàng - Giảm 200.000 ₫, còn 300.000 ₫ nên vẫn tính phí 30.000 ₫, tổng 330.000 ₫",
+    "module": "Tính tiền / Phí vận chuyển",
+    "req": "REQ-PRC-02, REQ-PRC-03, REQ-PRC-04",
+    "platform": "Web",
+    "preconditions": [
+      "Đã đăng nhập customer02@shopqa.test / Customer@123 trên trình duyệt (Chrome bản mới nhất)",
+      "Giỏ hàng của customer02@shopqa.test chỉ có \"Tai nghe Bluetooth Sóng Âm X5\" (AC-001) số lượng 1 và chưa áp mã giảm giá (chuẩn bị: xóa hết giỏ bằng \"Xóa tất cả\", rồi thêm từ http://localhost:3000/products/12 với số lượng 1)"
+    ],
+    "steps": [
+      "Truy cập http://localhost:3000/cart",
+      "Quan sát khối tóm tắt",
+      "Nhập \"SALE50\" vào ô \"Mã giảm giá\"",
+      "Chọn nút \"Áp dụng\"",
+      "Quan sát khối tóm tắt"
+    ],
+    "data": "AC-001 500.000 ₫; SALE50: PERCENT 50%, tối đa 200.000 ₫, tối thiểu 500.000 ₫",
+    "expected": [
+      {
+        "step": 2,
+        "text": "Tạm tính \"500.000 ₫\"; Phí vận chuyển \"Miễn phí\"; Tổng thanh toán \"500.000 ₫\""
+      },
+      {
+        "step": 4,
+        "text": "Thông báo \"Áp dụng mã giảm giá thành công\""
+      },
+      {
+        "step": 5,
+        "text": "Tạm tính \"500.000 ₫\"; Giảm giá (SALE50) \"-200.000 ₫\" (50% = 250.000 bị giới hạn 200.000); Phí vận chuyển \"30.000 ₫\" (500.000 − 200.000 = 300.000 < 500.000); Tổng thanh toán \"330.000 ₫\"; dòng gợi ý \"Mua thêm 200.000 ₫ để được miễn phí vận chuyển\""
+      }
+    ],
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Edge case",
+    "technique": "Bảng quyết định",
+    "automation": "Cần tự động hóa",
+    "layer": "UI",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "Bảng quyết định phí vận chuyển (REQ-PRC-03): R1 có mã FREESHIP → 0 ₫ (TC-PRC-010); R2 không FREESHIP, tạm tính − giảm giá ≥ 500.000 ₫ → 0 ₫ (TC-PRC-003, 006, 009); R3 không FREESHIP, tạm tính − giảm giá < 500.000 ₫ → 30.000 ₫ (TC-PRC-004, 001); R3 biến thể tạm tính ≥ 500.000 ₫ nhưng sau giảm < 500.000 ₫ → 30.000 ₫ (TC-PRC-007, 008)",
+    "level": "Mid",
+    "skills": "Bảng quyết định giảm giá + phí ship; UI: kiểm tra khối tóm tắt sau áp mã",
+    "catchesBugs": [
+      "B09",
+      "B10",
+      "B04"
+    ]
+  },
+  {
+    "id": "TC-PRC-008",
+    "title": "Tạm tính 549.000 ₫ áp GIAM50K - Gọi API trước và sau khi áp mã - Trước miễn phí ship, sau giảm còn 499.000 ₫ thì tính 30.000 ₫, tổng 529.000 ₫",
+    "module": "Tính tiền / Phí vận chuyển",
+    "req": "REQ-PRC-03, REQ-PRC-04",
+    "platform": "API",
+    "preconditions": [
+      "Dữ liệu ở trạng thái mẫu ban đầu (chuẩn bị: gửi POST http://localhost:4000/api/v1/test/reset, header X-Test-Key: qa-secret-key, rồi chờ 10 giây)",
+      "Có user mới (đã xác thực email, giỏ trống, chưa có địa chỉ) tạo bằng POST http://localhost:4000/api/v1/test/users, header X-Test-Key: qa-secret-key, Content-Type: application/json, body {\"email\":\"tc.prc008.<số ngẫu nhiên>@shopqa.test\"}; lưu accessToken trong response vào biến {{token}}"
+    ],
+    "steps": [
+      "Gửi request POST http://localhost:4000/api/v1/cart/items, header Authorization: Bearer {{token}}, Content-Type: application/json, body {\"productId\":24,\"quantity\":1}",
+      "Gửi request POST http://localhost:4000/api/v1/cart/coupon, header Authorization: Bearer {{token}}, Content-Type: application/json, body {\"code\":\"GIAM50K\"}"
+    ],
+    "data": "FM-003 \"Quần jean nam slim fit\" (id 24) 549.000 ₫; GIAM50K 50.000 ₫ → sau giảm 499.000 ₫ (ngay dưới ngưỡng)",
+    "expected": [
+      {
+        "step": 1,
+        "text": "HTTP 200; summary = {\"subtotal\":549000,\"discount\":0,\"shippingFee\":0,\"total\":549000}"
+      },
+      {
+        "step": 2,
+        "text": "HTTP 200; summary = {\"subtotal\":549000,\"discount\":50000,\"shippingFee\":30000,\"total\":529000}"
+      }
+    ],
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Edge case",
+    "technique": "Giá trị biên",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "Bảng quyết định phí vận chuyển (REQ-PRC-03): R1 có mã FREESHIP → 0 ₫ (TC-PRC-010); R2 không FREESHIP, tạm tính − giảm giá ≥ 500.000 ₫ → 0 ₫ (TC-PRC-003, 006, 009); R3 không FREESHIP, tạm tính − giảm giá < 500.000 ₫ → 30.000 ₫ (TC-PRC-004, 001); R3 biến thể tạm tính ≥ 500.000 ₫ nhưng sau giảm < 500.000 ₫ → 30.000 ₫ (TC-PRC-007, 008)",
+    "level": "Mid",
+    "skills": "Giá trị biên sau giảm giá; hiểu thứ tự công thức REQ-PRC-03",
+    "catchesBugs": [
+      "B10"
+    ]
+  },
+  {
+    "id": "TC-PRC-009",
+    "title": "Tạm tính 550.000 ₫ áp GIAM50K - Gọi API áp mã - Sau giảm đúng 500.000 ₫ nên miễn phí vận chuyển, tổng 500.000 ₫",
+    "module": "Tính tiền / Phí vận chuyển",
+    "req": "REQ-PRC-03, REQ-PRC-04",
+    "platform": "API",
+    "preconditions": [
+      "Dữ liệu ở trạng thái mẫu ban đầu (chuẩn bị: gửi POST http://localhost:4000/api/v1/test/reset, header X-Test-Key: qa-secret-key, rồi chờ 10 giây)",
+      "Có user mới (đã xác thực email, giỏ trống, chưa có địa chỉ) tạo bằng POST http://localhost:4000/api/v1/test/users, header X-Test-Key: qa-secret-key, Content-Type: application/json, body {\"email\":\"tc.prc009.<số ngẫu nhiên>@shopqa.test\"}; lưu accessToken trong response vào biến {{token}}"
+    ],
+    "steps": [
+      "Gửi request POST http://localhost:4000/api/v1/cart/items, header Authorization: Bearer {{token}}, Content-Type: application/json, body {\"productId\":48,\"quantity\":2}",
+      "Gửi request POST http://localhost:4000/api/v1/cart/coupon, header Authorization: Bearer {{token}}, Content-Type: application/json, body {\"code\":\"GIAM50K\"}"
+    ],
+    "data": "BK-104 \"Sách Thiết kế API RESTful\" (id 48) 275.000 ₫ × 2 = 550.000 ₫; GIAM50K → sau giảm 500.000 ₫ (đúng ngưỡng)",
+    "expected": [
+      {
+        "step": 1,
+        "text": "HTTP 200; summary = {\"subtotal\":550000,\"discount\":0,\"shippingFee\":0,\"total\":550000}"
+      },
+      {
+        "step": 2,
+        "text": "HTTP 200; summary = {\"subtotal\":550000,\"discount\":50000,\"shippingFee\":0,\"total\":500000}"
+      }
+    ],
+    "priority": "Trung bình",
+    "testType": "Chức năng",
+    "scenarioType": "Edge case",
+    "technique": "Giá trị biên",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "Bảng quyết định phí vận chuyển (REQ-PRC-03): R1 có mã FREESHIP → 0 ₫ (TC-PRC-010); R2 không FREESHIP, tạm tính − giảm giá ≥ 500.000 ₫ → 0 ₫ (TC-PRC-003, 006, 009); R3 không FREESHIP, tạm tính − giảm giá < 500.000 ₫ → 30.000 ₫ (TC-PRC-004, 001); R3 biến thể tạm tính ≥ 500.000 ₫ nhưng sau giảm < 500.000 ₫ → 30.000 ₫ (TC-PRC-007, 008)",
+    "level": "Mid",
+    "skills": "Giá trị biên đúng ngưỡng sau giảm giá",
+    "catchesBugs": []
+  },
+  {
+    "id": "TC-PRC-010",
+    "title": "Tạm tính 150.000 ₫ áp mã FREESHIP - Gọi API trước và sau khi áp mã - Giảm giá 0 ₫, phí vận chuyển từ 30.000 ₫ về 0 ₫, tổng 150.000 ₫",
+    "module": "Tính tiền / Phí vận chuyển",
+    "req": "REQ-PRC-02, REQ-PRC-03",
+    "platform": "API",
+    "preconditions": [
+      "Dữ liệu ở trạng thái mẫu ban đầu (chuẩn bị: gửi POST http://localhost:4000/api/v1/test/reset, header X-Test-Key: qa-secret-key, rồi chờ 10 giây)",
+      "Có user mới (đã xác thực email, giỏ trống, chưa có địa chỉ) tạo bằng POST http://localhost:4000/api/v1/test/users, header X-Test-Key: qa-secret-key, Content-Type: application/json, body {\"email\":\"tc.prc010.<số ngẫu nhiên>@shopqa.test\"}; lưu accessToken trong response vào biến {{token}}"
+    ],
+    "steps": [
+      "Gửi request POST http://localhost:4000/api/v1/cart/items, header Authorization: Bearer {{token}}, Content-Type: application/json, body {\"productId\":39,\"quantity\":1}",
+      "Gửi request POST http://localhost:4000/api/v1/cart/coupon, header Authorization: Bearer {{token}}, Content-Type: application/json, body {\"code\":\"FREESHIP\"}"
+    ],
+    "data": "DC-003 \"Cây xanh để bàn mini\" (id 39) 150.000 ₫ (= mức tối thiểu của FREESHIP)",
+    "expected": [
+      {
+        "step": 1,
+        "text": "HTTP 200; summary = {\"subtotal\":150000,\"discount\":0,\"shippingFee\":30000,\"total\":180000}"
+      },
+      {
+        "step": 2,
+        "text": "HTTP 200; coupon.type \"FREESHIP\"; coupon.valid true; summary = {\"subtotal\":150000,\"discount\":0,\"shippingFee\":0,\"total\":150000}"
+      }
+    ],
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Bảng quyết định",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "Bảng quyết định phí vận chuyển (REQ-PRC-03): R1 có mã FREESHIP → 0 ₫ (TC-PRC-010); R2 không FREESHIP, tạm tính − giảm giá ≥ 500.000 ₫ → 0 ₫ (TC-PRC-003, 006, 009); R3 không FREESHIP, tạm tính − giảm giá < 500.000 ₫ → 30.000 ₫ (TC-PRC-004, 001); R3 biến thể tạm tính ≥ 500.000 ₫ nhưng sau giảm < 500.000 ₫ → 30.000 ₫ (TC-PRC-007, 008)",
+    "level": "Mid",
+    "skills": "Bảng quyết định phí ship (quy tắc FREESHIP)",
+    "catchesBugs": [
+      "B07"
+    ]
+  },
+  {
+    "id": "TC-PRC-011",
+    "title": "Client gửi kèm đơn giá, tạm tính, tổng tiền giả trong body - Gọi API thêm vào giỏ và đặt hàng - Server bỏ qua, tính tiền theo giá trong DB",
+    "module": "Tính tiền / Đối soát số tiền",
+    "req": "REQ-PRC-01, REQ-PRC-04, REQ-PRC-05",
+    "platform": "API, Database",
+    "preconditions": [
+      "Dữ liệu ở trạng thái mẫu ban đầu (chuẩn bị: gửi POST http://localhost:4000/api/v1/test/reset, header X-Test-Key: qa-secret-key, rồi chờ 10 giây)",
+      "Có user mới (đã xác thực email, giỏ trống, chưa có địa chỉ) tạo bằng POST http://localhost:4000/api/v1/test/users, header X-Test-Key: qa-secret-key, Content-Type: application/json, body {\"email\":\"tc.prc011.<số ngẫu nhiên>@shopqa.test\"}; lưu accessToken trong response vào biến {{token}}",
+      "User của {{token}} có 1 địa chỉ giao hàng, id lưu vào biến {{addressId}} (tạo bằng POST http://localhost:4000/api/v1/addresses, header Authorization: Bearer {{token}}, Content-Type: application/json, body {\"receiverName\":\"Người Nhận Test\",\"phone\":\"0912000111\",\"street\":\"12 Đường Kiểm Thử\",\"ward\":\"Phường Bến Nghé\",\"district\":\"Quận 1\",\"city\":\"TP. Hồ Chí Minh\"})",
+      "Có quyền đọc DB bằng user qa_readonly / Readonly@123 (Adminer http://localhost:8080 hoặc psql tới localhost:5432, database shopqa)"
+    ],
+    "steps": [
+      "Gửi request POST http://localhost:4000/api/v1/cart/items, header Authorization: Bearer {{token}}, Content-Type: application/json, body {\"productId\":12,\"quantity\":1,\"unitPrice\":1000,\"price\":1000,\"lineTotal\":1000}",
+      "Gửi request GET http://localhost:4000/api/v1/cart, header Authorization: Bearer {{token}}",
+      "Gửi request POST http://localhost:4000/api/v1/orders, header Authorization: Bearer {{token}}, Content-Type: application/json, body {\"addressId\":{{addressId}},\"paymentMethod\":\"COD\",\"subtotal\":1000,\"discount\":499000,\"shippingFee\":0,\"total\":1000,\"couponCode\":\"SALE50\"}; lưu code trong response vào {{orderCode}}",
+      "Chạy SQL: SELECT subtotal, discount, shipping_fee, total, coupon_code FROM orders WHERE code = '{{orderCode}}';"
+    ],
+    "data": "AC-001 (id 12) giá thật 500.000 ₫; giá giả 1.000 ₫; giảm giá giả 499.000 ₫; mã SALE50 gửi trong body đặt hàng (không áp vào giỏ)",
+    "expected": [
+      {
+        "step": 1,
+        "text": "HTTP 200; items[0].unitPrice 500000; items[0].lineTotal 500000 (các trường giá do client gửi bị bỏ qua)"
+      },
+      {
+        "step": 2,
+        "text": "HTTP 200; summary = {\"subtotal\":500000,\"discount\":0,\"shippingFee\":0,\"total\":500000}"
+      },
+      {
+        "step": 3,
+        "text": "HTTP 201; subtotal 500000; discount 0; shippingFee 0; total 500000; couponCode null"
+      },
+      {
+        "step": 4,
+        "text": "1 dòng: 500000 | 0 | 0 | 500000 | NULL"
+      }
+    ],
+    "priority": "Cao",
+    "testType": "Bảo mật",
+    "scenarioType": "Negative",
+    "technique": "Đoán lỗi",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "SPEC chưa quy định xử lý trường thừa trong body; HTTP 200/201 theo code (zod bỏ trường lạ) – V-shop-09",
+    "level": "Senior",
+    "skills": "Bảo mật: thao túng tham số giá (parameter tampering); SQL: kiểm chứng đơn",
+    "catchesBugs": []
+  },
+  {
+    "id": "TC-PRC-012",
+    "title": "Mã FIXED 100.000 ₫ không có mức tối thiểu (tự tạo) - Áp cho giỏ 79.000 ₫ rồi 158.000 ₫ - Giảm min(giá trị, tạm tính): 79.000 ₫ rồi 100.000 ₫, tổng không âm",
+    "module": "Tính tiền / Giảm giá",
+    "req": "REQ-PRC-02, REQ-PRC-03, REQ-PRC-04",
+    "platform": "API",
+    "preconditions": [
+      "Dữ liệu ở trạng thái mẫu ban đầu (chuẩn bị: gửi POST http://localhost:4000/api/v1/test/reset, header X-Test-Key: qa-secret-key, rồi chờ 10 giây)",
+      "Có accessToken của admin lưu vào biến {{adminToken}} (lấy bằng POST http://localhost:4000/api/v1/auth/login, header Content-Type: application/json, body {\"email\":\"admin@shopqa.test\",\"password\":\"Admin@123\"})",
+      "Có user mới (đã xác thực email, giỏ trống, chưa có địa chỉ) tạo bằng POST http://localhost:4000/api/v1/test/users, header X-Test-Key: qa-secret-key, Content-Type: application/json, body {\"email\":\"tc.prc012.<số ngẫu nhiên>@shopqa.test\"}; lưu accessToken trong response vào biến {{token}}"
+    ],
+    "steps": [
+      "Gửi request POST http://localhost:4000/api/v1/admin/coupons, header Authorization: Bearer {{adminToken}}, Content-Type: application/json, body {\"code\":\"TCFIXED100K\",\"description\":\"Kiểm thử FIXED 100.000 không tối thiểu\",\"type\":\"FIXED\",\"value\":100000,\"minOrderValue\":0,\"startsAt\":\"2025-01-01T00:00:00+07:00\",\"endsAt\":\"2030-12-31T23:59:59+07:00\",\"active\":true}",
+      "Gửi request POST http://localhost:4000/api/v1/cart/items, header Authorization: Bearer {{token}}, Content-Type: application/json, body {\"productId\":17,\"quantity\":1}",
+      "Gửi request POST http://localhost:4000/api/v1/cart/coupon, header Authorization: Bearer {{token}}, Content-Type: application/json, body {\"code\":\"TCFIXED100K\"}",
+      "Gửi request PATCH http://localhost:4000/api/v1/cart/items/17, header Authorization: Bearer {{token}}, Content-Type: application/json, body {\"quantity\":2}"
+    ],
+    "data": "AC-006 \"Ốp lưng silicon Nova A5\" (id 17) 79.000 ₫ × 1 = 79.000 ₫ (< 100.000) → × 2 = 158.000 ₫ (> 100.000)",
+    "expected": [
+      {
+        "step": 1,
+        "text": "HTTP 201; type \"FIXED\"; value 100000; minOrderValue 0"
+      },
+      {
+        "step": 3,
+        "text": "HTTP 200; summary = {\"subtotal\":79000,\"discount\":79000,\"shippingFee\":30000,\"total\":30000} (giảm bằng tạm tính, không phải 100.000; tổng không âm)"
+      },
+      {
+        "step": 4,
+        "text": "HTTP 200; summary = {\"subtotal\":158000,\"discount\":100000,\"shippingFee\":30000,\"total\":88000}"
+      }
+    ],
+    "priority": "Trung bình",
+    "testType": "Chức năng",
+    "scenarioType": "Edge case",
+    "technique": "Giá trị biên",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "Không mã mẫu nào chạm được nhánh value > subtotal (sản phẩm rẻ nhất 79.000 ₫ > MOTLAN 25.000 ₫) nên phải tự tạo mã (V-shop-05). Sau khi chạy, reset dữ liệu để xóa mã kiểm thử",
+    "level": "Lead",
+    "skills": "Thiết kế dữ liệu cho nhánh khó chạm tới (FIXED > tạm tính); Postman: tạo mã bằng API admin",
+    "catchesBugs": []
+  },
+  {
+    "id": "TC-PRC-013",
+    "title": "Đặt hàng COD AC-009 với WELCOME10 trên giao diện - Đối soát giỏ hàng, trang thanh toán, chi tiết đơn, API và DB - Bốn số tiền trùng nhau đến từng đồng (251.396 ₫)",
+    "module": "Tính tiền / Đối soát số tiền",
+    "req": "REQ-PRC-05, REQ-PRC-02, REQ-DATA-01",
+    "platform": "Web, API, Database",
+    "preconditions": [
+      "Dữ liệu ở trạng thái mẫu ban đầu (chuẩn bị: gửi POST http://localhost:4000/api/v1/test/reset, header X-Test-Key: qa-secret-key, rồi chờ 10 giây)",
+      "Có user mới (đã xác thực email, giỏ trống, chưa có địa chỉ) tạo bằng POST http://localhost:4000/api/v1/test/users, header X-Test-Key: qa-secret-key, Content-Type: application/json, body {\"email\":\"tc.prc013.<số ngẫu nhiên>@shopqa.test\"}; lưu accessToken trong response vào biến {{token}}",
+      "User của {{token}} có 1 địa chỉ giao hàng, id lưu vào biến {{addressId}} (tạo bằng POST http://localhost:4000/api/v1/addresses, header Authorization: Bearer {{token}}, Content-Type: application/json, body {\"receiverName\":\"Người Nhận Test\",\"phone\":\"0912000111\",\"street\":\"12 Đường Kiểm Thử\",\"ward\":\"Phường Bến Nghé\",\"district\":\"Quận 1\",\"city\":\"TP. Hồ Chí Minh\"})",
+      "Đã đăng nhập trên trình duyệt bằng email của user vừa tạo, mật khẩu Customer@123",
+      "Có quyền đọc DB bằng user qa_readonly / Readonly@123 (Adminer http://localhost:8080 hoặc psql tới localhost:5432, database shopqa)"
+    ],
+    "steps": [
+      "Truy cập http://localhost:3000/products/20",
+      "Chọn nút \"Thêm vào giỏ\"",
+      "Truy cập http://localhost:3000/cart",
+      "Nhập \"WELCOME10\" vào ô \"Mã giảm giá\"",
+      "Chọn nút \"Áp dụng\"",
+      "Ghi lại 4 số trong khối tóm tắt ở trang Giỏ hàng",
+      "Chọn nút \"Thanh toán\"",
+      "Ghi lại 4 số trong khối tóm tắt ở trang \"Thanh toán\"",
+      "Chọn \"Thanh toán khi nhận hàng (COD)\"",
+      "Chọn nút \"Đặt hàng\"",
+      "Quan sát trang chi tiết đơn và biểu tượng giỏ hàng (không tải lại trang)",
+      "Gửi request GET http://localhost:4000/api/v1/orders/{{orderCode}}, header Authorization: Bearer {{token}} ({{orderCode}} lấy từ URL ở bước 10)",
+      "Chạy SQL: SELECT o.subtotal, o.discount, o.shipping_fee, o.total, o.coupon_code, (SELECT sum(i.line_total) FROM order_items i WHERE i.order_id = o.id) AS sum_lines FROM orders o WHERE o.code = '{{orderCode}}';"
+    ],
+    "data": "AC-009 (id 20) 245.995 ₫ × 1; WELCOME10 10% → floor(24.599,5) = 24.599 ₫; phí ship 30.000 ₫; tổng 251.396 ₫",
+    "expected": [
+      {
+        "step": 5,
+        "text": "Thông báo \"Áp dụng mã giảm giá thành công\""
+      },
+      {
+        "step": 6,
+        "text": "Tạm tính \"245.995 ₫\"; Giảm giá (WELCOME10) \"-24.599 ₫\"; Phí vận chuyển \"30.000 ₫\"; Tổng thanh toán \"251.396 ₫\""
+      },
+      {
+        "step": 8,
+        "text": "Bốn số giống hệt bước 6"
+      },
+      {
+        "step": 10,
+        "text": "Thông báo \"Đặt hàng thành công\"; chuyển tới http://localhost:3000/orders/<mã đơn>?placed=1, mã đơn dạng SQ + yyMMdd + 5 chữ số"
+      },
+      {
+        "step": 11,
+        "text": "Khối tóm tắt đơn: Tạm tính \"245.995 ₫\", Giảm giá (WELCOME10) \"-24.599 ₫\", Phí vận chuyển \"30.000 ₫\", Tổng thanh toán \"251.396 ₫\"; biểu tượng giỏ hàng hiển thị \"0\""
+      },
+      {
+        "step": 12,
+        "text": "HTTP 200; subtotal 245995; discount 24599; shippingFee 30000; total 251396; couponCode \"WELCOME10\""
+      },
+      {
+        "step": 13,
+        "text": "1 dòng: 245995 | 24599 | 30000 | 251396 | WELCOME10 | 245995; total = subtotal − discount + shipping_fee"
+      }
+    ],
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Use case",
+    "automation": "Cần tự động hóa",
+    "layer": "E2E",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Lead",
+    "skills": "Đối soát nhiều hệ thống (UI – API – DB); SQL: tổng order_items; thiết kế dữ liệu làm tròn",
+    "catchesBugs": [
+      "B25",
+      "B27",
+      "B04"
+    ]
+  }
+]

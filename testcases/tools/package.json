@@ -1,0 +1,13 @@
+{
+  "name": "shopqa-testcases-builder",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Sinh file ShopQA_TestCases.xlsx từ các file JSON trong testcases/data",
+  "scripts": {
+    "build": "node build-xlsx.mjs --answer-key"
+  },
+  "dependencies": {
+    "exceljs": "^4.4.0"
+  }
+}
