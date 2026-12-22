@@ -1566,5 +1566,54 @@
    }
   ],
   "id": "TC-APV-037"
+ },
+ {
+  "module": "API v2 & tương thích ngược",
+  "platform": "API",
+  "data": "",
+  "priority": "Cao",
+  "testType": "Chức năng",
+  "scenarioType": "Negative",
+  "technique": "Đoán lỗi",
+  "automation": "Cần tự động hóa",
+  "layer": "API",
+  "suite": "Regression",
+  "noAutoReason": "",
+  "notes": "",
+  "level": "Lead",
+  "skills": "Vòng đời của khóa idempotency khi yêu cầu lỗi",
+  "catchesBugs": [],
+  "title": "Khách hàng - Đặt đơn v2 bị từ chối rồi gửi lại cùng Idempotency-Key - Khóa được giải phóng, lần sau đặt được",
+  "req": "REQ-APV-17, REQ-ORD-08",
+  "preconditions": [
+   "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+   "Tạo user: POST http://localhost:4000/api/v1/test/users (header X-Test-Key: qa-secret-key) body {\"email\":\"tc.apv038@shopqa.test\"}; lưu accessToken trong phản hồi vào {{token}}; mọi bước dùng header Authorization: Bearer {{token}}",
+   "Thêm địa chỉ: POST http://localhost:4000/api/v1/addresses body {\"receiverName\":\"Trần Bình\",\"phone\":\"0912345678\",\"street\":\"12 Lê Lợi\",\"ward\":\"Phường 1\",\"district\":\"Quận 1\",\"city\":\"Hà Nội\"}; lưu id vào {{addressId}}; giỏ hàng đang trống"
+  ],
+  "steps": [
+   "Gọi POST http://localhost:4000/api/v2/orders, header Idempotency-Key: apv-038, body {\"addressId\":{{addressId}},\"payment\":{\"method\":\"COD\"}}",
+   "Gọi lại y hệt bước 1",
+   "Gọi POST http://localhost:4000/api/v1/cart/items body {\"productId\":14,\"quantity\":1}, rồi gọi lại y hệt bước 1",
+   "Gọi lại y hệt bước 1 lần nữa"
+  ],
+  "expected": [
+   {
+    "step": 1,
+    "text": "HTTP 422, code CART_EMPTY"
+   },
+   {
+    "step": 2,
+    "text": "HTTP 422, code CART_EMPTY; không phải 409 REQUEST_IN_PROGRESS"
+   },
+   {
+    "step": 3,
+    "text": "HTTP 201; data.code là mã đơn mới; không có header Idempotent-Replayed"
+   },
+   {
+    "step": 4,
+    "text": "HTTP 201; cùng mã đơn ở bước 3; header Idempotent-Replayed: true"
+   }
+  ],
+  "id": "TC-APV-038"
  }
 ]
