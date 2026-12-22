@@ -1,0 +1,1004 @@
+[
+  {
+    "module": "App mobile",
+    "platform": "iOS, Android",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Use case",
+    "automation": "Cần tự động hóa",
+    "layer": "UI",
+    "suite": "Smoke, Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Junior",
+    "skills": "Locator theo testID (tab-home, connection-status)",
+    "catchesBugs": [],
+    "title": "Backend đang chạy - Mở app - Trang chủ báo Đã kết nối và có đủ 5 mục điều hướng",
+    "req": "REQ-MOB-01, REQ-MOB-02, REQ-MOB-03",
+    "preconditions": [
+      "Backend đang chạy ở cổng 4000; app đã được tắt hẳn"
+    ],
+    "steps": [
+      "Mở app ShopQA",
+      "Quan sát thẻ \"Kết nối máy chủ\"",
+      "Chọn lần lượt từng mục ở thanh dưới cùng, từ trái sang phải"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "App mở vào Trang chủ"
+      },
+      {
+        "step": 2,
+        "text": "Có \"Đã kết nối\"; địa chỉ là http://<IP máy đang chạy expo start>:4000 (nếu mobile/.env có EXPO_PUBLIC_API_URL thì là địa chỉ đó); phiên bản máy chủ và phiên bản app"
+      },
+      {
+        "step": 3,
+        "text": "Đúng thứ tự Trang chủ, Sản phẩm, Giỏ hàng, Đơn hàng, Tài khoản; mỗi mục mở màn hình có tiêu đề cùng tên"
+      }
+    ],
+    "id": "TC-MOB-001"
+  },
+  {
+    "module": "App mobile",
+    "platform": "iOS, Android",
+    "data": "customer01@shopqa.test / Customer@123",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Use case",
+    "automation": "Cần tự động hóa",
+    "layer": "UI",
+    "suite": "Smoke, Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Junior",
+    "skills": "Page Object cho mobile, chờ phần tử",
+    "catchesBugs": [],
+    "title": "Khách chưa đăng nhập - Đăng nhập đúng email và mật khẩu - Về tab Tài khoản với thông tin của khách",
+    "req": "REQ-MOB-06, REQ-MOB-07",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+      "App đang ở trạng thái chưa đăng nhập (nếu đã đăng nhập: tab Tài khoản > \"Đăng xuất\")"
+    ],
+    "steps": [
+      "Chọn tab \"Tài khoản\"",
+      "Chọn \"Đăng nhập\"",
+      "Nhập email và mật khẩu ở cột Dữ liệu test, chọn \"Đăng nhập\""
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "Có \"Bạn chưa đăng nhập\", nút \"Đăng nhập\" và \"Đăng ký\""
+      },
+      {
+        "step": 2,
+        "text": "Mở màn hình \"Đăng nhập\" có ô Email, Mật khẩu, nút \"Đăng nhập\", liên kết \"Tạo tài khoản mới\""
+      },
+      {
+        "step": 3,
+        "text": "Quay về tab Tài khoản; có Họ tên, Email customer01@shopqa.test, Số điện thoại, \"Xác thực hai bước: Đang tắt\" và nút \"Đăng xuất\""
+      }
+    ],
+    "id": "TC-MOB-002"
+  },
+  {
+    "module": "App mobile",
+    "platform": "iOS, Android",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Negative",
+    "technique": "Phân vùng tương đương",
+    "automation": "Cần tự động hóa",
+    "layer": "UI",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Junior",
+    "skills": "Kiểm tra validate phía app",
+    "catchesBugs": [],
+    "title": "Khách ở màn hình Đăng nhập - Bỏ trống cả hai ô rồi gửi - Báo lỗi dưới từng ô và không gọi API",
+    "req": "REQ-MOB-07",
+    "preconditions": [
+      "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+      "App đang ở trạng thái chưa đăng nhập (nếu đã đăng nhập: tab Tài khoản > \"Đăng xuất\")",
+      "Mở log backend: docker logs -f shopqa-backend (mỗi dòng là một request: phương thức, đường dẫn, mã HTTP)"
+    ],
+    "steps": [
+      "Mở tab \"Tài khoản\", chọn \"Đăng nhập\"",
+      "Để trống Email và Mật khẩu, chọn \"Đăng nhập\"",
+      "Xem log backend"
+    ],
+    "expected": [
+      {
+        "step": 2,
+        "text": "Dưới ô Email có \"Email là bắt buộc\"; dưới ô Mật khẩu có \"Mật khẩu là bắt buộc\"; vẫn ở màn hình Đăng nhập"
+      },
+      {
+        "step": 3,
+        "text": "Không có dòng POST /api/v1/auth/login"
+      }
+    ],
+    "id": "TC-MOB-003"
+  },
+  {
+    "module": "App mobile",
+    "platform": "iOS, Android",
+    "data": "customer02@shopqa.test / Sai@12345",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Negative",
+    "technique": "Phân vùng tương đương",
+    "automation": "Cần tự động hóa",
+    "layer": "UI",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Junior",
+    "skills": "Kiểm tra thông báo lỗi",
+    "catchesBugs": [],
+    "title": "Khách ở màn hình Đăng nhập - Nhập sai mật khẩu - Hiện thông báo của API và ở lại màn hình",
+    "req": "REQ-MOB-07, REQ-AUTH-12",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+      "App đang ở trạng thái chưa đăng nhập (nếu đã đăng nhập: tab Tài khoản > \"Đăng xuất\")"
+    ],
+    "steps": [
+      "Mở tab \"Tài khoản\", chọn \"Đăng nhập\"",
+      "Nhập customer02@shopqa.test / Sai@12345, chọn \"Đăng nhập\"",
+      "Chọn \"Hiện\" ở ô Mật khẩu rồi chọn \"Ẩn\""
+    ],
+    "expected": [
+      {
+        "step": 2,
+        "text": "Có thông báo \"Email hoặc mật khẩu không đúng\"; vẫn ở màn hình Đăng nhập, ô Email còn nguyên"
+      },
+      {
+        "step": 3,
+        "text": "Chọn \"Hiện\" thì thấy Sai@12345; chọn \"Ẩn\" thì chữ bị che lại"
+      }
+    ],
+    "id": "TC-MOB-004"
+  },
+  {
+    "module": "App mobile",
+    "platform": "iOS, Android",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Use case",
+    "automation": "Cần tự động hóa",
+    "layer": "UI",
+    "suite": "Smoke, Regression",
+    "noAutoReason": "",
+    "notes": "Android viết hoa nút trong hộp thoại: HỦY, ĐĂNG XUẤT",
+    "level": "Junior",
+    "skills": "Xử lý hộp thoại của hệ điều hành",
+    "catchesBugs": [],
+    "title": "Khách đang đăng nhập - Chọn Đăng xuất, thử Hủy rồi đồng ý - Chỉ đăng xuất khi đồng ý",
+    "req": "REQ-MOB-13",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+      "App đang đăng nhập bằng customer02@shopqa.test / Customer@123"
+    ],
+    "steps": [
+      "Mở tab \"Tài khoản\", chọn \"Đăng xuất\"",
+      "Chọn \"Hủy\"",
+      "Chọn \"Đăng xuất\" lần nữa, chọn \"Đăng xuất\" trong hộp thoại"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "Hộp thoại \"Bạn có chắc muốn đăng xuất?\" có \"Hủy\" và \"Đăng xuất\""
+      },
+      {
+        "step": 2,
+        "text": "Hộp thoại đóng; thông tin tài khoản vẫn còn"
+      },
+      {
+        "step": 3,
+        "text": "Tab Tài khoản hiện \"Bạn chưa đăng nhập\""
+      }
+    ],
+    "id": "TC-MOB-005"
+  },
+  {
+    "module": "App mobile",
+    "platform": "iOS, Android",
+    "data": "Họ tên: Khách Di Động; Email: tc.mob006@shopqa.test; SĐT: 0987654321; Mật khẩu và nhập lại: Test@1234",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Use case",
+    "automation": "Cần tự động hóa",
+    "layer": "UI",
+    "suite": "Smoke, Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Junior",
+    "skills": "Nhập form dài, cuộn tới phần tử",
+    "catchesBugs": [],
+    "title": "Khách ở màn hình Đăng ký - Nhập hợp lệ và đồng ý điều khoản - Về màn hình Đăng nhập kèm thông báo thành công",
+    "req": "REQ-MOB-09, REQ-AUTH-05, REQ-AUTH-08",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+      "App đang ở trạng thái chưa đăng nhập (nếu đã đăng nhập: tab Tài khoản > \"Đăng xuất\")"
+    ],
+    "steps": [
+      "Mở tab \"Tài khoản\", chọn \"Đăng ký\"",
+      "Nhập dữ liệu ở cột Dữ liệu test, chưa tích ô đồng ý",
+      "Tích \"Tôi đồng ý với Điều khoản sử dụng\"",
+      "Chọn \"Đăng ký\"",
+      "Quay lại (nút mũi tên trên cùng)"
+    ],
+    "expected": [
+      {
+        "step": 2,
+        "text": "Nút \"Đăng ký\" bị khóa"
+      },
+      {
+        "step": 3,
+        "text": "Nút \"Đăng ký\" bật"
+      },
+      {
+        "step": 4,
+        "text": "Mở màn hình Đăng nhập kèm \"Đăng ký thành công. Vui lòng kiểm tra email để xác thực tài khoản\""
+      },
+      {
+        "step": 5,
+        "text": "Về tab Tài khoản, không trở lại form Đăng ký"
+      }
+    ],
+    "id": "TC-MOB-006"
+  },
+  {
+    "module": "App mobile",
+    "platform": "iOS, Android",
+    "data": "Họ tên: A1; Email: sai; SĐT: 0123; Mật khẩu: test1234; Nhập lại: test123",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Negative",
+    "technique": "Phân vùng tương đương",
+    "automation": "Cần tự động hóa",
+    "layer": "UI",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Mid",
+    "skills": "Kiểm tra nhiều lỗi trong một lần gửi",
+    "catchesBugs": [],
+    "title": "Khách ở màn hình Đăng ký - Nhập sai nhiều ô cùng lúc - Mỗi ô có lỗi riêng và không gọi API",
+    "req": "REQ-MOB-09, REQ-AUTH-01, REQ-AUTH-02, REQ-AUTH-03, REQ-AUTH-04, REQ-AUTH-06",
+    "preconditions": [
+      "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+      "App đang ở trạng thái chưa đăng nhập (nếu đã đăng nhập: tab Tài khoản > \"Đăng xuất\")",
+      "Mở log backend: docker logs -f shopqa-backend (mỗi dòng là một request: phương thức, đường dẫn, mã HTTP)"
+    ],
+    "steps": [
+      "Mở màn hình \"Đăng ký\", nhập dữ liệu ở cột Dữ liệu test",
+      "Tích ô đồng ý, chọn \"Đăng ký\"",
+      "Xem log backend"
+    ],
+    "expected": [
+      {
+        "step": 2,
+        "text": "Họ tên: \"Họ tên từ 2–50 ký tự, chỉ gồm chữ cái và khoảng trắng\"; Email: \"Email không đúng định dạng\"; SĐT: \"Số điện thoại không hợp lệ\"; Mật khẩu: \"Mật khẩu phải từ 8–32 ký tự, gồm chữ hoa, chữ thường, số và ký tự đặc biệt\"; Nhập lại: \"Mật khẩu nhập lại không khớp\"; phía trên nút có \"Vui lòng kiểm tra lại thông tin\""
+      },
+      {
+        "step": 3,
+        "text": "Không có dòng POST /api/v1/auth/register"
+      }
+    ],
+    "id": "TC-MOB-007"
+  },
+  {
+    "module": "App mobile",
+    "platform": "iOS, Android",
+    "data": "Họ tên: Khách Di Động; Email: CUSTOMER02@shopqa.test; Mật khẩu và nhập lại: Test@1234",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Negative",
+    "technique": "Phân vùng tương đương",
+    "automation": "Cần tự động hóa",
+    "layer": "UI",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Mid",
+    "skills": "Email không phân biệt hoa thường",
+    "catchesBugs": [],
+    "title": "Email đã có tài khoản - Đăng ký lại bằng email đó viết hoa - Báo email đã được sử dụng",
+    "req": "REQ-MOB-09, REQ-AUTH-01, REQ-AUTH-07",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+      "App đang ở trạng thái chưa đăng nhập (nếu đã đăng nhập: tab Tài khoản > \"Đăng xuất\")"
+    ],
+    "steps": [
+      "Mở màn hình \"Đăng ký\", nhập dữ liệu ở cột Dữ liệu test, tích ô đồng ý",
+      "Chọn \"Đăng ký\""
+    ],
+    "expected": [
+      {
+        "step": 2,
+        "text": "Có thông báo \"Email đã được sử dụng\"; vẫn ở màn hình Đăng ký, dữ liệu đã nhập còn nguyên"
+      }
+    ],
+    "id": "TC-MOB-008"
+  },
+  {
+    "module": "App mobile",
+    "platform": "iOS, Android",
+    "data": "",
+    "priority": "Trung bình",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Use case",
+    "automation": "Cần tự động hóa",
+    "layer": "E2E",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Mid",
+    "skills": "Kết hợp app và API Mailpit",
+    "catchesBugs": [],
+    "title": "Khách chưa xác thực email đã đăng nhập - Gửi lại email xác thực - Có thông báo và email mới trong Mailpit",
+    "req": "REQ-MOB-06",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+      "App đang đăng nhập bằng unverified@shopqa.test / Customer@123"
+    ],
+    "steps": [
+      "Mở tab \"Tài khoản\"",
+      "Chọn \"Gửi lại email xác thực\"",
+      "Mở http://localhost:8025"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "Có dải \"Email của bạn chưa được xác thực.\""
+      },
+      {
+        "step": 2,
+        "text": "Có \"Nếu email tồn tại và chưa xác thực, chúng tôi đã gửi lại email xác thực\""
+      },
+      {
+        "step": 3,
+        "text": "Có email xác thực mới gửi tới unverified@shopqa.test"
+      }
+    ],
+    "id": "TC-MOB-009"
+  },
+  {
+    "module": "App mobile",
+    "platform": "iOS, Android",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Chuyển trạng thái",
+    "automation": "Cần tự động hóa",
+    "layer": "UI",
+    "suite": "Smoke, Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Mid",
+    "skills": "Vòng đời app: terminate và activate",
+    "catchesBugs": [],
+    "title": "Khách đang đăng nhập - Đóng hẳn app rồi mở lại - Vẫn đăng nhập",
+    "req": "REQ-MOB-10",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+      "App đang đăng nhập bằng customer02@shopqa.test / Customer@123"
+    ],
+    "steps": [
+      "Đóng hẳn app (vuốt khỏi danh sách ứng dụng gần đây)",
+      "Mở lại app, chọn tab \"Tài khoản\""
+    ],
+    "expected": [
+      {
+        "step": 2,
+        "text": "Có thông tin của customer02@shopqa.test, không phải đăng nhập lại"
+      }
+    ],
+    "id": "TC-MOB-010"
+  },
+  {
+    "module": "App mobile",
+    "platform": "iOS, Android",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Edge case",
+    "technique": "Đoán lỗi",
+    "automation": "Manual",
+    "layer": "",
+    "suite": "Regression",
+    "noAutoReason": "Cần thao tác hệ điều hành (tắt mạng, đóng app, gỡ app) mà công cụ UI khó làm ổn định trên cả hai nền tảng",
+    "notes": "",
+    "level": "Mid",
+    "skills": "Kiểm thử mất mạng",
+    "catchesBugs": [],
+    "title": "Khách đang đăng nhập - Mở lại app khi backend tắt - Giữ phiên, báo lỗi kết nối khi kéo làm mới",
+    "req": "REQ-MOB-10, REQ-MOB-04",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+      "App đang đăng nhập bằng customer02@shopqa.test / Customer@123"
+    ],
+    "steps": [
+      "Đóng hẳn app, chạy docker stop shopqa-backend",
+      "Mở lại app, chọn tab \"Tài khoản\"",
+      "Kéo màn hình xuống để làm mới",
+      "Chạy docker start shopqa-backend, chờ 10 giây, kéo làm mới lần nữa"
+    ],
+    "expected": [
+      {
+        "step": 2,
+        "text": "Vẫn có thông tin của customer02@shopqa.test"
+      },
+      {
+        "step": 3,
+        "text": "Có \"Không kết nối được máy chủ. Vui lòng kiểm tra mạng và thử lại\"; thông tin tài khoản vẫn còn"
+      },
+      {
+        "step": 4,
+        "text": "Thông báo lỗi biến mất, thông tin tài khoản vẫn còn"
+      }
+    ],
+    "id": "TC-MOB-011"
+  },
+  {
+    "module": "App mobile",
+    "platform": "iOS, Android",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Use case",
+    "automation": "Cần tự động hóa",
+    "layer": "E2E",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Mid",
+    "skills": "Lấy TOTP qua API hỗ trợ test",
+    "catchesBugs": [],
+    "title": "Khách đã bật 2FA - Đăng nhập đúng mật khẩu và mã từ ứng dụng - Vào được tài khoản",
+    "req": "REQ-MOB-08, REQ-MFA-04",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Tạo user: POST http://localhost:4000/api/v1/test/users (header X-Test-Key: qa-secret-key) body {\"email\":\"tc.mob012@shopqa.test\",\"fullName\":\"Khách Di Động\",\"twoFactor\":true}; mật khẩu Customer@123; lưu twoFactor.recoveryCodes",
+      "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+      "App đang ở trạng thái chưa đăng nhập (nếu đã đăng nhập: tab Tài khoản > \"Đăng xuất\")"
+    ],
+    "steps": [
+      "Mở màn hình \"Đăng nhập\", nhập tc.mob012@shopqa.test / Customer@123, chọn \"Đăng nhập\"",
+      "Chọn \"Xác nhận\" khi ô mã còn trống",
+      "Lấy mã: GET http://localhost:4000/api/v1/test/users/tc.mob012@shopqa.test/totp (header X-Test-Key: qa-secret-key), đọc trường code",
+      "Nhập mã, chọn \"Xác nhận\""
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "Mở màn hình \"Xác thực hai bước\"; chưa đăng nhập"
+      },
+      {
+        "step": 2,
+        "text": "Có \"Mã xác thực là bắt buộc\""
+      },
+      {
+        "step": 3,
+        "text": "HTTP 200, code gồm 6 chữ số"
+      },
+      {
+        "step": 4,
+        "text": "Vào tab Tài khoản, \"Xác thực hai bước: Đang bật\""
+      }
+    ],
+    "id": "TC-MOB-012"
+  },
+  {
+    "module": "App mobile",
+    "platform": "iOS, Android",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Chuyển trạng thái",
+    "automation": "Cần tự động hóa",
+    "layer": "E2E",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Mid",
+    "skills": "Dữ liệu dùng một lần",
+    "catchesBugs": [],
+    "title": "Khách đã bật 2FA ở bước nhập mã - Đổi sang mã khôi phục - Dùng được một lần, lần sau bị từ chối",
+    "req": "REQ-MOB-08, REQ-MFA-07",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Tạo user: POST http://localhost:4000/api/v1/test/users (header X-Test-Key: qa-secret-key) body {\"email\":\"tc.mob013@shopqa.test\",\"fullName\":\"Khách Di Động\",\"twoFactor\":true}; mật khẩu Customer@123; lưu mã khôi phục đầu tiên vào {{rc}}",
+      "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+      "App đang ở trạng thái chưa đăng nhập (nếu đã đăng nhập: tab Tài khoản > \"Đăng xuất\")"
+    ],
+    "steps": [
+      "Đăng nhập tc.mob013@shopqa.test / Customer@123, nhập 12 vào ô mã",
+      "Chọn \"Dùng mã khôi phục\"",
+      "Nhập {{rc}}, chọn \"Xác nhận\"",
+      "Đăng xuất, đăng nhập lại tới bước nhập mã, dùng lại {{rc}}"
+    ],
+    "expected": [
+      {
+        "step": 2,
+        "text": "Ô đổi thành \"Mã khôi phục\" và trống"
+      },
+      {
+        "step": 3,
+        "text": "Đăng nhập thành công"
+      },
+      {
+        "step": 4,
+        "text": "Có \"Mã khôi phục không đúng\", vẫn ở bước nhập mã"
+      }
+    ],
+    "id": "TC-MOB-013"
+  },
+  {
+    "module": "App mobile",
+    "platform": "Android",
+    "data": "",
+    "priority": "Trung bình",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Chuyển trạng thái",
+    "automation": "Cần tự động hóa",
+    "layer": "UI",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Mid",
+    "skills": "Hành vi riêng của Android",
+    "catchesBugs": [],
+    "title": "Android ở bước nhập mã 2FA - Bấm nút Back của máy - Về bước mật khẩu, email còn, mật khẩu trống",
+    "req": "REQ-MOB-08",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Tạo user: POST http://localhost:4000/api/v1/test/users (header X-Test-Key: qa-secret-key) body {\"email\":\"tc.mob014@shopqa.test\",\"fullName\":\"Khách Di Động\",\"twoFactor\":true}; mật khẩu Customer@123",
+      "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+      "App đang ở trạng thái chưa đăng nhập (nếu đã đăng nhập: tab Tài khoản > \"Đăng xuất\")"
+    ],
+    "steps": [
+      "Đăng nhập tc.mob014@shopqa.test / Customer@123",
+      "Bấm nút Back của Android (nếu bàn phím đang mở thì bấm hai lần)"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "Mở bước \"Xác thực hai bước\""
+      },
+      {
+        "step": 2,
+        "text": "Về bước mật khẩu: ô Email còn tc.mob014@shopqa.test, ô Mật khẩu trống"
+      }
+    ],
+    "id": "TC-MOB-014"
+  },
+  {
+    "module": "App mobile",
+    "platform": "iOS, Android",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Negative",
+    "technique": "Phân vùng tương đương",
+    "automation": "Cần tự động hóa",
+    "layer": "UI",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Mid",
+    "skills": "Trạng thái tài khoản",
+    "catchesBugs": [],
+    "title": "Khách bị admin khóa - Đăng nhập trên app - Hiện thông báo tài khoản bị khóa",
+    "req": "REQ-MOB-07, REQ-AUTH-14",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+      "App đang ở trạng thái chưa đăng nhập (nếu đã đăng nhập: tab Tài khoản > \"Đăng xuất\")"
+    ],
+    "steps": [
+      "Mở màn hình \"Đăng nhập\", nhập blocked@shopqa.test / Customer@123, chọn \"Đăng nhập\""
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "Có \"Tài khoản đã bị khóa. Vui lòng liên hệ hỗ trợ\"; không đăng nhập"
+      }
+    ],
+    "id": "TC-MOB-015"
+  },
+  {
+    "module": "App mobile",
+    "platform": "Android, Web",
+    "data": "",
+    "priority": "Trung bình",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Kinh nghiệm",
+    "automation": "Cần tự động hóa",
+    "layer": "UI",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Mid",
+    "skills": "Đọc cây giao diện, chọn locator",
+    "catchesBugs": [],
+    "title": "App ở màn hình Đăng nhập trên Android - Đọc cây giao diện - Phần tử chính có testID cùng tên với website",
+    "req": "REQ-MOB-05",
+    "preconditions": [
+      "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+      "App đang ở trạng thái chưa đăng nhập (nếu đã đăng nhập: tab Tài khoản > \"Đăng xuất\")",
+      "Máy Android nối adb"
+    ],
+    "steps": [
+      "Mở màn hình \"Đăng nhập\" trên app",
+      "Chạy adb shell uiautomator dump /sdcard/ui.xml rồi adb shell cat /sdcard/ui.xml",
+      "Mở http://localhost:3000/login, đọc data-testid của các phần tử tương ứng"
+    ],
+    "expected": [
+      {
+        "step": 2,
+        "text": "Có resource-id login-email, login-password, login-password-toggle, login-submit, register-link"
+      },
+      {
+        "step": 3,
+        "text": "Website có data-testid cùng tên cho từng phần tử trên"
+      }
+    ],
+    "id": "TC-MOB-016"
+  },
+  {
+    "module": "App mobile",
+    "platform": "iOS, Android",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Edge case",
+    "technique": "Đoán lỗi",
+    "automation": "Cần tự động hóa",
+    "layer": "UI",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Senior",
+    "skills": "Chạm liên tiếp, đối chiếu log",
+    "catchesBugs": [],
+    "title": "Khách đã nhập đúng thông tin - Chạm nút Đăng nhập nhiều lần thật nhanh - Chỉ có một yêu cầu đăng nhập",
+    "req": "REQ-MOB-07",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+      "App đang ở trạng thái chưa đăng nhập (nếu đã đăng nhập: tab Tài khoản > \"Đăng xuất\")",
+      "Mở log backend: docker logs -f shopqa-backend (mỗi dòng là một request: phương thức, đường dẫn, mã HTTP)"
+    ],
+    "steps": [
+      "Mở màn hình \"Đăng nhập\", nhập customer03@shopqa.test / Customer@123",
+      "Chạm \"Đăng nhập\" 3 lần trong khoảng 0,3 giây",
+      "Xem log backend"
+    ],
+    "expected": [
+      {
+        "step": 2,
+        "text": "Về tab Tài khoản với thông tin của customer03"
+      },
+      {
+        "step": 3,
+        "text": "Có đúng 1 dòng POST /api/v1/auth/login"
+      }
+    ],
+    "id": "TC-MOB-017"
+  },
+  {
+    "module": "App mobile",
+    "platform": "iOS, Android",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Bảo mật",
+    "scenarioType": "Negative",
+    "technique": "Giá trị biên",
+    "automation": "Cần tự động hóa",
+    "layer": "UI",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "Nếu 000000 trùng mã thật (rất hiếm) thì dùng 111111",
+    "level": "Senior",
+    "skills": "Biên số lần thử",
+    "catchesBugs": [],
+    "title": "Khách đã bật 2FA - Nhập sai mã 5 lần - Về bước mật khẩu với ô trống và thông báo của API",
+    "req": "REQ-MOB-08, REQ-MFA-05",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Tạo user: POST http://localhost:4000/api/v1/test/users (header X-Test-Key: qa-secret-key) body {\"email\":\"tc.mob018@shopqa.test\",\"fullName\":\"Khách Di Động\",\"twoFactor\":true}; mật khẩu Customer@123",
+      "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+      "App đang ở trạng thái chưa đăng nhập (nếu đã đăng nhập: tab Tài khoản > \"Đăng xuất\")"
+    ],
+    "steps": [
+      "Đăng nhập tc.mob018@shopqa.test / Customer@123",
+      "Nhập mã 000000, chọn \"Xác nhận\" 4 lần, mỗi lần chờ có thông báo",
+      "Chọn \"Xác nhận\" lần thứ 5"
+    ],
+    "expected": [
+      {
+        "step": 2,
+        "text": "Mỗi lần có \"Mã xác thực không đúng hoặc đã hết hạn\", vẫn ở bước nhập mã"
+      },
+      {
+        "step": 3,
+        "text": "Về bước mật khẩu, ô Mật khẩu trống, có \"Nhập sai mã quá 5 lần. Vui lòng đăng nhập lại bằng mật khẩu\""
+      }
+    ],
+    "id": "TC-MOB-018"
+  },
+  {
+    "module": "App mobile",
+    "platform": "iOS, Android",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Chuyển trạng thái",
+    "automation": "Cần tự động hóa",
+    "layer": "E2E",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Senior",
+    "skills": "Token, refresh, đọc log",
+    "catchesBugs": [],
+    "title": "Access token đã hết hạn - Mở lại tab Tài khoản - App tự gia hạn một lần, khách không bị gián đoạn",
+    "req": "REQ-MOB-11, REQ-AUTH-18",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Đặt ACCESS_TOKEN_TTL_SECONDS=30 trong file .env ở thư mục gốc rồi chạy docker compose up -d backend; khi xong trả về 900 và chạy lại lệnh",
+      "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+      "App đang đăng nhập bằng customer02@shopqa.test / Customer@123",
+      "Mở log backend: docker logs -f shopqa-backend (mỗi dòng là một request: phương thức, đường dẫn, mã HTTP)"
+    ],
+    "steps": [
+      "Chọn tab \"Trang chủ\", chờ 35 giây",
+      "Chọn tab \"Tài khoản\"",
+      "Xem log backend từ lúc chọn tab"
+    ],
+    "expected": [
+      {
+        "step": 2,
+        "text": "Có thông tin của customer02, không có thông báo lỗi hay màn hình Đăng nhập"
+      },
+      {
+        "step": 3,
+        "text": "GET /api/v1/users/me trả 401, đúng 1 dòng POST /api/v1/auth/refresh trả 200, rồi GET /api/v1/users/me trả 200"
+      }
+    ],
+    "id": "TC-MOB-019"
+  },
+  {
+    "module": "App mobile",
+    "platform": "iOS, Android",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Bảo mật",
+    "scenarioType": "Negative",
+    "technique": "Chuyển trạng thái",
+    "automation": "Cần tự động hóa",
+    "layer": "E2E",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Senior",
+    "skills": "Thu hồi phiên từ thiết bị khác",
+    "catchesBugs": [],
+    "title": "Phiên đã bị thu hồi từ website - Mở lại tab Tài khoản - Về màn hình Đăng nhập kèm thông báo hết phiên",
+    "req": "REQ-MOB-12",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Đặt ACCESS_TOKEN_TTL_SECONDS=30 trong file .env ở thư mục gốc rồi chạy docker compose up -d backend; khi xong trả về 900 và chạy lại lệnh",
+      "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+      "App đang đăng nhập bằng customer02@shopqa.test / Customer@123"
+    ],
+    "steps": [
+      "Đăng nhập API: POST http://localhost:4000/api/v1/auth/login với customer02, lưu accessToken; gọi POST http://localhost:4000/api/v1/auth/logout-all với token đó",
+      "Trên app chọn tab \"Trang chủ\", chờ 35 giây",
+      "Chọn tab \"Tài khoản\"",
+      "Đóng hẳn app, mở lại, chọn tab \"Tài khoản\""
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "logout-all trả HTTP 204"
+      },
+      {
+        "step": 3,
+        "text": "Mở màn hình Đăng nhập kèm \"Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại\""
+      },
+      {
+        "step": 4,
+        "text": "Có \"Bạn chưa đăng nhập\""
+      }
+    ],
+    "id": "TC-MOB-020"
+  },
+  {
+    "module": "App mobile",
+    "platform": "iOS, Android",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Bảo mật",
+    "scenarioType": "Negative",
+    "technique": "Chuyển trạng thái",
+    "automation": "Cần tự động hóa",
+    "layer": "E2E",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Senior",
+    "skills": "Phối hợp API admin và app",
+    "catchesBugs": [],
+    "title": "Khách đang dùng app - Admin khóa tài khoản - App đăng xuất kèm thông báo tài khoản bị khóa",
+    "req": "REQ-MOB-12, REQ-RBAC-03",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Tạo user: POST http://localhost:4000/api/v1/test/users (header X-Test-Key: qa-secret-key) body {\"email\":\"tc.mob021@shopqa.test\",\"fullName\":\"Khách Di Động\"}; mật khẩu Customer@123; lưu user.id vào {{uid}}",
+      "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+      "App đang đăng nhập bằng tc.mob021@shopqa.test / Customer@123"
+    ],
+    "steps": [
+      "Đăng nhập API bằng admin@shopqa.test / Admin@123, gọi PATCH http://localhost:4000/api/v1/admin/users/{{uid}}/status body {\"status\":\"blocked\"}",
+      "Trên app chọn tab \"Trang chủ\" rồi chọn tab \"Tài khoản\""
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "HTTP 200"
+      },
+      {
+        "step": 2,
+        "text": "Mở màn hình Đăng nhập kèm \"Tài khoản đã bị khóa. Vui lòng liên hệ hỗ trợ\""
+      }
+    ],
+    "id": "TC-MOB-021"
+  },
+  {
+    "module": "App mobile",
+    "platform": "iOS, Android",
+    "data": "",
+    "priority": "Trung bình",
+    "testType": "Chức năng",
+    "scenarioType": "Edge case",
+    "technique": "Đoán lỗi",
+    "automation": "Manual",
+    "layer": "",
+    "suite": "Regression",
+    "noAutoReason": "Cần thao tác hệ điều hành (tắt mạng, đóng app, gỡ app) mà công cụ UI khó làm ổn định trên cả hai nền tảng",
+    "notes": "",
+    "level": "Senior",
+    "skills": "Kiểm thử mất mạng",
+    "catchesBugs": [],
+    "title": "Khách đang đăng nhập, backend tắt - Đăng xuất - Đăng xuất được trên máy, mở lại app vẫn là khách",
+    "req": "REQ-MOB-13",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+      "App đang đăng nhập bằng customer02@shopqa.test / Customer@123"
+    ],
+    "steps": [
+      "Chạy docker stop shopqa-backend",
+      "Tab \"Tài khoản\" > \"Đăng xuất\" > \"Đăng xuất\"",
+      "Chạy docker start shopqa-backend, chờ 10 giây; đóng hẳn app, mở lại, chọn tab \"Tài khoản\""
+    ],
+    "expected": [
+      {
+        "step": 2,
+        "text": "Có \"Bạn chưa đăng nhập\""
+      },
+      {
+        "step": 3,
+        "text": "Vẫn là \"Bạn chưa đăng nhập\""
+      }
+    ],
+    "id": "TC-MOB-022"
+  },
+  {
+    "module": "App mobile",
+    "platform": "Android",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Bảo mật",
+    "scenarioType": "Negative",
+    "technique": "Kinh nghiệm",
+    "automation": "Manual",
+    "layer": "",
+    "suite": "Regression",
+    "noAutoReason": "Cần người đọc và đánh giá log; dễ báo nhầm do log của app khác",
+    "notes": "",
+    "level": "Senior",
+    "skills": "adb logcat, bảo mật dữ liệu trên máy",
+    "catchesBugs": [],
+    "title": "Khách vừa đăng nhập trên Android - Đọc log của máy - Không có mật khẩu hay token",
+    "req": "REQ-MOB-10",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+      "App đang ở trạng thái chưa đăng nhập (nếu đã đăng nhập: tab Tài khoản > \"Đăng xuất\")",
+      "Máy Android nối adb; chạy adb logcat -c để xóa log cũ"
+    ],
+    "steps": [
+      "Chạy adb logcat > log.txt, đăng nhập customer02@shopqa.test / Customer@123 trên app, chờ 5 giây rồi dừng lệnh",
+      "Tìm trong log.txt các chuỗi: Customer@123, eyJ, refreshToken"
+    ],
+    "expected": [
+      {
+        "step": 2,
+        "text": "Không có dòng nào của app chứa các chuỗi trên"
+      }
+    ],
+    "id": "TC-MOB-023"
+  },
+  {
+    "module": "App mobile",
+    "platform": "iOS, Android",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Edge case",
+    "technique": "Bảng quyết định",
+    "automation": "Manual",
+    "layer": "",
+    "suite": "Regression",
+    "noAutoReason": "Cần proxy giữa điện thoại và máy chủ để giả lập lỗi đúng lúc refresh",
+    "notes": "",
+    "level": "Lead",
+    "skills": "Giả lập lỗi bằng proxy, bảng quyết định 401/403/429/5xx/mất mạng",
+    "catchesBugs": [],
+    "title": "Refresh thất bại vì máy chủ lỗi - Mở tab Tài khoản khi token hết hạn - Giữ phiên, chạy lại được khi máy chủ phục hồi",
+    "req": "REQ-MOB-12, REQ-MOB-11",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Đặt ACCESS_TOKEN_TTL_SECONDS=30 trong file .env ở thư mục gốc rồi chạy docker compose up -d backend; khi xong trả về 900 và chạy lại lệnh",
+      "Cài Charles, Proxyman hoặc mitmproxy; đặt proxy trên điện thoại trỏ về máy tính",
+      "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+      "App đang đăng nhập bằng customer02@shopqa.test / Customer@123"
+    ],
+    "steps": [
+      "Tạo luật trên proxy: POST */api/v1/auth/refresh trả HTTP 503",
+      "Chọn tab \"Trang chủ\", chờ 35 giây, chọn tab \"Tài khoản\", kéo để làm mới",
+      "Đổi luật thành HTTP 429, kéo làm mới",
+      "Tắt luật, kéo làm mới"
+    ],
+    "expected": [
+      {
+        "step": 2,
+        "text": "Có thông báo lỗi; thông tin tài khoản vẫn còn, không về màn hình Đăng nhập"
+      },
+      {
+        "step": 3,
+        "text": "Vẫn giữ phiên"
+      },
+      {
+        "step": 4,
+        "text": "Thông báo lỗi biến mất, có thông tin của customer02"
+      }
+    ],
+    "id": "TC-MOB-024"
+  }
+]

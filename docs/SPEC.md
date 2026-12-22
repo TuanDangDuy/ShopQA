@@ -637,4 +637,17 @@ Quy tắc nghiệp vụ, cách hiển thị tiền và thời gian giống websi
 - **REQ-MOB-02 – Điều hướng:** Thanh dưới cùng có 5 mục theo thứ tự: Trang chủ, Sản phẩm, Giỏ hàng, Đơn hàng, Tài khoản. Mở app vào Trang chủ. Deep link `shopqa://` tới đường dẫn không tồn tại → màn hình `Không tìm thấy màn hình này` có nút `Về trang chủ`.
 - **REQ-MOB-03 – Trạng thái kết nối:** Trang chủ tự gọi `GET /api/v1/health` khi mở. Thành công → `Đã kết nối` và phiên bản máy chủ; thất bại → `Mất kết nối` kèm lý do. Nút `Kiểm tra lại` bị khóa trong lúc đang kiểm tra.
 - **REQ-MOB-04 – Lỗi mạng:** Không gọi được máy chủ → `Không kết nối được máy chủ. Vui lòng kiểm tra mạng và thử lại`. Quá 15 giây chưa có phản hồi → `Máy chủ phản hồi quá lâu. Vui lòng thử lại`. Máy chủ trả lỗi nghiệp vụ → hiển thị đúng thông báo của API.
-- **REQ-MOB-05 – Định danh phần tử:** Phần tử chính có `testID` ổn định.
+- **REQ-MOB-05 – Định danh phần tử:** Phần tử chính có `testID` ổn định. Phần tử cùng chức năng với website dùng cùng tên với `data-testid` (ví dụ `login-email`).
+
+### 25.2 Tài khoản và phiên đăng nhập
+
+Quy tắc dữ liệu, mã lỗi và thông báo của API theo mục 2 và mục 22. **Chưa có trên app:** đăng nhập bằng Google, quên mật khẩu, bật hoặc tắt 2FA, sửa hồ sơ, sổ địa chỉ, quản lý phiên (dùng website).
+
+- **REQ-MOB-06 – Tab Tài khoản:** Chưa đăng nhập → `Bạn chưa đăng nhập` cùng nút `Đăng nhập`, `Đăng ký`. Đã đăng nhập → Họ tên, Email, Số điện thoại (`Chưa có` nếu trống), trạng thái xác thực hai bước (`Đang bật` hoặc `Đang tắt`) và nút `Đăng xuất`. Tài khoản chưa xác thực email có thêm dải `Email của bạn chưa được xác thực.` và nút `Gửi lại email xác thực`, bấm xong hiện thông báo của API.
+- **REQ-MOB-07 – Đăng nhập:** Màn hình gồm Email, Mật khẩu (có nút hiện hoặc ẩn), nút `Đăng nhập`, liên kết `Tạo tài khoản mới`. Bỏ trống → `Email là bắt buộc`, `Mật khẩu là bắt buộc` và không gọi API. Lỗi khác hiện đúng thông báo của API. Thành công → quay về màn hình trước đó. Trong lúc chờ phản hồi, nút bị khóa; bấm nhiều lần chỉ gửi một yêu cầu.
+- **REQ-MOB-08 – Xác thực hai bước:** Tài khoản đã bật 2FA chuyển sang bước nhập mã theo REQ-MFA-17 (không có nút Google). Nút Back của Android ở bước này quay về bước mật khẩu. Hết phiên chờ hoặc sai 5 lần → về bước mật khẩu, ô mật khẩu trống, kèm thông báo của API.
+- **REQ-MOB-09 – Đăng ký:** Các ô, quy tắc và thông báo theo REQ-AUTH-01..07. Nút `Đăng ký` chỉ bật khi đã tích ô đồng ý. Thành công → về màn hình Đăng nhập kèm `Đăng ký thành công. Vui lòng kiểm tra email để xác thực tài khoản`; nút quay lại không trở về form đăng ký.
+- **REQ-MOB-10 – Lưu phiên:** Token chỉ lưu trong kho bảo mật của hệ điều hành (iOS Keychain, Android Keystore), không ghi ra log. Đóng hẳn app rồi mở lại vẫn đăng nhập, kể cả khi đang mất mạng. Hành vi đã biết: iOS có thể giữ Keychain khi gỡ app, nên cài lại có thể vẫn còn phiên; Android thì mất.
+- **REQ-MOB-11 – Tự gia hạn:** Access token hết hạn → app tự refresh một lần rồi gửi lại yêu cầu, người dùng không thấy gián đoạn. Nhiều yêu cầu cùng gặp 401 chỉ gọi `POST /auth/refresh` **một** lần (vì REQ-AUTH-17 thu hồi mọi phiên khi dùng lại token cũ).
+- **REQ-MOB-12 – Hết phiên:** Máy chủ từ chối refresh token (401) → xóa phiên trên máy, mở màn hình Đăng nhập kèm `Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại`. Tài khoản bị admin khóa (403 `ACCOUNT_BLOCKED`) → cũng xóa phiên, kèm thông báo của API. Refresh thất bại vì mất mạng hoặc máy chủ lỗi (429, 5xx) → **giữ** phiên và báo lỗi như REQ-MOB-04.
+- **REQ-MOB-13 – Đăng xuất:** Bấm `Đăng xuất` hiện hộp thoại `Bạn có chắc muốn đăng xuất?` với `Hủy` và `Đăng xuất`. Đồng ý → thu hồi refresh token (REQ-AUTH-19) và xóa phiên trên máy. Mất mạng vẫn đăng xuất được trên máy.

@@ -1,5 +1,6 @@
-// Lớp gọi API. Đăng nhập và tự refresh token sẽ thêm cùng phần tài khoản.
+// Lớp gọi API: tự gắn token, tự refresh khi access token hết hạn (REQ-MOB-11, 12)
 import { config } from './config';
+import { expireSession, getSession, setSession } from './session';
 
 export class ApiError extends Error {
   constructor(status, { code, message, details } = {}) {
@@ -21,13 +22,13 @@ function toApiError(status, data) {
   return new ApiError(status, { code: data?.code, message: data?.detail, details: data?.errors });
 }
 
-async function request(version, path, { method = 'GET', body, headers = {} } = {}) {
+async function send(version, path, { method = 'GET', body, headers = {} } = {}, accessToken) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), config.requestTimeoutMs);
   try {
     const res = await fetch(`${config.apiUrl}/api/${version}${path}`, {
       method,
-      headers: { Accept: 'application/json', ...(body !== undefined && { 'Content-Type': 'application/json' }), ...headers },
+      headers: { Accept: 'application/json', ...(body !== undefined && { 'Content-Type': 'application/json' }), ...(accessToken && { Authorization: `Bearer ${accessToken}` }), ...headers },
       body: body !== undefined ? JSON.stringify(body) : undefined,
       signal: controller.signal,
     });
@@ -46,6 +47,49 @@ async function request(version, path, { method = 'GET', body, headers = {} } = {
     throw new ApiError(0, { code: 'NETWORK_ERROR', message: 'Không kết nối được máy chủ. Vui lòng kiểm tra mạng và thử lại' });
   } finally {
     clearTimeout(timer);
+  }
+}
+
+let refreshing = null;
+/** Nhiều yêu cầu cùng gặp 401 dùng chung một lần refresh: gửi lại token cũ sẽ bị thu hồi mọi phiên (REQ-AUTH-17) */
+function refreshSession() {
+  refreshing ??= doRefresh().finally(() => {
+    refreshing = null;
+  });
+  return refreshing;
+}
+
+async function doRefresh() {
+  const { refreshToken } = getSession();
+  const unchanged = () => getSession()?.refreshToken === refreshToken;
+  let data;
+  try {
+    data = await send('v1', '/auth/refresh', { method: 'POST', body: { refreshToken } });
+  } catch (err) {
+    // Chỉ xóa phiên khi máy chủ từ chối; mất mạng, 429 hay 5xx thì giữ lại
+    if (unchanged() && err.status === 401) expireSession('Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại');
+    if (unchanged() && err.code === 'ACCOUNT_BLOCKED') expireSession(err.message);
+    throw err;
+  }
+  if (unchanged()) {
+    await setSession({ accessToken: data.accessToken, refreshToken: data.refreshToken, user: data.user });
+  } else {
+    // Người dùng đã đăng xuất trong lúc chờ: thu hồi luôn token vừa được cấp
+    send('v1', '/auth/logout', { method: 'POST', body: { refreshToken: data.refreshToken } }).catch(() => {});
+  }
+}
+
+async function request(version, path, options) {
+  const token = getSession()?.accessToken;
+  try {
+    return await send(version, path, options, token);
+  } catch (err) {
+    if (!token || !getSession()) throw err;
+    if (err.code === 'ACCOUNT_BLOCKED') expireSession(err.message);
+    if (err.code !== 'UNAUTHORIZED') throw err;
+    // Token khác nghĩa là một yêu cầu khác vừa refresh xong, chỉ cần gửi lại
+    if (getSession().accessToken === token) await refreshSession();
+    return send(version, path, options, getSession()?.accessToken);
   }
 }
 

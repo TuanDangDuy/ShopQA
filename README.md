@@ -84,7 +84,7 @@ Email: muốn xem email thì cài Mailpit (`brew install mailpit`, rồi chạy 
 
 ## App mobile
 
-App iOS và Android viết bằng React Native + Expo (SDK 58), nằm trong `mobile/`, dùng chung backend với website. **Đang phát triển:** hiện có khung app, thanh điều hướng 5 mục và màn hình kiểm tra kết nối. Quy tắc: mục 25 của [docs/SPEC.md](docs/SPEC.md).
+App iOS và Android viết bằng React Native + Expo (SDK 58), nằm trong `mobile/`, dùng chung backend với website. **Đang phát triển:** hiện có đăng ký, đăng nhập (kèm mã 2FA), giữ phiên và đăng xuất; các tab Sản phẩm, Giỏ hàng, Đơn hàng chưa có nội dung. Test case: sheet "9. App mobile". Quy tắc: mục 25 của [docs/SPEC.md](docs/SPEC.md).
 
 Chạy backend trước (xem [Cài đặt](#cài-đặt)), rồi:
 
@@ -111,6 +111,8 @@ cd mobile && npm run ios
 Yêu cầu: Android cần Android Studio (SDK 37) và một máy ảo; iOS cần macOS với Xcode 26.4 trở lên và một iOS Simulator runtime.
 
 Nếu Expo Go báo `Failed to download remote update`, đóng hẳn Expo Go rồi mở lại (Expo Go phải là bản 58.x).
+
+Muốn thử tự gia hạn phiên mà không phải chờ 15 phút: đặt `ACCESS_TOKEN_TTL_SECONDS=30` trong `.env` ở thư mục gốc rồi chạy `docker compose up -d backend`; xong nhớ trả về `900`.
 
 App tự tìm địa chỉ backend. Nếu báo `Mất kết nối`, tạo `mobile/.env` từ `mobile/.env.example`, điền `EXPO_PUBLIC_API_URL` (ví dụ `http://192.168.1.10:4000`) rồi chạy lại `npm start`. App cho phép HTTP không mã hóa vì chỉ dùng với backend trên máy local.
 

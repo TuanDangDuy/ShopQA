@@ -10,7 +10,9 @@
       "supportsTablet": true,
       "bundleIdentifier": "com.shopqa.mobile",
       "infoPlist": {
-        "NSAppTransportSecurity": { "NSAllowsArbitraryLoads": true }
+        "NSAppTransportSecurity": {
+          "NSAllowsArbitraryLoads": true
+        }
       }
     },
     "android": {
@@ -26,7 +28,15 @@
       "expo-router",
       "expo-status-bar",
       "expo-font",
-      ["expo-build-properties", { "android": { "usesCleartextTraffic": true } }]
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "usesCleartextTraffic": true
+          }
+        }
+      ],
+      "expo-secure-store"
     ]
   }
 }

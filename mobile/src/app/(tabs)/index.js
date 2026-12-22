@@ -1,17 +1,8 @@
-import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { Button, Card } from '../../components/ui';
+import { ActivityIndicator, ScrollView, StyleSheet, Text } from 'react-native';
+import { Button, Card, Row } from '../../components/ui';
 import { config } from '../../config';
 import { useHealth } from '../../hooks/useHealth';
 import { colors } from '../../theme';
-
-function Row({ label, value, testID }) {
-  return (
-    <View style={styles.row}>
-      <Text style={styles.label}>{label}</Text>
-      <Text testID={testID} style={styles.value}>{value}</Text>
-    </View>
-  );
-}
 
 export default function Home() {
   const { state, data, error, retry } = useHealth();
@@ -50,7 +41,4 @@ const styles = StyleSheet.create({
   status: { fontSize: 16, fontWeight: '600' },
   ok: { color: colors.success },
   error: { color: colors.danger },
-  row: { gap: 2 },
-  label: { fontSize: 13, color: colors.muted },
-  value: { fontSize: 15, color: colors.text },
 });
