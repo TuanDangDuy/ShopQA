@@ -5,6 +5,7 @@ import { requireAuth } from '../middleware/auth.js';
 import { AppError, E, asyncRouter } from '../utils/errors.js';
 import { MAX_INT, rules, validate } from '../utils/validate.js';
 import { escapeLike, maskName, sleep } from '../utils/helpers.js';
+import { attachFlash, toFlashBrief } from '../services/flash.js';
 
 const r = asyncRouter();
 
@@ -20,6 +21,8 @@ export const toProductDto = (p) => {
     price: p.price,
     salePrice: p.sale_price,
     effectivePrice: effective,
+    currentPrice: p.flash && (p.flash.state === 'LIVE' || p.flash.state === 'SOLD_OUT') ? p.flash.flash_price : effective,
+    flashSale: p.flash ? toFlashBrief(p.flash) : null,
     discountPercent: p.sale_price ? Math.round(((p.price - p.sale_price) / p.price) * 100) : 0,
     stock: p.stock,
     inStock: p.stock > 0,
@@ -131,6 +134,7 @@ r.get('/products', validate(listSchema, 'query'), async (req, res) => {
       await sleep(120);
     }
   }
+  await attachFlash(pool, rows);
   res.json({ items: rows.map(toProductDto), meta: { page, limit, total, totalPages: Math.ceil(total / limit) } });
 });
 
@@ -148,7 +152,9 @@ async function findVisibleProduct(idOrSlug) {
 }
 
 r.get('/products/:id', async (req, res) => {
-  res.json(toProductDto(await findVisibleProduct(req.params.id)));
+  const p = await findVisibleProduct(req.params.id);
+  await attachFlash(pool, [p]);
+  res.json(toProductDto(p));
 });
 
 // ---------------- Đánh giá (REQ-REV) ----------------

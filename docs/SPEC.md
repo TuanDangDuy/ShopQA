@@ -22,7 +22,7 @@ Quy ước chung:
 - Tiền tệ: VND, số nguyên. Hiển thị trên giao diện dạng `1.250.000 ₫` (dấu chấm phân cách hàng nghìn, khoảng trắng, ký hiệu ₫).
 - Thời gian lưu trong DB theo UTC (`timestamptz`), hiển thị trên giao diện theo giờ Việt Nam (Asia/Ho_Chi_Minh) dạng `dd/MM/yyyy HH:mm`.
 - Mọi API trả JSON dạng camelCase. Lỗi trả theo định dạng ở mục 13.
-- Mã module: AUTH, ACC, CAT, CART, CPN, PRC, ORD, PAY, RET, REV, NTF, ADM, RBAC, SEC, PG, TST, DATA, NFR.
+- Mã module: AUTH, ACC, CAT, CART, CPN, PRC, ORD, PAY, RET, FLS, REV, NTF, ADM, RBAC, SEC, PG, TST, DATA, NFR.
 
 ## 1. Vai trò và tài khoản mẫu
 
@@ -327,6 +327,7 @@ Chỉ bật khi `ENABLE_TEST_API=true`, cần header `X-Test-Key: qa-secret-key`
 | `POST /api/v1/test/jobs/expire-orders` | Chạy ngay job hủy đơn quá hạn (`olderThanMinutes` tùy chọn) |
 | `POST /api/v1/test/orders/delivered` | Tạo nhanh một đơn **đã giao** cho user (`email`, `items:[{sku,quantity}]`, `paymentMethod` COD/CARD, `couponCode`, `deliveredDaysAgo`, `cardLast4`) để luyện trả hàng; đi qua luồng đặt hàng thật nên kho và mã giảm giá được tính đúng |
 | `POST /api/v1/test/orders/{code}/age` | Lùi ngày giao của đơn đã giao (`deliveredDaysAgo`, `hoursOffset`) để test biên 7 ngày (REQ-RET-03) |
+| `POST /api/v1/test/flash-sales/{id}/shift` | Dời mốc thời gian của flash sale (`startsInSeconds`, `endsInSeconds`, tính từ bây giờ, có thể âm) để test biên bắt đầu/kết thúc mà không phải chờ (REQ-FLS-13) |
 | `POST /api/v1/test/refunds/{refundId}/simulate` | Giả lập MockPay gửi webhook hoàn tiền (`result`, `failureReason`, `delaySeconds`, `duplicate`, `amount`) |
 | `POST /api/v1/test/users/{email}/unlock` | Xóa trạng thái tạm khóa đăng nhập |
 | `GET /api/v1/test/error` | Cố ý gây lỗi máy chủ (HTTP 500) để kiểm tra định dạng lỗi theo REQ-SEC-01 |
@@ -364,7 +365,7 @@ Trang `/playground` gồm các khu vực luyện tự động hóa giao diện: 
 
 ## 19. Chế độ lỗi cố ý (Bug mode)
 
-Ứng dụng có khoảng 38 lỗi cố ý ở UI, API, DB, bảo mật, hiệu năng. Mặc định **tắt** (ứng dụng chạy đúng tài liệu này). Bật bằng biến môi trường `BUG_MODE=on` (hoặc `BUGS=B01,B07` để bật một số lỗi), hoặc lúc đang chạy qua `PUT /api/v1/test/bugs`. Khi bật, chân trang hiện nhãn `Chế độ lỗi: BẬT`. Đáp án nằm ở `docs/BUGS_ANSWER_KEY.md` — hãy tự tìm trước khi xem.
+Ứng dụng có khoảng 42 lỗi cố ý ở UI, API, DB, bảo mật, hiệu năng. Mặc định **tắt** (ứng dụng chạy đúng tài liệu này). Bật bằng biến môi trường `BUG_MODE=on` (hoặc `BUGS=B01,B07` để bật một số lỗi), hoặc lúc đang chạy qua `PUT /api/v1/test/bugs`. Khi bật, chân trang hiện nhãn `Chế độ lỗi: BẬT`. Đáp án nằm ở `docs/BUGS_ANSWER_KEY.md` — hãy tự tìm trước khi xem.
 
 ## 20. Trả hàng và hoàn tiền (RET)
 
@@ -431,3 +432,60 @@ Khách yêu cầu trả một phần hoặc toàn bộ sản phẩm của đơn 
   - Form trả hàng: bảng sản phẩm (cột "Có thể trả", ô số lượng), lý do bắt buộc (`Vui lòng chọn lý do trả hàng`), chưa chọn sản phẩm → `Chọn ít nhất một sản phẩm để trả`, khối "Dự kiến hoàn" cập nhật theo số lượng.
   - Trang `/returns` (danh sách, lọc trạng thái) và `/returns/{mã}` (chi tiết, nút "Hủy yêu cầu"); menu người dùng có "Yêu cầu trả hàng".
   - Trang quản trị `/admin/returns`: bảng, lọc, tìm; cửa sổ chi tiết có "Duyệt", "Từ chối", "Đã nhận hàng và hoàn tiền" (kèm tích "Nhập kho" từng dòng), "Thử lại hoàn tiền" (chỉ admin). Trạng thái cập nhật realtime khi webhook về.
+
+## 21. Flash sale và tồn kho giới hạn (FLS)
+
+Admin mở một chương trình **flash sale** cho một sản phẩm: giá thấp hơn giá thường, chỉ trong một khung giờ, chỉ với một số **suất** (quota) giới hạn và mỗi khách chỉ mua được tối đa vài sản phẩm. Khi nhiều khách tranh nhau những suất cuối, hệ thống không bán quá số suất cũng như không bán quá tồn kho.
+
+### 21.1 Quản lý chương trình (admin)
+
+- **REQ-FLS-01 – Quyền:** Chỉ **admin** tạo, sửa, hủy flash sale. staff được xem danh sách và chi tiết (`GET /admin/flash-sales`), khách không có quyền với `/admin/flash-sales`. Chưa đăng nhập: 401. Không đủ quyền: 403 `FORBIDDEN`. Mỗi thao tác ghi vào nhật ký (`FLASH_CREATE`, `FLASH_UPDATE`, `FLASH_CANCEL`).
+- **REQ-FLS-02 – Tạo chương trình:** `POST /admin/flash-sales` body `{ productId, name, flashPrice, quota, perUserLimit, startsAt, endsAt }`.
+  - `name` 3–100 ký tự. `flashPrice` nguyên từ 1.000 và **nhỏ hơn giá hiện hành** của sản phẩm (giá khuyến mãi nếu có, ngược lại giá gốc): sai → 400 `VALIDATION_ERROR` (field `flashPrice`, `Giá flash sale phải nhỏ hơn giá hiện hành <giá>`).
+  - `quota` nguyên 1–10.000. `perUserLimit` nguyên 1–10, mặc định 1.
+  - `startsAt`, `endsAt` là ISO 8601 có múi giờ; `endsAt` phải sau `startsAt`, thời lượng tối đa **7 ngày**. `startsAt` được phép là hiện tại hoặc quá khứ (chương trình bắt đầu ngay).
+  - Sản phẩm phải tồn tại và đang bán: không → 404 `NOT_FOUND` hoặc 422 `PRODUCT_UNAVAILABLE`. `quota` không được vượt tồn kho hiện tại: 422 `FLASH_QUOTA_EXCEEDS_STOCK`, `Số suất (<quota>) vượt quá tồn kho hiện tại (<stock>)`.
+  - Một sản phẩm không có hai flash sale (chưa hủy) trùng khung giờ: 409 `FLASH_SALE_OVERLAP`. Hai khung giờ chỉ chạm nhau tại một thời điểm (kết thúc của chương trình này = bắt đầu của chương trình kia) **không** coi là trùng.
+  - Thành công: 201, trả chương trình (xem REQ-FLS-09), `sold` = 0.
+- **REQ-FLS-03 – Trạng thái:** Tính theo giờ máy chủ, không lưu cứng.
+
+| Trạng thái | Điều kiện |
+|---|---|
+| CANCELLED (Đã hủy) | Admin đã hủy |
+| UPCOMING (Sắp diễn ra) | Chưa hủy và bây giờ < `startsAt` |
+| LIVE (Đang diễn ra) | Chưa hủy, `startsAt` ≤ bây giờ < `endsAt` và còn suất (`sold` < `quota`) |
+| SOLD_OUT (Hết suất) | Chưa hủy, `startsAt` ≤ bây giờ < `endsAt` và `sold` = `quota`; sản phẩm tạm không mua được cho tới khi chương trình kết thúc, bị hủy hoặc có đơn bị hủy trả lại suất |
+| ENDED (Đã kết thúc) | Chưa hủy và bây giờ ≥ `endsAt` |
+
+  Mốc bắt đầu **tính cả** `startsAt`; mốc kết thúc **không tính** `endsAt` (đúng `endsAt` là đã kết thúc). Hủy đơn làm `sold` giảm thì SOLD_OUT có thể quay lại LIVE.
+- **REQ-FLS-08 – Sửa và hủy:** `PATCH /admin/flash-sales/{id}` nhận một phần các trường.
+  - `flashPrice`, `startsAt`, `productId` chỉ sửa khi **UPCOMING**; đã bắt đầu → 409 `FLASH_SALE_STARTED`, `Flash sale đã bắt đầu, không thể đổi giá hoặc thời điểm bắt đầu`.
+  - `name`, `perUserLimit` sửa được khi chưa kết thúc. `quota` ≥ `sold` (nhỏ hơn → 422 `FLASH_QUOTA_BELOW_SOLD`) và không vượt `sold` + tồn kho hiện tại (422 `FLASH_QUOTA_EXCEEDS_STOCK`). `endsAt` phải sau bây giờ và sau `startsAt`, thời lượng tối đa 7 ngày.
+  - Chương trình ENDED hoặc CANCELLED không sửa được: 409 `INVALID_FLASH_STATE`.
+  - `POST /admin/flash-sales/{id}/cancel`: hủy được khi UPCOMING, LIVE, SOLD_OUT; từ lúc hủy giá quay về giá thường. **Đơn đã đặt giữ nguyên giá flash** và vẫn được tính vào `sold`. Hủy lần nữa hoặc hủy ENDED: 409 `INVALID_FLASH_STATE`.
+
+### 21.2 Mua hàng trong flash sale
+
+- **REQ-FLS-04 – Giá bán:** Trong khung giờ của chương trình (**LIVE** hoặc **SOLD_OUT**) sản phẩm chỉ được bán theo giá `flashPrice` và theo số suất còn lại, ở mọi nơi: danh sách và chi tiết sản phẩm (`currentPrice`), giỏ hàng (`unitPrice`) và đơn hàng (`unitPrice` chốt vào `order_items`). Ngoài khung giờ (chưa bắt đầu, đã kết thúc, đã hủy) giá bán là giá thường (giá khuyến mãi nếu có); phần tồn kho ngoài số suất chỉ bán được khi chương trình không còn trong khung giờ. Giá trong đơn đã đặt không đổi khi chương trình thay đổi sau đó. Mã giảm giá của đơn tính trên tạm tính (đã gồm sản phẩm flash sale) như bình thường.
+- **REQ-FLS-05 – Hạn mức mỗi khách:** Một khách mua tối đa `perUserLimit` sản phẩm trong một flash sale, tính tổng **số lượng trong giỏ + số lượng ở các đơn chưa hủy** của khách trong chương trình đó (qua nhiều đơn khác nhau).
+  - Thêm vào giỏ hoặc đổi số lượng vượt hạn mức → 422 `FLASH_LIMIT_EXCEEDED`, `Bạn chỉ được mua tối đa <n> sản phẩm trong flash sale "<tên>" (đã mua <m>)`.
+  - Đặt hàng vượt hạn mức → cùng mã lỗi; không tạo đơn.
+  - Đơn bị hủy trả lại hạn mức. Trả hàng sau khi giao thì **không** trả lại.
+- **REQ-FLS-06 – Giữ suất và chống bán quá:**
+  - Suất được giữ **khi đặt hàng thành công** (thêm vào giỏ không giữ suất). Số lượng của sản phẩm trong đơn lớn hơn số suất còn lại → 409 `FLASH_QUOTA_EXCEEDED`, `Flash sale chỉ còn <n> suất`; không tạo đơn, không đổi giá âm thầm sang giá thường. Hết suất (`remaining` = 0) thì mọi đơn mới có sản phẩm đó đều nhận lỗi này; thêm vào giỏ khi hết suất → 409 `FLASH_QUOTA_EXCEEDED`, `Flash sale đã hết suất`.
+  - Giỏ hàng cảnh báo trước: dòng có `quantity` lớn hơn số suất còn lại có `available: false`, `issue.code = FLASH_QUOTA_EXCEEDED`, `canCheckout = false`.
+  - **`sold` không bao giờ vượt `quota`, tồn kho không bao giờ âm**, kể cả khi nhiều khách đặt cùng lúc. Hai khách cùng mua suất cuối: đúng một đơn thành công, đơn kia nhận 409 `FLASH_QUOTA_EXCEEDED`. Tồn kho thấp hơn số suất còn lại thì tồn kho quyết định: 422 `INSUFFICIENT_STOCK` (REQ-ORD-03).
+  - Đặt hàng giữ cả suất lẫn tồn kho trong **cùng một giao dịch**: lỗi bất kỳ thì cả hai đều không bị trừ.
+- **REQ-FLS-07 – Trả lại suất:** Khi đơn bị hủy (khách hủy, admin hủy, quá hạn thanh toán), `sold` giảm đúng số lượng flash sale của đơn, và hạn mức mỗi khách được trả lại, cùng lúc với việc hoàn tồn kho (REQ-ORD-11, 12). Trả hàng sau khi giao không trả suất (suất đã được bán).
+
+### 21.3 Xem và giao diện
+
+- **REQ-FLS-09 – API công khai:** `GET /flash-sales` (không cần đăng nhập) trả các chương trình **LIVE**, **SOLD_OUT** và **UPCOMING bắt đầu trong 24 giờ tới**; sắp xếp LIVE, SOLD_OUT trước rồi UPCOMING theo `startsAt`. `GET /flash-sales/{id}`: ENDED vẫn xem được, CANCELLED hoặc không tồn tại → 404. Mỗi chương trình có `id`, `name`, `state`, `product { id, sku, name, slug, imageUrl, price, effectivePrice }`, `flashPrice`, `discountPercent` (so với giá hiện hành, làm tròn), `quota`, `sold`, `remaining`, `perUserLimit`, `startsAt`, `endsAt`; danh sách kèm `serverTime` để client tính đếm ngược. Sản phẩm (danh sách và chi tiết) có thêm `flashSale` (cùng cấu trúc rút gọn, `null` nếu không thuộc các trạng thái trên) và `currentPrice`. Admin: `GET /admin/flash-sales` (lọc `state`, phân trang, thêm `createdAt`, `soldValue`) và `GET /admin/flash-sales/{id}` xem được mọi trạng thái.
+- **REQ-FLS-12 – Toàn vẹn dữ liệu:** Với mỗi flash sale: `sold` = tổng `order_items.quantity` có `flash_sale_id` thuộc đơn không ở trạng thái CANCELLED; `sold` ≤ `quota`; mọi dòng đơn có `flash_sale_id` mua đúng `flash_price` của chương trình; tổng số lượng một khách mua trong chương trình ≤ `perUserLimit`; `products.stock` ≥ 0 và bằng tổng `inventory_movements`.
+- **REQ-FLS-10 – Giao diện khách:**
+  - Menu có "Flash sale" dẫn tới `/flash-sales`: các thẻ sản phẩm có nhãn "FLASH SALE", giá flash, giá gốc gạch ngang, phần trăm giảm, thanh tiến độ `Đã bán <sold>/<quota>`, **đếm ngược** (LIVE: "Kết thúc sau hh:mm:ss"; UPCOMING: "Bắt đầu sau hh:mm:ss"); nút "Mua ngay" (LIVE), "Hết suất" (SOLD_OUT, nút bị khóa), "Sắp diễn ra" (UPCOMING, nút bị khóa).
+  - Thẻ sản phẩm và trang chi tiết hiện cùng nhãn, giá và đếm ngược cho sản phẩm có flash sale. Đếm ngược về 0 thì trang tự chuyển trạng thái (không cần tải lại).
+  - Giỏ hàng: dòng flash sale có nhãn "Flash sale" và cảnh báo theo REQ-FLS-05, 06.
+- **REQ-FLS-11 – Giao diện admin:** Trang `/admin/flash-sales` (menu quản trị "Flash sale"): bảng chương trình (trạng thái, giá, `sold/quota`, khung giờ), nút "Tạo flash sale" (form theo REQ-FLS-02, hiện lỗi từng trường), sửa (trường bị khóa khi đã bắt đầu), "Hủy chương trình" có hộp xác nhận.
+- **REQ-FLS-13 – API hỗ trợ kiểm thử:** `POST /test/flash-sales/{id}/shift` (header `X-Test-Key`) đặt `startsAt = bây giờ + startsInSeconds`, `endsAt = bây giờ + endsInSeconds` (cả hai tùy chọn, số nguyên có thể âm; kết quả phải thỏa `endsAt` > `startsAt`, ngược lại 400).
+- **Quyết định và ngoài phạm vi:** mã giảm giá áp dụng bình thường cho đơn có sản phẩm flash sale; mỗi chương trình chỉ có **một** sản phẩm; không có hàng đợi, phòng chờ, captcha hay giữ suất khi chưa thanh toán (đơn thẻ chờ thanh toán vẫn giữ suất tới khi bị hủy theo REQ-ORD-11, 12).

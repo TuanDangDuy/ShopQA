@@ -1,4 +1,4 @@
-# Đáp án: 38 lỗi cố ý của ShopQA
+# Đáp án: 42 lỗi cố ý của ShopQA
 
 > **Dừng lại!** Chỉ mở file này sau khi bạn đã bật chế độ lỗi, chạy lại bộ test case và tự viết bug report. Mục tiêu là luyện khả năng phát hiện lỗi chứ không phải đọc đáp án.
 
@@ -34,7 +34,7 @@ Cột "Mức độ" là đề xuất Severity / Priority. Cột "Case phát hi�
 | B09 | API | Mã % không áp mức giảm tối đa | Giỏ 1.000.000 ₫ + `WELCOME10` (10%, tối đa 50.000 ₫) | Giảm 50.000 ₫ | Giảm 100.000 ₫ (giỏ và đơn) | REQ-PRC-02 | Cao / Cao | TC-PRC-006, TC-PRC-007, TC-ORD-033 |
 | B10 | API | Ngưỡng miễn phí vận chuyển tính trước giảm giá | AC-001 (500.000 ₫) + mã `GIAM50K` | Tạm tính − giảm = 450.000 < 500.000 → phí 30.000 ₫ | Miễn phí vận chuyển | REQ-PRC-03 | Cao / Cao | TC-PRC-006, TC-PRC-007, TC-PRC-008, TC-ORD-033 |
 | B11 | API | Đặt hàng không kiểm tra lại tồn kho | Khách thêm AC-006 × 3 vào giỏ (tồn 3), admin điều chỉnh tồn AC-006 −2 (còn 1), khách đặt hàng | 422 `INSUFFICIENT_STOCK` | 500 `INTERNAL_ERROR` (vi phạm ràng buộc `stock >= 0`) | REQ-ORD-03 | Cao / Cao | TC-ORD-025 |
-| B12 | API/DB | Race condition khi đặt hàng đồng thời | Hai khách cùng có PH-006 (tồn 1) trong giỏ, gửi `POST /orders` cùng lúc | 1 đơn 201, 1 đơn 422 `INSUFFICIENT_STOCK`, tồn = 0 | Cả hai 201: bán 2 chiếc trong khi chỉ có 1; `products.stock` = 0 nhưng tổng `inventory_movements.change` = −1 | REQ-ORD-03, REQ-DATA-02 | Nghiêm trọng / Cao | TC-ORD-032 |
+| B12 | API/DB | Race condition khi đặt hàng đồng thời | Hai khách cùng có PH-006 (tồn 1) trong giỏ, gửi `POST /orders` cùng lúc | 1 đơn 201, 1 đơn 422 `INSUFFICIENT_STOCK`, tồn = 0 | Cả hai 201: bán 2 chiếc trong khi chỉ có 1; `products.stock` = 0 nhưng tổng `inventory_movements.change` = −1 | REQ-ORD-03, REQ-DATA-02 | Nghiêm trọng / Cao | TC-ORD-032, TC-FLS-025 |
 | B13 | API | Khách hủy đơn không hoàn tồn kho | Khách đặt 2 cái rồi tự hủy, xem tồn kho | Tồn tăng lại 2, có `inventory_movements` CANCEL | Tồn giữ nguyên (admin hủy thì vẫn hoàn) | REQ-ORD-11 | Cao / Cao | TC-ORD-017, TC-DATA-009, TC-E2E-003 |
 | B14 | API | Bỏ qua Idempotency-Key | Gửi `POST /orders` 2 lần với cùng `Idempotency-Key` | Lần 2 trả lại đơn cũ, header `Idempotent-Replayed: true` | Lần 2 trả 422 `CART_EMPTY` (nếu giỏ còn hàng thì tạo đơn trùng) | REQ-ORD-08 | Cao / Cao | TC-ORD-027, TC-ORD-028 |
 | B15 | Bảo mật | Webhook không kiểm tra chữ ký | Gửi `POST /payments/webhook` với `X-MockPay-Signature: abc` | 401 `INVALID_SIGNATURE` | 200, đơn chuyển "Đã xác nhận" — ai cũng giả mạo được thanh toán | REQ-PAY-05 | Nghiêm trọng / Cao | TC-PAY-012, TC-PAY-013 |
@@ -61,6 +61,10 @@ Cột "Mức độ" là đề xuất Severity / Priority. Cột "Case phát hi�
 | B36 | Bảo mật | Xem được yêu cầu trả hàng của người khác (IDOR) | `customer03` gọi `GET /returns/{mã của customer02}` | 404 `NOT_FOUND` | 200 kèm đầy đủ dòng, số tiền, email khách | REQ-RET-01 | Cao / Cao | TC-RET-009 |
 | B37 | API | Hai người duyệt cùng một yêu cầu đều thành công | Hai staff/admin gửi song song `POST /admin/returns/{code}/approve` cho cùng một yêu cầu `REQUESTED` | Một người 200, người còn lại 409 `INVALID_RETURN_TRANSITION`; 1 dòng lịch sử, 1 thông báo | Cả hai 200; lịch sử có 2 dòng `REQUESTED → APPROVED`, khách nhận 2 thông báo và 2 email | REQ-RET-08 | Trung bình / Trung bình | TC-RET-021 |
 | B38 | DB | Mã giảm giá được hoàn lại ngay cả khi chỉ trả một phần đơn | Đơn dùng `WELCOME10` gồm 2 sản phẩm; trả 1 sản phẩm, nhận hàng, hoàn tiền xong; kiểm tra `coupons.used_count` và `coupon_usages` | Mã chỉ được hoàn khi đã trả hết đơn; trả một phần thì `used_count` giữ nguyên | `used_count` giảm và dòng `coupon_usages` bị xóa sau lần trả một phần, khách dùng lại mã dù vẫn giữ một phần hàng | REQ-RET-15 | Cao / Trung bình | TC-RET-018 |
+| B39 | API/DB | Race condition: bán vượt số suất flash sale | Flash sale `quota` 1 cho sản phẩm có nhiều tồn kho (ví dụ AC-003); hai khách cùng đặt hàng song song (script `scripts/race/flash-sale-race.mjs`) | 1 đơn 201, đơn kia 409 `FLASH_QUOTA_EXCEEDED`, `sold` = 1 | Cả hai 201, `sold` = 2 > `quota` (không có ràng buộc DB chặn); tổng số lượng dòng đơn flash lớn hơn số suất | REQ-FLS-06 | Nghiêm trọng / Cao | TC-FLS-024 |
+| B40 | API | Giới hạn mỗi khách bỏ qua các đơn đã mua | `perUserLimit` 1; khách mua 1 sản phẩm flash, đặt xong rồi mua tiếp lần nữa | Lần mua thứ hai bị 422 `FLASH_LIMIT_EXCEEDED` (đếm cả đơn chưa hủy) | Lần hai vẫn thành công, khách mua quá hạn mức; giỏ hàng cũng không cảnh báo | REQ-FLS-05 | Cao / Cao | TC-FLS-018 |
+| B41 | DB | Hủy đơn không trả lại suất flash sale | Mua suất flash, hủy đơn (khi `PENDING_PAYMENT`), xem `sold` | `sold` giảm đúng số đã hủy, suất bán lại được | `sold` giữ nguyên, suất mất vĩnh viễn; `sold` lệch với tổng đơn chưa hủy | REQ-FLS-07 | Cao / Trung bình | TC-FLS-019, TC-FLS-022 |
+| B42 | API | Sửa được giá flash sau khi chương trình đã bắt đầu | `PATCH /admin/flash-sales/{id}` body `{"flashPrice":...}` khi trạng thái LIVE | 409 `FLASH_SALE_STARTED` | 200, giá đổi giữa chừng nên khách cùng chương trình trả hai mức giá | REQ-FLS-08 | Trung bình / Trung bình | TC-FLS-012 |
 
 ## Gợi ý phân tích nguyên nhân (để luyện đọc code)
 
@@ -85,5 +89,8 @@ Cột "Mức độ" là đề xuất Severity / Priority. Cột "Case phát hi�
 | B31, B32, B33, B34, B35 | `backend/src/services/returns.js` |
 | B36 | `backend/src/routes/returns.js` |
 | B37, B38 | `backend/src/services/returns.js` |
+| B39, B41 | `backend/src/services/flash.js` (reserveFlash, releaseFlashForOrder), `backend/src/services/orders.js` |
+| B40 | `backend/src/services/flash.js` (assertFlashAllowance), `backend/src/routes/cart.js` |
+| B42 | `backend/src/routes/admin/flash.js` |
 
 Mỗi lỗi được bật/tắt bằng hàm `bug('Bxx')` (backend) hoặc `flag('Bxx')` (frontend): tìm chuỗi này để thấy đúng dòng gây lỗi.

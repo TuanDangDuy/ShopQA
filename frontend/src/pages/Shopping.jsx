@@ -114,6 +114,11 @@ export function CartPage() {
                           {it.name}
                         </Link>
                         <div className="muted">SKU: {it.sku}</div>
+                        {it.flash && (
+                          <div data-testid="cart-item-flash">
+                            <span className="badge badge-flash">⚡ Flash sale</span> <span className="muted">còn {it.flash.remaining} suất · tối đa {it.flash.perUserLimit}/khách</span>
+                          </div>
+                        )}
                         {it.issue && (
                           <div className="text-danger" data-testid="cart-item-issue">
                             {it.issue.message}

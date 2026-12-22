@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { api } from '../api.js';
 import { useApp } from '../context/AppContext.jsx';
 import { Alert, Field, Money, NotFoundPage, Pagination, ProductImage, Spinner, Stars } from '../components/ui.jsx';
 import { formatDate } from '../utils/format.js';
+import { FlashInfo, localFlashState, useNow } from '../components/FlashBits.jsx';
 
 // ---------------- Thêm vào giỏ (dùng chung) ----------------
 export function useAddToCart() {
@@ -30,14 +31,24 @@ export function useAddToCart() {
 export function ProductCard({ p }) {
   const add = useAddToCart();
   const [busy, setBusy] = useState(false);
+  const now = useNow(!!p.flashSale); // REQ-FLS-10: đếm ngược trên thẻ sản phẩm
+  const fstate = localFlashState(p.flashSale, now);
+  const inFlash = fstate === 'LIVE' || fstate === 'SOLD_OUT';
+  const soldOut = fstate === 'SOLD_OUT';
   return (
     <div className="card product-card" data-testid="product-card" data-product-id={p.id} data-sku={p.sku}>
       <Link to={`/products/${p.id}`} className="product-thumb">
         <ProductImage product={p} />
-        {p.discountPercent > 0 && (
+        {inFlash ? (
           <span className="badge badge-sale" data-testid="product-discount">
-            -{p.discountPercent}%
+            -{p.flashSale.discountPercent}%
           </span>
+        ) : (
+          p.discountPercent > 0 && (
+            <span className="badge badge-sale" data-testid="product-discount">
+              -{p.discountPercent}%
+            </span>
+          )
         )}
         {!p.inStock && (
           <span className="badge badge-out" data-testid="product-out-of-stock">
@@ -53,13 +64,14 @@ export function ProductCard({ p }) {
           <Stars value={p.ratingAvg} /> <span className="muted">({p.ratingCount})</span>
         </div>
         <div className="product-price">
-          <Money value={p.effectivePrice} testId="product-price" />
-          {p.salePrice && <Money value={p.price} strike testId="product-original-price" />}
+          <Money value={inFlash ? p.flashSale.flashPrice : p.effectivePrice} testId="product-price" />
+          {inFlash ? <Money value={p.effectivePrice} strike testId="product-original-price" /> : p.salePrice && <Money value={p.price} strike testId="product-original-price" />}
         </div>
+        {p.flashSale && <FlashInfo flash={p.flashSale} now={now} />}
         <button
           type="button"
           className="btn btn-primary btn-block"
-          disabled={!p.inStock || busy}
+          disabled={!p.inStock || busy || soldOut}
           data-testid="add-to-cart"
           onClick={async () => {
             setBusy(true);
@@ -67,7 +79,7 @@ export function ProductCard({ p }) {
             setBusy(false);
           }}
         >
-          Thêm vào giỏ
+          {soldOut ? 'Hết suất flash sale' : 'Thêm vào giỏ'}
         </button>
       </div>
     </div>
@@ -301,9 +313,23 @@ export function ProductDetailPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
 
+  const now = useNow(!!p?.flashSale); // REQ-FLS-10
+  const fstate = localFlashState(p?.flashSale, now);
+  const sig = p?.flashSale ? `${p.flashSale.id}:${fstate}` : '';
+  const lastSig = useRef(null);
+  useEffect(() => {
+    // đếm ngược về 0 thì tải lại để lấy giá/trạng thái mới từ máy chủ
+    if (lastSig.current !== null && lastSig.current !== sig && sig !== '') load();
+    if (lastSig.current !== null && lastSig.current !== sig && sig === '') load();
+    lastSig.current = sig;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sig]);
+
   if (notFound) return <NotFoundPage message="Không tìm thấy sản phẩm" />;
   if (!p) return <div className="container"><Spinner /></div>;
   const maxQty = Math.min(10, p.stock);
+  const inFlash = fstate === 'LIVE' || fstate === 'SOLD_OUT';
+  const soldOut = fstate === 'SOLD_OUT';
 
   const submitReview = async (e) => {
     e.preventDefault();
@@ -342,8 +368,16 @@ export function ProductDetailPage() {
             <Stars value={p.ratingAvg} /> <b data-testid="rating-avg">{p.ratingAvg.toFixed(1)}</b> (<span data-testid="rating-count">{p.ratingCount}</span> đánh giá)
           </div>
           <div className="detail-price">
-            <Money value={p.effectivePrice} testId="detail-price" />
-            {p.salePrice && (
+            <Money value={inFlash ? p.flashSale.flashPrice : p.effectivePrice} testId="detail-price" />
+            {inFlash && (
+              <>
+                <Money value={p.effectivePrice} strike testId="detail-original-price" />
+                <span className="badge badge-sale" data-testid="detail-discount">
+                  -{p.flashSale.discountPercent}%
+                </span>
+              </>
+            )}
+            {!inFlash && p.salePrice && (
               <>
                 <Money value={p.price} strike testId="detail-original-price" />
                 <span className="badge badge-sale" data-testid="detail-discount">
@@ -352,6 +386,12 @@ export function ProductDetailPage() {
               </>
             )}
           </div>
+          {p.flashSale && (
+            <div className="flash-detail">
+              <FlashInfo flash={p.flashSale} now={now} />
+              {inFlash && <div className="muted" data-testid="flash-limit">Giới hạn {p.flashSale.perUserLimit} sản phẩm cho mỗi khách trong chương trình "{p.flashSale.name}".</div>}
+            </div>
+          )}
           <div data-testid="stock-status" className={p.inStock ? 'in-stock' : 'out-stock'}>
             {p.inStock ? `Còn ${p.stock} sản phẩm` : 'Hết hàng'}
           </div>
@@ -376,8 +416,17 @@ export function ProductDetailPage() {
               </button>
             </div>
           </div>
-          <button type="button" className="btn btn-primary btn-lg" disabled={!p.inStock} onClick={() => add(p, qty)} data-testid="detail-add-to-cart">
-            Thêm vào giỏ
+          <button
+            type="button"
+            className="btn btn-primary btn-lg"
+            disabled={!p.inStock || soldOut}
+            onClick={async () => {
+              const ok = await add(p, qty);
+              if (!ok) load();
+            }}
+            data-testid="detail-add-to-cart"
+          >
+            {soldOut ? 'Hết suất flash sale' : 'Thêm vào giỏ'}
           </button>
           <h3>Mô tả</h3>
           <p data-testid="product-description">{p.description}</p>

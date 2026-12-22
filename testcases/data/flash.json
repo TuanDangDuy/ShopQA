@@ -1,0 +1,1634 @@
+[
+  {
+    "module": "Flash sale & tồn kho giới hạn",
+    "platform": "Web",
+    "data": "AC-003 giá 99.000 ₫ → flash 59.000 ₫ (-40%); AC-007 giá 450.000 ₫ → flash 399.000 ₫ (-11%)",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Use case",
+    "automation": "Manual",
+    "layer": "",
+    "suite": "Smoke, Regression",
+    "noAutoReason": "Kiểm tra bố cục, nhãn và đồng hồ đếm ngược bằng mắt; logic đã có case API",
+    "notes": "",
+    "level": "Junior",
+    "skills": "UI: nhãn tiếng Việt, định dạng tiền, đồng hồ đếm ngược",
+    "catchesBugs": [],
+    "title": "Khách chưa đăng nhập - Mở trang Flash sale khi có một chương trình đang diễn ra và một chương trình sắp diễn ra - Thấy giá flash, giá gốc, tiến độ, đếm ngược và nút đúng trạng thái",
+    "req": "REQ-FLS-09, REQ-FLS-10",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Đăng nhập admin@shopqa.test / Admin@123 bằng POST http://localhost:4000/api/v1/auth/login; lưu accessToken vào {{tokenA}}",
+      "Tạo flash sale: POST http://localhost:4000/api/v1/admin/flash-sales, header Authorization: Bearer {{tokenA}}, body {\"productId\":<id của AC-003>,\"name\":\"Flash 10h sáng\",\"flashPrice\":59000,\"quota\":5,\"perUserLimit\":2,\"startsAt\":<1 phút trước, ISO 8601>,\"endsAt\":<1 giờ sau, ISO 8601>}; lưu id vào {{fid1}}",
+      "Tạo flash sale: POST http://localhost:4000/api/v1/admin/flash-sales, header Authorization: Bearer {{tokenA}}, body {\"productId\":<id của AC-007>,\"name\":\"Sắp mở bán\",\"flashPrice\":399000,\"quota\":3,\"perUserLimit\":1,\"startsAt\":<2 phút sau, ISO 8601>,\"endsAt\":<2 giờ sau, ISO 8601>}; lưu id vào {{fid2}}"
+    ],
+    "steps": [
+      "Truy cập http://localhost:3000/flash-sales (chưa đăng nhập)",
+      "Quan sát thẻ \"Cáp USB-C bện dù 1m\"",
+      "Quan sát thẻ \"Pin dự phòng 10.000mAh\"",
+      "Chờ 3 giây rồi quan sát lại số giây của hai đồng hồ"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "Trang có tiêu đề \"Flash sale\", 2 thẻ chương trình; menu trên cùng có liên kết \"Flash sale\""
+      },
+      {
+        "step": 2,
+        "text": "Nhãn giảm -40%; giá 59.000 ₫, giá gốc 99.000 ₫ gạch ngang; nhãn \"FLASH SALE\"; thanh \"Đã bán 0/5\"; dòng \"Kết thúc sau\" kèm thời gian còn lại khoảng 01:59:xx; dòng \"tối đa 2 sản phẩm/khách\"; nút \"Mua ngay\" bật"
+      },
+      {
+        "step": 3,
+        "text": "Nhãn giảm -11%; giá 399.000 ₫, giá gốc 450.000 ₫ gạch ngang; thanh \"Đã bán 0/3\"; dòng \"Bắt đầu sau\" kèm khoảng 00:01:xx; nút \"Sắp diễn ra\" bị vô hiệu, không bấm được"
+      },
+      {
+        "step": 4,
+        "text": "Cả hai đồng hồ giảm đều từng giây (khoảng 3 giây), không nhảy cóc, không âm"
+      }
+    ],
+    "id": "TC-FLS-001"
+  },
+  {
+    "module": "Flash sale & tồn kho giới hạn",
+    "platform": "Web",
+    "data": "AC-003 giá gốc 99.000 ₫, tồn kho 300",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Use case",
+    "automation": "Manual",
+    "layer": "",
+    "suite": "Smoke, Regression",
+    "noAutoReason": "Kiểm tra trình bày một lần khi giao diện đổi; giá trong API đã có case riêng",
+    "notes": "",
+    "level": "Junior",
+    "skills": "Đối chiếu giá giữa danh sách và chi tiết",
+    "catchesBugs": [],
+    "title": "Khách xem chi tiết sản phẩm đang có flash sale - Mở trang chi tiết - Giá bán là giá flash, thấy tiến độ, đếm ngược và giới hạn mỗi khách",
+    "req": "REQ-FLS-04, REQ-FLS-10",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Đăng nhập admin@shopqa.test / Admin@123 bằng POST http://localhost:4000/api/v1/auth/login; lưu accessToken vào {{tokenA}}",
+      "Tạo flash sale: POST http://localhost:4000/api/v1/admin/flash-sales, header Authorization: Bearer {{tokenA}}, body {\"productId\":<id của AC-003>,\"name\":\"Flash 10h sáng\",\"flashPrice\":59000,\"quota\":5,\"perUserLimit\":2,\"startsAt\":<1 phút trước, ISO 8601>,\"endsAt\":<1 giờ sau, ISO 8601>}; lưu id vào {{fid}}"
+    ],
+    "steps": [
+      "Truy cập http://localhost:3000/products/14 (Cáp USB-C bện dù 1m, SKU AC-003)",
+      "Quan sát khối giá",
+      "Quan sát khối flash sale phía dưới giá",
+      "Mở http://localhost:3000/products?q=AC-003 và quan sát thẻ sản phẩm"
+    ],
+    "expected": [
+      {
+        "step": 2,
+        "text": "Giá lớn 59.000 ₫, giá gốc 99.000 ₫ gạch ngang, nhãn -40%"
+      },
+      {
+        "step": 3,
+        "text": "Nhãn \"FLASH SALE\", thanh \"Đã bán 0/5\", \"Kết thúc sau\" khoảng 00:59:xx, câu \"Giới hạn 2 sản phẩm cho mỗi khách trong chương trình \"Flash 10h sáng\".\"; dòng tồn kho vẫn \"Còn 300 sản phẩm\""
+      },
+      {
+        "step": 4,
+        "text": "Thẻ sản phẩm cũng hiện giá 59.000 ₫, giá gốc gạch ngang, nhãn -40% và tiến độ \"Đã bán 0/5\""
+      }
+    ],
+    "id": "TC-FLS-002"
+  },
+  {
+    "module": "Flash sale & tồn kho giới hạn",
+    "platform": "Web",
+    "data": "Giá hiện hành của AC-003: 99.000 ₫",
+    "priority": "Trung bình",
+    "testType": "Chức năng",
+    "scenarioType": "Negative",
+    "technique": "Phân vùng tương đương",
+    "automation": "Cần tự động hóa",
+    "layer": "UI",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Junior",
+    "skills": "Kiểm tra lỗi từng trường và thông báo tiếng Việt",
+    "catchesBugs": [],
+    "title": "Admin mở form tạo flash sale - Bấm Lưu khi chưa nhập gì - Hiện lỗi, không tạo chương trình",
+    "req": "REQ-FLS-02, REQ-FLS-11",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Đã đăng nhập admin@shopqa.test / Admin@123 tại http://localhost:3000/login"
+    ],
+    "steps": [
+      "Truy cập http://localhost:3000/admin/flash-sales",
+      "Chọn nút \"Tạo flash sale\"",
+      "Chọn nút \"Lưu\" khi chưa chọn sản phẩm và chưa nhập gì",
+      "Chọn sản phẩm \"AC-003\", nhập tên \"Flash 10h sáng\", giá flash 150.000, số suất 5, giữ nguyên các mục còn lại; chọn \"Lưu\""
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "Menu quản trị có mục \"Flash sale\" đang được chọn; bảng trống với dòng \"Chưa có flash sale nào\""
+      },
+      {
+        "step": 3,
+        "text": "Cửa sổ vẫn mở, hiện thông báo \"Dữ liệu không hợp lệ\"; có lỗi từng trường ở sản phẩm, tên, giá, số suất; chưa có chương trình nào được tạo"
+      },
+      {
+        "step": 4,
+        "text": "Lỗi ở trường giá: \"Giá flash sale phải nhỏ hơn giá hiện hành 99.000 ₫\"; cửa sổ vẫn mở; bảng vẫn trống"
+      }
+    ],
+    "id": "TC-FLS-003"
+  },
+  {
+    "module": "Flash sale & tồn kho giới hạn",
+    "platform": "API",
+    "data": "Body rỗng, vì phân quyền phải được kiểm tra trước khi kiểm tra dữ liệu",
+    "priority": "Cao",
+    "testType": "Bảo mật",
+    "scenarioType": "Negative",
+    "technique": "Bảng quyết định",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Junior",
+    "skills": "Ma trận phân quyền; thứ tự kiểm tra 401 → 403 → 400",
+    "catchesBugs": [],
+    "title": "Khách chưa đăng nhập và khách thường - Gọi các API quản trị flash sale - 401 và 403, không có dữ liệu bị tạo",
+    "req": "REQ-FLS-01",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Đăng nhập customer02@shopqa.test / Customer@123; lưu accessToken vào {{tokenC}}",
+      "Đăng nhập staff@shopqa.test / Staff@123; lưu accessToken vào {{tokenS}}",
+      "Đăng nhập admin@shopqa.test / Admin@123 bằng POST http://localhost:4000/api/v1/auth/login; lưu accessToken vào {{tokenA}}"
+    ],
+    "steps": [
+      "Gửi GET http://localhost:4000/api/v1/admin/flash-sales không có header Authorization",
+      "Gửi GET cùng địa chỉ với Authorization: Bearer {{tokenC}}",
+      "Gửi POST http://localhost:4000/api/v1/admin/flash-sales với {{tokenC}}, body {}",
+      "Gửi GET cùng địa chỉ với Authorization: Bearer {{tokenS}} (staff)",
+      "Gửi POST http://localhost:4000/api/v1/admin/flash-sales với {{tokenS}}, body {}",
+      "Gửi GET http://localhost:4000/api/v1/admin/flash-sales với {{tokenA}}"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "HTTP 401, error.code UNAUTHORIZED"
+      },
+      {
+        "step": 2,
+        "text": "HTTP 403, error.code FORBIDDEN"
+      },
+      {
+        "step": 3,
+        "text": "HTTP 403, error.code FORBIDDEN (không phải 400)"
+      },
+      {
+        "step": 4,
+        "text": "HTTP 200, items là mảng rỗng, meta.total 0"
+      },
+      {
+        "step": 5,
+        "text": "HTTP 403, error.code FORBIDDEN: staff chỉ được xem, không được tạo"
+      },
+      {
+        "step": 6,
+        "text": "HTTP 200, items là mảng rỗng"
+      }
+    ],
+    "id": "TC-FLS-004"
+  },
+  {
+    "module": "Flash sale & tồn kho giới hạn",
+    "platform": "API",
+    "data": "Biên: giá 98.000/99.000/999/1.000; quota 0/1/300/301/10.000/10.001; perUserLimit 0/1/10/11; thời lượng 7 ngày và 7 ngày 1 giây",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Negative",
+    "technique": "Giá trị biên",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Mid",
+    "skills": "Phân tích giá trị biên cho từng trường; so với giá khuyến mãi thay vì giá gốc",
+    "catchesBugs": [],
+    "title": "Admin tạo flash sale với từng dữ liệu sai - Gửi POST tạo chương trình - 400 VALIDATION_ERROR đúng trường hoặc 422 theo luật nghiệp vụ",
+    "req": "REQ-FLS-02",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Đăng nhập admin@shopqa.test / Admin@123 bằng POST http://localhost:4000/api/v1/auth/login; lưu accessToken vào {{tokenA}}",
+      "Đã biết id của AC-003 (giá hiện hành 99.000 ₫, tồn kho 300) và AC-004 (giá gốc 250.000 ₫, giá khuyến mãi 199.000 ₫); lấy từ GET /products?q=AC-003"
+    ],
+    "steps": [
+      "Gửi POST /admin/flash-sales (Bearer {{tokenA}}) với flashPrice 99000 (bằng giá hiện hành), các trường khác hợp lệ",
+      "Như bước 1 nhưng flashPrice 999",
+      "Với AC-004 gửi flashPrice 199000 (bằng giá khuyến mãi, không phải giá gốc)",
+      "Như bước 1 nhưng flashPrice 98000 và quota 301 (tồn kho 300)",
+      "Như bước 1 nhưng flashPrice 98000 và quota 0, sau đó quota 10001",
+      "Như bước 1 nhưng flashPrice 98000, perUserLimit 0, sau đó perUserLimit 11",
+      "Như bước 1 nhưng flashPrice 98000, endsAt trước startsAt; sau đó khoảng thời gian dài 7 ngày 1 giây",
+      "Như bước 1 nhưng flashPrice 98000, name \"ab\" (2 ký tự)",
+      "Gửi hợp lệ với flashPrice 98000, quota 300, perUserLimit 10, thời lượng đúng 7 ngày, name \"abc\"",
+      "Chạy SELECT count(*) FROM flash_sales"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "HTTP 400, error.code VALIDATION_ERROR, field flashPrice: \"Giá flash sale phải nhỏ hơn giá hiện hành 99.000 ₫\""
+      },
+      {
+        "step": 2,
+        "text": "HTTP 400, VALIDATION_ERROR ở field flashPrice (nhỏ hơn mức tối thiểu 1.000 ₫)"
+      },
+      {
+        "step": 3,
+        "text": "HTTP 400, field flashPrice: \"Giá flash sale phải nhỏ hơn giá hiện hành 199.000 ₫\" (so với giá khuyến mãi)"
+      },
+      {
+        "step": 4,
+        "text": "HTTP 422, error.code FLASH_QUOTA_EXCEEDS_STOCK, message \"Số suất (301) vượt quá tồn kho hiện tại (300)\""
+      },
+      {
+        "step": 5,
+        "text": "Cả hai lần HTTP 400, VALIDATION_ERROR ở field quota"
+      },
+      {
+        "step": 6,
+        "text": "Cả hai lần HTTP 400, VALIDATION_ERROR ở field perUserLimit"
+      },
+      {
+        "step": 7,
+        "text": "Cả hai lần HTTP 400, VALIDATION_ERROR ở field endsAt"
+      },
+      {
+        "step": 8,
+        "text": "HTTP 400, VALIDATION_ERROR ở field name"
+      },
+      {
+        "step": 9,
+        "text": "HTTP 201: các giá trị biên hợp lệ được chấp nhận; sold = 0"
+      },
+      {
+        "step": 10,
+        "text": "Kết quả 1 (chỉ bước 9 tạo được dữ liệu)"
+      }
+    ],
+    "id": "TC-FLS-005"
+  },
+  {
+    "module": "Flash sale & tồn kho giới hạn",
+    "platform": "API",
+    "data": "Khung giờ A: [+1h, +2h)",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Edge case",
+    "technique": "Giá trị biên",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Mid",
+    "skills": "Phân tích biên khoảng thời gian nửa mở; chương trình đã hủy không chặn khung giờ",
+    "catchesBugs": [],
+    "title": "Hai chương trình cho cùng sản phẩm - Tạo chương trình trùng khung giờ, sát nhau và cho sản phẩm khác - Trùng thì 409 FLASH_SALE_OVERLAP, chạm nhau tại một điểm thì hợp lệ",
+    "req": "REQ-FLS-02",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Đăng nhập admin@shopqa.test / Admin@123 bằng POST http://localhost:4000/api/v1/auth/login; lưu accessToken vào {{tokenA}}"
+    ],
+    "steps": [
+      "Tạo chương trình A cho AC-003: startsAt = bây giờ + 1 giờ, endsAt = bây giờ + 2 giờ (POST /admin/flash-sales, Bearer {{tokenA}}, flashPrice 59000, quota 5)",
+      "Tạo chương trình cho AC-003 có khung giờ bây giờ + 1,5 giờ đến bây giờ + 3 giờ",
+      "Tạo chương trình cho AC-003 có khung giờ bây giờ + 2 giờ đến bây giờ + 3 giờ (startsAt đúng bằng endsAt của A)",
+      "Tạo chương trình cho AC-003 có khung giờ bây giờ + 30 phút đến bây giờ + 1 giờ (endsAt đúng bằng startsAt của A)",
+      "Tạo chương trình cho AC-007 có khung giờ bây giờ + 1,5 giờ đến bây giờ + 3 giờ",
+      "Hủy chương trình A (POST /admin/flash-sales/{{idA}}/cancel), rồi tạo chương trình cho AC-003 có khung giờ bây giờ + 1,2 giờ đến bây giờ + 1,5 giờ (nằm trong khung giờ cũ của A)"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "HTTP 201, state UPCOMING"
+      },
+      {
+        "step": 2,
+        "text": "HTTP 409, error.code FLASH_SALE_OVERLAP, message \"Sản phẩm đã có flash sale trùng khung giờ\""
+      },
+      {
+        "step": 3,
+        "text": "HTTP 201: hai khung giờ chỉ chạm nhau tại một thời điểm nên không trùng"
+      },
+      {
+        "step": 4,
+        "text": "HTTP 201: cũng chỉ chạm tại một thời điểm"
+      },
+      {
+        "step": 5,
+        "text": "HTTP 201: sản phẩm khác không bị ảnh hưởng"
+      },
+      {
+        "step": 6,
+        "text": "Hủy trả HTTP 200, state CANCELLED; tạo mới trả HTTP 201 vì chương trình đã hủy không còn chiếm khung giờ"
+      }
+    ],
+    "id": "TC-FLS-006"
+  },
+  {
+    "module": "Flash sale & tồn kho giới hạn",
+    "platform": "Web, API",
+    "data": "AC-003 giá 99.000 ₫, flash 59.000 ₫, quota 5",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Use case",
+    "automation": "Cần tự động hóa",
+    "layer": "E2E",
+    "suite": "Smoke, Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Mid",
+    "skills": "E2E UI + API: đối chiếu giá ở giao diện và dữ liệu trả về",
+    "catchesBugs": [],
+    "title": "Sản phẩm có flash sale đang diễn ra - Khách thêm vào giỏ và xem giỏ hàng - Đơn giá trong giỏ là giá flash, có nhãn \"Flash sale\" kèm số suất còn lại",
+    "req": "REQ-FLS-04, REQ-FLS-10",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Đăng nhập admin@shopqa.test / Admin@123 bằng POST http://localhost:4000/api/v1/auth/login; lưu accessToken vào {{tokenA}}",
+      "Đăng nhập customer02@shopqa.test / Customer@123; lưu accessToken vào {{tokenC}}",
+      "Tạo flash sale: POST http://localhost:4000/api/v1/admin/flash-sales, header Authorization: Bearer {{tokenA}}, body {\"productId\":<id của AC-003>,\"name\":\"Flash 10h sáng\",\"flashPrice\":59000,\"quota\":5,\"perUserLimit\":2,\"startsAt\":<1 phút trước, ISO 8601>,\"endsAt\":<1 giờ sau, ISO 8601>}; lưu id vào {{fid}}",
+      "Đã đăng nhập customer02@shopqa.test / Customer@123 tại http://localhost:3000/login"
+    ],
+    "steps": [
+      "Truy cập http://localhost:3000/flash-sales, chọn nút \"Mua ngay\" của thẻ \"Cáp USB-C bện dù 1m\"",
+      "Quan sát trang giỏ hàng",
+      "Gửi GET http://localhost:4000/api/v1/cart, Bearer {{tokenC}}",
+      "Gửi GET http://localhost:4000/api/v1/products/14"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "Chuyển sang /cart; dòng \"Cáp USB-C bện dù 1m\" số lượng 1"
+      },
+      {
+        "step": 2,
+        "text": "Đơn giá 59.000 ₫, thành tiền 59.000 ₫, dòng nhãn \"Flash sale\" và \"còn 5 suất · tối đa 2/khách\"; tạm tính 59.000 ₫, phí vận chuyển 30.000 ₫, tổng 89.000 ₫"
+      },
+      {
+        "step": 3,
+        "text": "HTTP 200: items[0].unitPrice 59000, lineTotal 59000, flash.remaining 5, flash.perUserLimit 2, available true, issue null; thêm vào giỏ chưa giữ suất"
+      },
+      {
+        "step": 4,
+        "text": "currentPrice 59000, effectivePrice 99000, flashSale.sold 0 (giỏ hàng không giữ suất)"
+      }
+    ],
+    "id": "TC-FLS-007"
+  },
+  {
+    "module": "Flash sale & tồn kho giới hạn",
+    "platform": "API",
+    "data": "2 x 59.000 ₫ = 118.000 ₫ + ship 30.000 ₫ = 148.000 ₫",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Use case",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Smoke, Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Mid",
+    "skills": "Đối chiếu giá chốt vào đơn, sold và tồn kho trong cùng một thao tác",
+    "catchesBugs": [],
+    "title": "Khách mua một sản phẩm flash sale bằng COD - Đặt hàng rồi xem đơn, flash sale và tồn kho - Đơn chốt giá flash, sold tăng đúng, tồn kho trừ đúng",
+    "req": "REQ-FLS-04, REQ-FLS-06, REQ-FLS-12",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Đăng nhập admin@shopqa.test / Admin@123 bằng POST http://localhost:4000/api/v1/auth/login; lưu accessToken vào {{tokenA}}",
+      "Đăng nhập customer02@shopqa.test / Customer@123; lưu accessToken vào {{tokenC}}",
+      "customer02 và customer04 đã có sẵn địa chỉ giao hàng (dữ liệu mẫu)",
+      "Kết nối được DB shopqa (localhost:5432) bằng user chỉ đọc qa_readonly / Readonly@123 (Adminer http://localhost:8080 hoặc DBeaver)",
+      "Tạo flash sale: POST http://localhost:4000/api/v1/admin/flash-sales, header Authorization: Bearer {{tokenA}}, body {\"productId\":<id của AC-003>,\"name\":\"Flash test\",\"flashPrice\":59000,\"quota\":5,\"perUserLimit\":2,\"startsAt\":<1 phút trước, ISO 8601>,\"endsAt\":<1 giờ sau, ISO 8601>}; lưu id vào {{fid}}"
+    ],
+    "steps": [
+      "Gửi POST /cart/items (Bearer {{tokenC}}) body {\"productId\":14,\"quantity\":2}",
+      "Gửi POST /orders body {\"addressId\":<id địa chỉ mặc định>,\"paymentMethod\":\"COD\"}",
+      "Gửi GET /admin/flash-sales/{{fid}} (Bearer {{tokenA}})",
+      "Gửi GET /products/14",
+      "Chạy SELECT oi.unit_price, oi.quantity, oi.flash_sale_id FROM order_items oi JOIN orders o ON o.id = oi.order_id WHERE o.code = '<mã đơn>'"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "HTTP 200, items[0].unitPrice 59000, lineTotal 118000"
+      },
+      {
+        "step": 2,
+        "text": "HTTP 201, items[0].unitPrice 59000, quantity 2; subtotal 118000, shippingFee 30000, total 148000"
+      },
+      {
+        "step": 3,
+        "text": "sold 2, quota 5, remaining 3, state LIVE, soldValue 118000"
+      },
+      {
+        "step": 4,
+        "text": "stock 298; currentPrice 59000; flashSale.sold 2"
+      },
+      {
+        "step": 5,
+        "text": "Một dòng: unit_price 59000, quantity 2, flash_sale_id = {{fid}}"
+      }
+    ],
+    "id": "TC-FLS-008"
+  },
+  {
+    "module": "Flash sale & tồn kho giới hạn",
+    "platform": "API",
+    "data": "perUserLimit 2; biên 1/2/3",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Edge case",
+    "technique": "Giá trị biên",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Mid",
+    "skills": "Giá trị biên của hạn mức; giỏ hàng không bị đổi khi lỗi",
+    "catchesBugs": [],
+    "title": "Khách mua vượt hạn mức flash sale - Thêm vào giỏ vượt hạn mức, đổi số lượng vượt hạn mức và mua đủ hạn mức - Bị 422 FLASH_LIMIT_EXCEEDED khi vượt, cho phép đúng bằng hạn mức",
+    "req": "REQ-FLS-05",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Đăng nhập admin@shopqa.test / Admin@123 bằng POST http://localhost:4000/api/v1/auth/login; lưu accessToken vào {{tokenA}}",
+      "Đăng nhập customer02@shopqa.test / Customer@123; lưu accessToken vào {{tokenC}}",
+      "Tạo flash sale: POST http://localhost:4000/api/v1/admin/flash-sales, header Authorization: Bearer {{tokenA}}, body {\"productId\":<id của AC-003>,\"name\":\"Flash test\",\"flashPrice\":59000,\"quota\":5,\"perUserLimit\":2,\"startsAt\":<1 phút trước, ISO 8601>,\"endsAt\":<1 giờ sau, ISO 8601>}; lưu id vào {{fid}}"
+    ],
+    "steps": [
+      "Gửi POST /cart/items (Bearer {{tokenC}}) body {\"productId\":14,\"quantity\":3}",
+      "Gửi POST /cart/items body {\"productId\":14,\"quantity\":2}",
+      "Gửi PATCH /cart/items/14 body {\"quantity\":3}",
+      "Gửi PATCH /cart/items/14 body {\"quantity\":1}",
+      "Gửi GET /cart"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "HTTP 422, error.code FLASH_LIMIT_EXCEEDED, message \"Bạn chỉ được mua tối đa 2 sản phẩm trong flash sale \"Flash test\" (đã mua 0)\"; giỏ vẫn rỗng"
+      },
+      {
+        "step": 2,
+        "text": "HTTP 200: đúng bằng hạn mức thì được"
+      },
+      {
+        "step": 3,
+        "text": "HTTP 422, error.code FLASH_LIMIT_EXCEEDED; số lượng trong giỏ vẫn 2"
+      },
+      {
+        "step": 4,
+        "text": "HTTP 200, quantity 1"
+      },
+      {
+        "step": 5,
+        "text": "items[0].quantity 1, unitPrice 59000, issue null"
+      }
+    ],
+    "id": "TC-FLS-009"
+  },
+  {
+    "module": "Flash sale & tồn kho giới hạn",
+    "platform": "API",
+    "data": "Mốc: chưa bắt đầu / vừa bắt đầu / vừa hết giờ / hủy",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Edge case",
+    "technique": "Chuyển trạng thái",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Mid",
+    "skills": "Kiểm tra theo trạng thái thay vì chờ thời gian thật; API hỗ trợ test",
+    "catchesBugs": [],
+    "title": "Flash sale ở các thời điểm khác nhau - Dời mốc bằng API hỗ trợ test rồi xem trạng thái, giá và danh sách - Trạng thái và giá đúng theo từng mốc",
+    "req": "REQ-FLS-03, REQ-FLS-04, REQ-FLS-09, REQ-FLS-13",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Đăng nhập admin@shopqa.test / Admin@123 bằng POST http://localhost:4000/api/v1/auth/login; lưu accessToken vào {{tokenA}}",
+      "Tạo flash sale: POST http://localhost:4000/api/v1/admin/flash-sales, header Authorization: Bearer {{tokenA}}, body {\"productId\":<id của AC-003>,\"name\":\"Flash test\",\"flashPrice\":59000,\"quota\":5,\"perUserLimit\":2,\"startsAt\":<2 giờ sau, ISO 8601>,\"endsAt\":<3 giờ sau, ISO 8601>}; lưu id vào {{fid}}"
+    ],
+    "steps": [
+      "Gửi GET /flash-sales/{{fid}}; GET /products/14",
+      "Gửi POST /test/flash-sales/{{fid}}/shift (header X-Test-Key) body {\"startsInSeconds\":-1,\"endsInSeconds\":3600}; gửi lại GET /flash-sales/{{fid}} và GET /products/14",
+      "Gửi shift body {\"startsInSeconds\":-3600,\"endsInSeconds\":1}; chờ 2 giây; gửi GET /flash-sales/{{fid}}, GET /products/14, GET /flash-sales",
+      "Gửi shift body {\"startsInSeconds\":10,\"endsInSeconds\":5}",
+      "Gửi POST /admin/flash-sales/{{fid}}/cancel (Bearer {{tokenA}}) lên chương trình ENDED; sau đó tạo chương trình mới đang LIVE, hủy nó rồi xem GET /flash-sales/<id mới> và GET /products/14",
+      "Gửi POST /test/flash-sales/{{fid}}/shift không có header X-Test-Key"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "state UPCOMING, stateLabel \"Sắp diễn ra\"; sản phẩm: currentPrice 99000 (giá thường), flashSale.state UPCOMING (chương trình bắt đầu trong 24 giờ nên được kèm để hiển thị đếm ngược)"
+      },
+      {
+        "step": 2,
+        "text": "shift HTTP 200; state LIVE, remaining 5; sản phẩm currentPrice 59000"
+      },
+      {
+        "step": 3,
+        "text": "state ENDED, stateLabel \"Đã kết thúc\"; currentPrice trở lại 99000; chương trình không còn trong GET /flash-sales"
+      },
+      {
+        "step": 4,
+        "text": "HTTP 400 vì kết thúc trước khi bắt đầu"
+      },
+      {
+        "step": 5,
+        "text": "Hủy chương trình ENDED: HTTP 409 INVALID_FLASH_STATE; chương trình LIVE sau khi hủy có state CANCELLED, GET /flash-sales/<id> trả 404, currentPrice 99000"
+      },
+      {
+        "step": 6,
+        "text": "HTTP 401 (thiếu khóa test)"
+      }
+    ],
+    "id": "TC-FLS-010"
+  },
+  {
+    "module": "Flash sale & tồn kho giới hạn",
+    "platform": "API",
+    "data": "Cửa sổ [+3s, +6s)",
+    "priority": "Trung bình",
+    "testType": "Chức năng",
+    "scenarioType": "Edge case",
+    "technique": "Giá trị biên",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Mid",
+    "skills": "Kiểm tra biên thời gian nửa mở; chấp nhận sai số vài trăm ms do độ trễ mạng",
+    "catchesBugs": [],
+    "title": "Flash sale vừa bắt đầu và vừa kết thúc - Dời mốc để startsAt cách bây giờ 2 giây rồi kiểm tra từng giây quanh mốc - Mốc bắt đầu tính, mốc kết thúc không tính",
+    "req": "REQ-FLS-03",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Đăng nhập admin@shopqa.test / Admin@123 bằng POST http://localhost:4000/api/v1/auth/login; lưu accessToken vào {{tokenA}}",
+      "Đăng nhập customer02@shopqa.test / Customer@123; lưu accessToken vào {{tokenC}}",
+      "Tạo flash sale: POST http://localhost:4000/api/v1/admin/flash-sales, header Authorization: Bearer {{tokenA}}, body {\"productId\":<id của AC-003>,\"name\":\"Flash test\",\"flashPrice\":59000,\"quota\":5,\"perUserLimit\":2,\"startsAt\":<1 giờ sau, ISO 8601>,\"endsAt\":<2 giờ sau, ISO 8601>}; lưu id vào {{fid}}"
+    ],
+    "steps": [
+      "Gửi POST /test/flash-sales/{{fid}}/shift body {\"startsInSeconds\":3,\"endsInSeconds\":6}",
+      "Ngay sau đó gửi POST /cart/items (Bearer {{tokenC}}) {\"productId\":14,\"quantity\":1} rồi GET /cart; lặp lại sau mỗi giây trong 8 giây (xóa giỏ giữa các lần)",
+      "Ghi lại thời điểm đơn giá đổi từ 99.000 sang 59.000 và từ 59.000 về 99.000"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "HTTP 200, startsAt và endsAt mới theo giờ máy chủ"
+      },
+      {
+        "step": 2,
+        "text": "Trước giây thứ 3: unitPrice 99000; từ đúng thời điểm startsAt: 59000; từ đúng thời điểm endsAt: lại 99000"
+      },
+      {
+        "step": 3,
+        "text": "Giá flash chỉ xuất hiện trong khoảng [startsAt, endsAt): bao gồm startsAt, loại trừ endsAt; không có lần nào giá khác hai mức trên"
+      }
+    ],
+    "id": "TC-FLS-011"
+  },
+  {
+    "module": "Flash sale & tồn kho giới hạn",
+    "platform": "API",
+    "data": "Khi UPCOMING sửa được giá; khi LIVE giá bị khóa",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Negative",
+    "technique": "Bảng quyết định",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Mid",
+    "skills": "Bảng quyết định theo trạng thái; kiểm tra cả trường lạ trong body",
+    "catchesBugs": [
+      "B42"
+    ],
+    "title": "Admin sửa flash sale đã bắt đầu và chưa bắt đầu - Gửi PATCH đổi giá, tên, số suất, hạn mức, giờ kết thúc - Trường bị khóa trả 409 FLASH_SALE_STARTED, trường cho phép sửa được",
+    "req": "REQ-FLS-08",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Đăng nhập admin@shopqa.test / Admin@123 bằng POST http://localhost:4000/api/v1/auth/login; lưu accessToken vào {{tokenA}}",
+      "Đăng nhập customer02@shopqa.test / Customer@123; lưu accessToken vào {{tokenC}}",
+      "Tạo flash sale: POST http://localhost:4000/api/v1/admin/flash-sales, header Authorization: Bearer {{tokenA}}, body {\"productId\":<id của AC-003>,\"name\":\"Flash test\",\"flashPrice\":59000,\"quota\":5,\"perUserLimit\":2,\"startsAt\":<1 giờ sau, ISO 8601>,\"endsAt\":<3 giờ sau, ISO 8601>}; lưu id vào {{fid}}"
+    ],
+    "steps": [
+      "Gửi PATCH /admin/flash-sales/{{fid}} (Bearer {{tokenA}}) body {\"flashPrice\":49000}",
+      "Gửi shift body {\"startsInSeconds\":-1,\"endsInSeconds\":3600} (X-Test-Key); sau đó PATCH body {\"flashPrice\":49000}",
+      "Gửi PATCH body {\"startsAt\":\"<thời điểm bất kỳ>\"}",
+      "Gửi PATCH body {\"name\":\"Flash mới\",\"perUserLimit\":3,\"quota\":8,\"endsAt\":<bây giờ + 2 giờ>}",
+      "Gửi PATCH body {\"quota\":301}",
+      "Gửi PATCH body {\"endsAt\":<1 phút trước>}",
+      "Gửi PATCH body {\"foo\":1}",
+      "Gửi GET /products/14"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "HTTP 200, flashPrice 49000 (đang UPCOMING nên sửa giá được)"
+      },
+      {
+        "step": 2,
+        "text": "Sau shift, PATCH trả HTTP 409, error.code FLASH_SALE_STARTED, message \"Flash sale đã bắt đầu, không thể đổi giá hoặc thời điểm bắt đầu\"; flashPrice vẫn 49000"
+      },
+      {
+        "step": 3,
+        "text": "HTTP 409, error.code FLASH_SALE_STARTED"
+      },
+      {
+        "step": 4,
+        "text": "HTTP 200: name, perUserLimit, quota, endsAt đã đổi theo giá trị gửi"
+      },
+      {
+        "step": 5,
+        "text": "HTTP 422, error.code FLASH_QUOTA_EXCEEDS_STOCK"
+      },
+      {
+        "step": 6,
+        "text": "HTTP 400, VALIDATION_ERROR ở field endsAt (phải ở tương lai)"
+      },
+      {
+        "step": 7,
+        "text": "HTTP 400, VALIDATION_ERROR vì trường không được hỗ trợ"
+      },
+      {
+        "step": 8,
+        "text": "currentPrice 49000: giá không đổi sau khi chương trình đã bắt đầu"
+      }
+    ],
+    "id": "TC-FLS-012"
+  },
+  {
+    "module": "Flash sale & tồn kho giới hạn",
+    "platform": "API",
+    "data": "Hủy khi LIVE, sold 2/5",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Chuyển trạng thái",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Mid",
+    "skills": "Ảnh hưởng của việc hủy lên dữ liệu đã chốt; nhật ký thao tác",
+    "catchesBugs": [],
+    "title": "Admin hủy flash sale đang có khách đã đặt hàng - Hủy chương trình rồi xem giá, đơn cũ và sold - Giá về giá thường, đơn cũ giữ giá flash, sold giữ nguyên",
+    "req": "REQ-FLS-04, REQ-FLS-08",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Đăng nhập admin@shopqa.test / Admin@123 bằng POST http://localhost:4000/api/v1/auth/login; lưu accessToken vào {{tokenA}}",
+      "Đăng nhập customer02@shopqa.test / Customer@123; lưu accessToken vào {{tokenC}}",
+      "Đăng nhập customer04@shopqa.test / Customer@123; lưu accessToken vào {{tokenC4}}",
+      "customer02 và customer04 đã có sẵn địa chỉ giao hàng (dữ liệu mẫu)",
+      "Kết nối được DB shopqa (localhost:5432) bằng user chỉ đọc qa_readonly / Readonly@123 (Adminer http://localhost:8080 hoặc DBeaver)",
+      "Tạo flash sale: POST http://localhost:4000/api/v1/admin/flash-sales, header Authorization: Bearer {{tokenA}}, body {\"productId\":<id của AC-003>,\"name\":\"Flash test\",\"flashPrice\":59000,\"quota\":5,\"perUserLimit\":2,\"startsAt\":<1 phút trước, ISO 8601>,\"endsAt\":<1 giờ sau, ISO 8601>}; lưu id vào {{fid}}"
+    ],
+    "steps": [
+      "customer02 ({{tokenC}}) mua 2 sản phẩm AC-003 bằng COD, lưu mã đơn vào {{code}}",
+      "Gửi POST /admin/flash-sales/{{fid}}/cancel (Bearer {{tokenA}})",
+      "Gửi GET /admin/flash-sales/{{fid}}",
+      "Gửi GET /flash-sales/{{fid}} và GET /products/14",
+      "customer04 ({{tokenC4}}) thêm 1 AC-003 vào giỏ, xem giá trong giỏ",
+      "Gửi GET /orders/{{code}} bằng {{tokenC}}",
+      "Gửi POST /admin/flash-sales/{{fid}}/cancel lần nữa; chạy SELECT * FROM audit_logs WHERE action LIKE 'FLASH_%'"
+    ],
+    "expected": [
+      {
+        "step": 2,
+        "text": "HTTP 200, state CANCELLED"
+      },
+      {
+        "step": 3,
+        "text": "state CANCELLED, sold vẫn 2 (đơn đã đặt vẫn tính)"
+      },
+      {
+        "step": 4,
+        "text": "GET /flash-sales/{{fid}}: 404 NOT_FOUND; sản phẩm currentPrice 99000, flashSale null"
+      },
+      {
+        "step": 5,
+        "text": "Giá trong giỏ 99000, không có nhãn flash sale"
+      },
+      {
+        "step": 6,
+        "text": "Đơn cũ vẫn unitPrice 59000, tổng 148000 (giữ nguyên giá flash)"
+      },
+      {
+        "step": 7,
+        "text": "Hủy lần hai: HTTP 409, error.code INVALID_FLASH_STATE; nhật ký có FLASH_CREATE và FLASH_CANCEL với người thực hiện là admin"
+      }
+    ],
+    "id": "TC-FLS-013"
+  },
+  {
+    "module": "Flash sale & tồn kho giới hạn",
+    "platform": "API",
+    "data": "4 chương trình hợp lệ: LIVE, UPCOMING sau 2 giờ, UPCOMING sau 3 giờ, UPCOMING sau 26 giờ; 1 chương trình đã hủy",
+    "priority": "Trung bình",
+    "testType": "Chức năng",
+    "scenarioType": "Edge case",
+    "technique": "Phân vùng tương đương",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Mid",
+    "skills": "API công khai: lọc, sắp xếp, tham số sai",
+    "catchesBugs": [],
+    "title": "Khách chưa đăng nhập, id sai và chương trình đã hủy - Gọi API công khai danh sách và chi tiết flash sale - Danh sách đúng bộ lọc và thứ tự, chi tiết trả 400 hoặc 404 đúng",
+    "req": "REQ-FLS-09",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Đăng nhập admin@shopqa.test / Admin@123 bằng POST http://localhost:4000/api/v1/auth/login; lưu accessToken vào {{tokenA}}",
+      "Tạo flash sale: POST http://localhost:4000/api/v1/admin/flash-sales, header Authorization: Bearer {{tokenA}}, body {\"productId\":<id của AC-003>,\"name\":\"Sau 3 giờ\",\"flashPrice\":59000,\"quota\":5,\"perUserLimit\":2,\"startsAt\":<3 giờ sau, ISO 8601>,\"endsAt\":<4 giờ sau, ISO 8601>}; lưu id vào {{f1}}",
+      "Tạo flash sale: POST http://localhost:4000/api/v1/admin/flash-sales, header Authorization: Bearer {{tokenA}}, body {\"productId\":<id của AC-007>,\"name\":\"Sau 2 giờ\",\"flashPrice\":399000,\"quota\":3,\"perUserLimit\":1,\"startsAt\":<2 giờ sau, ISO 8601>,\"endsAt\":<3 giờ sau, ISO 8601>}; lưu id vào {{f2}}",
+      "Tạo flash sale: POST http://localhost:4000/api/v1/admin/flash-sales, header Authorization: Bearer {{tokenA}}, body {\"productId\":<id của AC-001>,\"name\":\"Đang chạy\",\"flashPrice\":400000,\"quota\":5,\"perUserLimit\":1,\"startsAt\":<1 phút trước, ISO 8601>,\"endsAt\":<1 giờ sau, ISO 8601>}; lưu id vào {{f3}}",
+      "Tạo flash sale: POST http://localhost:4000/api/v1/admin/flash-sales, header Authorization: Bearer {{tokenA}}, body {\"productId\":<id của AC-004>,\"name\":\"Ngày mai\",\"flashPrice\":150000,\"quota\":5,\"perUserLimit\":1,\"startsAt\":<26 giờ sau, ISO 8601>,\"endsAt\":<28 giờ sau, ISO 8601>}; lưu id vào {{f4}}",
+      "Tạo thêm chương trình cho AC-005 rồi hủy; lưu id vào {{f5}}"
+    ],
+    "steps": [
+      "Gửi GET /flash-sales không có Authorization",
+      "Gửi GET /flash-sales/{{f3}}",
+      "Gửi GET /flash-sales/{{f5}} (đã hủy)",
+      "Gửi GET /flash-sales/abc; GET /flash-sales/0; GET /flash-sales/999999"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "HTTP 200: gồm 3 chương trình theo thứ tự \"Đang chạy\", \"Sau 2 giờ\", \"Sau 3 giờ\"; không có \"Ngày mai\" (bắt đầu sau hơn 24 giờ) và không có chương trình đã hủy; có serverTime"
+      },
+      {
+        "step": 2,
+        "text": "HTTP 200, state LIVE, có serverTime, product.sku \"AC-001\""
+      },
+      {
+        "step": 3,
+        "text": "HTTP 404, error.code NOT_FOUND"
+      },
+      {
+        "step": 4,
+        "text": "\"abc\" và 0: HTTP 400; 999999: HTTP 404"
+      }
+    ],
+    "id": "TC-FLS-014"
+  },
+  {
+    "module": "Flash sale & tồn kho giới hạn",
+    "platform": "API",
+    "data": "Hai chương trình: A (LIVE), B (UPCOMING)",
+    "priority": "Thấp",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Phân vùng tương đương",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Mid",
+    "skills": "Lọc và phân trang của API quản trị",
+    "catchesBugs": [],
+    "title": "Admin lọc danh sách flash sale - Lọc theo trạng thái và sản phẩm, phân trang - Danh sách, meta và soldValue đúng",
+    "req": "REQ-FLS-09, REQ-FLS-11",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Đăng nhập admin@shopqa.test / Admin@123 bằng POST http://localhost:4000/api/v1/auth/login; lưu accessToken vào {{tokenA}}",
+      "Đăng nhập staff@shopqa.test / Staff@123; lưu accessToken vào {{tokenS}}",
+      "Tạo flash sale: POST http://localhost:4000/api/v1/admin/flash-sales, header Authorization: Bearer {{tokenA}}, body {\"productId\":<id của AC-003>,\"name\":\"A\",\"flashPrice\":59000,\"quota\":5,\"perUserLimit\":2,\"startsAt\":<1 phút trước, ISO 8601>,\"endsAt\":<1 giờ sau, ISO 8601>}; lưu id vào {{f1}}",
+      "Tạo flash sale: POST http://localhost:4000/api/v1/admin/flash-sales, header Authorization: Bearer {{tokenA}}, body {\"productId\":<id của AC-007>,\"name\":\"B\",\"flashPrice\":399000,\"quota\":3,\"perUserLimit\":1,\"startsAt\":<2 giờ sau, ISO 8601>,\"endsAt\":<3 giờ sau, ISO 8601>}; lưu id vào {{f2}}"
+    ],
+    "steps": [
+      "Gửi GET /admin/flash-sales (Bearer {{tokenS}})",
+      "Gửi GET /admin/flash-sales?state=UPCOMING",
+      "Gửi GET /admin/flash-sales?state=LIVE&productId=<id AC-003>",
+      "Gửi GET /admin/flash-sales?state=XYZ",
+      "Gửi GET /admin/flash-sales?limit=1&page=2",
+      "Gửi GET /admin/flash-sales?limit=101"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "HTTP 200, 2 chương trình, meta.total 2; mỗi mục có createdAt và soldValue 0"
+      },
+      {
+        "step": 2,
+        "text": "Chỉ chương trình B"
+      },
+      {
+        "step": 3,
+        "text": "Chỉ chương trình A"
+      },
+      {
+        "step": 4,
+        "text": "HTTP 400, VALIDATION_ERROR ở field state"
+      },
+      {
+        "step": 5,
+        "text": "1 chương trình, meta.page 2, totalPages 2"
+      },
+      {
+        "step": 6,
+        "text": "HTTP 400, VALIDATION_ERROR ở field limit"
+      }
+    ],
+    "id": "TC-FLS-015"
+  },
+  {
+    "module": "Flash sale & tồn kho giới hạn",
+    "platform": "API",
+    "data": "Tồn kho 300, quota 2: tồn kho còn nhiều nhưng suất đã hết",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Negative",
+    "technique": "Chuyển trạng thái",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Senior",
+    "skills": "Hết suất nhưng còn tồn kho: không được bán giá thường trong khung giờ",
+    "catchesBugs": [],
+    "title": "Chương trình hết suất - Khách khác thêm vào giỏ và đặt hàng - 409 FLASH_QUOTA_EXCEEDED, trạng thái SOLD_OUT, không bán giá thường, không đổi tồn kho",
+    "req": "REQ-FLS-04, REQ-FLS-06",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Đăng nhập admin@shopqa.test / Admin@123 bằng POST http://localhost:4000/api/v1/auth/login; lưu accessToken vào {{tokenA}}",
+      "Đăng nhập customer02@shopqa.test / Customer@123; lưu accessToken vào {{tokenC}}",
+      "Đăng nhập customer04@shopqa.test / Customer@123; lưu accessToken vào {{tokenC4}}",
+      "customer02 và customer04 đã có sẵn địa chỉ giao hàng (dữ liệu mẫu)",
+      "Kết nối được DB shopqa (localhost:5432) bằng user chỉ đọc qa_readonly / Readonly@123 (Adminer http://localhost:8080 hoặc DBeaver)",
+      "Tạo flash sale: POST http://localhost:4000/api/v1/admin/flash-sales, header Authorization: Bearer {{tokenA}}, body {\"productId\":<id của AC-003>,\"name\":\"Flash test\",\"flashPrice\":59000,\"quota\":2,\"perUserLimit\":2,\"startsAt\":<1 phút trước, ISO 8601>,\"endsAt\":<1 giờ sau, ISO 8601>}; lưu id vào {{fid}}"
+    ],
+    "steps": [
+      "customer02 ({{tokenC}}) mua 2 sản phẩm AC-003 bằng COD (hết 2/2 suất)",
+      "Gửi GET /flash-sales/{{fid}} và GET /products/14",
+      "customer04 ({{tokenC4}}) gửi POST /cart/items body {\"productId\":14,\"quantity\":1}",
+      "customer04 gửi GET /flash-sales rồi mở http://localhost:3000/flash-sales",
+      "Chạy SELECT stock FROM products WHERE id = 14; SELECT sold, quota FROM flash_sales WHERE id = {{fid}}"
+    ],
+    "expected": [
+      {
+        "step": 2,
+        "text": "state SOLD_OUT, remaining 0; sản phẩm currentPrice 59000 (vẫn giá flash, không rơi về giá thường) và inStock true"
+      },
+      {
+        "step": 3,
+        "text": "HTTP 409, error.code FLASH_QUOTA_EXCEEDED, message \"Flash sale đã hết suất\"; giỏ của customer04 vẫn rỗng"
+      },
+      {
+        "step": 4,
+        "text": "Chương trình vẫn có trong danh sách với nhãn hết suất; nút bị vô hiệu và ghi \"Hết suất\""
+      },
+      {
+        "step": 5,
+        "text": "stock 298; sold 2, quota 2"
+      }
+    ],
+    "id": "TC-FLS-016"
+  },
+  {
+    "module": "Flash sale & tồn kho giới hạn",
+    "platform": "API",
+    "data": "quota 3, perUserLimit 3",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Negative",
+    "technique": "Đoán lỗi",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Senior",
+    "skills": "Cảnh báo sớm ở giỏ và chặn cứng ở đặt hàng; không âm thầm đổi giá",
+    "catchesBugs": [],
+    "title": "Giỏ hàng có số lượng lớn hơn số suất còn lại - Khách xem giỏ, thanh toán rồi đặt hàng - Giỏ báo FLASH_QUOTA_EXCEEDED, không cho thanh toán, đơn bị 409 và không âm thầm đổi sang giá thường",
+    "req": "REQ-FLS-06",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Đăng nhập admin@shopqa.test / Admin@123 bằng POST http://localhost:4000/api/v1/auth/login; lưu accessToken vào {{tokenA}}",
+      "Đăng nhập customer02@shopqa.test / Customer@123; lưu accessToken vào {{tokenC}}",
+      "Đăng nhập customer04@shopqa.test / Customer@123; lưu accessToken vào {{tokenC4}}",
+      "customer02 và customer04 đã có sẵn địa chỉ giao hàng (dữ liệu mẫu)",
+      "Kết nối được DB shopqa (localhost:5432) bằng user chỉ đọc qa_readonly / Readonly@123 (Adminer http://localhost:8080 hoặc DBeaver)",
+      "Tạo flash sale: POST http://localhost:4000/api/v1/admin/flash-sales, header Authorization: Bearer {{tokenA}}, body {\"productId\":<id của AC-003>,\"name\":\"Flash test\",\"flashPrice\":59000,\"quota\":3,\"perUserLimit\":3,\"startsAt\":<1 phút trước, ISO 8601>,\"endsAt\":<1 giờ sau, ISO 8601>}; lưu id vào {{fid}}"
+    ],
+    "steps": [
+      "customer04 ({{tokenC4}}) thêm 3 AC-003 vào giỏ (chưa đặt)",
+      "customer02 ({{tokenC}}) mua 2 AC-003 bằng COD và đặt thành công (còn 1 suất)",
+      "customer04 gửi GET /cart",
+      "customer04 gửi POST /orders body {\"addressId\":<id>,\"paymentMethod\":\"COD\"}",
+      "customer04 gửi PATCH /cart/items/14 body {\"quantity\":1}, rồi POST /orders",
+      "Chạy SELECT sold FROM flash_sales WHERE id = {{fid}}; SELECT stock FROM products WHERE id = 14"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "HTTP 200 (thêm vào giỏ không giữ suất)"
+      },
+      {
+        "step": 3,
+        "text": "items[0].available false, issue.code FLASH_QUOTA_EXCEEDED, issue.message \"Flash sale chỉ còn 1 suất\"; canCheckout false"
+      },
+      {
+        "step": 4,
+        "text": "HTTP 409, error.code FLASH_QUOTA_EXCEEDED, message \"Flash sale chỉ còn 1 suất\"; không tạo đơn; không có đơn nào tính 99.000 ₫"
+      },
+      {
+        "step": 5,
+        "text": "Sau khi giảm còn 1: HTTP 201, unitPrice 59000"
+      },
+      {
+        "step": 6,
+        "text": "sold 3 (bằng quota), stock 297"
+      }
+    ],
+    "id": "TC-FLS-017"
+  },
+  {
+    "module": "Flash sale & tồn kho giới hạn",
+    "platform": "API",
+    "data": "perUserLimit 1, quota 5",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Negative",
+    "technique": "Use case",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Senior",
+    "skills": "Hạn mức tính trên lịch sử đơn chứ không chỉ giỏ hiện tại",
+    "catchesBugs": [
+      "B40"
+    ],
+    "title": "Khách mua hết hạn mức qua nhiều đơn khác nhau - Đặt đơn thứ hai khi đã có đơn thứ nhất chưa hủy - 422 FLASH_LIMIT_EXCEEDED tính cả đơn cũ, hủy đơn thì được mua lại",
+    "req": "REQ-FLS-05, REQ-FLS-07",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Đăng nhập admin@shopqa.test / Admin@123 bằng POST http://localhost:4000/api/v1/auth/login; lưu accessToken vào {{tokenA}}",
+      "Đăng nhập customer02@shopqa.test / Customer@123; lưu accessToken vào {{tokenC}}",
+      "customer02 và customer04 đã có sẵn địa chỉ giao hàng (dữ liệu mẫu)",
+      "Tạo flash sale: POST http://localhost:4000/api/v1/admin/flash-sales, header Authorization: Bearer {{tokenA}}, body {\"productId\":<id của AC-003>,\"name\":\"Flash test\",\"flashPrice\":59000,\"quota\":5,\"perUserLimit\":1,\"startsAt\":<1 phút trước, ISO 8601>,\"endsAt\":<1 giờ sau, ISO 8601>}; lưu id vào {{fid}}"
+    ],
+    "steps": [
+      "customer02 ({{tokenC}}) thêm 1 AC-003 vào giỏ và đặt hàng COD; lưu mã vào {{code1}}",
+      "Gửi POST /cart/items body {\"productId\":14,\"quantity\":1}",
+      "Xóa giỏ; khách gửi POST /orders/{{code1}}/cancel body {\"reason\":\"Đổi ý không mua nữa\"}",
+      "Gửi lại POST /cart/items body {\"productId\":14,\"quantity\":1} và đặt hàng",
+      "Gửi GET /admin/flash-sales/{{fid}} (Bearer {{tokenA}})"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "Đơn 201; flash sold 1"
+      },
+      {
+        "step": 2,
+        "text": "HTTP 422, error.code FLASH_LIMIT_EXCEEDED, message \"Bạn chỉ được mua tối đa 1 sản phẩm trong flash sale \"Flash test\" (đã mua 1)\""
+      },
+      {
+        "step": 3,
+        "text": "Hủy đơn HTTP 200; hạn mức được trả lại"
+      },
+      {
+        "step": 4,
+        "text": "Thêm vào giỏ HTTP 200; đặt hàng HTTP 201"
+      },
+      {
+        "step": 5,
+        "text": "sold 1 (đơn cũ đã hủy nên không tính, đơn mới tính 1)"
+      }
+    ],
+    "id": "TC-FLS-018"
+  },
+  {
+    "module": "Flash sale & tồn kho giới hạn",
+    "platform": "API",
+    "data": "quota 2; đơn thẻ giữ suất ngay khi đặt (REQ-FLS-06)",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Chuyển trạng thái",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Senior",
+    "skills": "Hoàn suất cùng lúc với hoàn tồn kho; đối soát bằng SQL",
+    "catchesBugs": [
+      "B41"
+    ],
+    "title": "Khách hủy đơn flash sale - Hủy đơn đang chờ thanh toán và đơn quá hạn thanh toán - sold giảm đúng, tồn kho hoàn, chương trình hết suất quay lại đang diễn ra",
+    "req": "REQ-FLS-07, REQ-FLS-12",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Đăng nhập admin@shopqa.test / Admin@123 bằng POST http://localhost:4000/api/v1/auth/login; lưu accessToken vào {{tokenA}}",
+      "Đăng nhập customer02@shopqa.test / Customer@123; lưu accessToken vào {{tokenC}}",
+      "customer02 và customer04 đã có sẵn địa chỉ giao hàng (dữ liệu mẫu)",
+      "Kết nối được DB shopqa (localhost:5432) bằng user chỉ đọc qa_readonly / Readonly@123 (Adminer http://localhost:8080 hoặc DBeaver)",
+      "Tạo flash sale: POST http://localhost:4000/api/v1/admin/flash-sales, header Authorization: Bearer {{tokenA}}, body {\"productId\":<id của AC-003>,\"name\":\"Flash test\",\"flashPrice\":59000,\"quota\":2,\"perUserLimit\":2,\"startsAt\":<1 phút trước, ISO 8601>,\"endsAt\":<1 giờ sau, ISO 8601>}; lưu id vào {{fid}}"
+    ],
+    "steps": [
+      "customer02 ({{tokenC}}) đặt đơn thẻ (paymentMethod CARD) 2 AC-003, lưu {{code}} (trạng thái chờ thanh toán); lúc này chương trình SOLD_OUT",
+      "Gửi POST /orders/{{code}}/cancel (Bearer {{tokenC}}) body {\"reason\":\"Đổi ý không mua nữa\"}; gửi GET /admin/flash-sales/{{fid}} và GET /products/14",
+      "customer02 đặt lại đơn thẻ 2 AC-003 và không thanh toán; gửi POST /test/jobs/expire-orders body {\"olderThanMinutes\":0} (X-Test-Key); chờ 2 giây; xem GET /admin/flash-sales/{{fid}}",
+      "Chạy SELECT f.sold, COALESCE(SUM(oi.quantity) FILTER (WHERE o.status <> 'CANCELLED'),0) AS expected FROM flash_sales f LEFT JOIN order_items oi ON oi.flash_sale_id = f.id LEFT JOIN orders o ON o.id = oi.order_id WHERE f.id = {{fid}} GROUP BY f.sold"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "Đơn 201 trạng thái chờ thanh toán; sold 2, state SOLD_OUT"
+      },
+      {
+        "step": 2,
+        "text": "Hủy HTTP 200; sold 0, state LIVE, remaining 2; stock 300 (hoàn đủ)"
+      },
+      {
+        "step": 3,
+        "text": "Sau khi đơn quá hạn bị hủy: sold 0, state LIVE; stock 300"
+      },
+      {
+        "step": 4,
+        "text": "sold bằng expected (cùng giá trị 0)"
+      }
+    ],
+    "id": "TC-FLS-019"
+  },
+  {
+    "module": "Flash sale & tồn kho giới hạn",
+    "platform": "API",
+    "data": "Tạm tính 2 x 400.000 = 800.000 ₫; WELCOME10 giảm 10% tối đa 50.000 ₫; đơn từ 500.000 ₫ miễn phí vận chuyển",
+    "priority": "Trung bình",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Pairwise",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Senior",
+    "skills": "Quy tắc giá nhiều lớp: flash trước, mã giảm giá và phí ship sau",
+    "catchesBugs": [],
+    "title": "Flash sale kết hợp mã giảm giá và điều kiện miễn phí vận chuyển - Đặt đơn có sản phẩm flash cùng mã WELCOME10 - Mã tính trên tạm tính theo giá flash, tổng tiền đúng",
+    "req": "REQ-FLS-04",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Đăng nhập admin@shopqa.test / Admin@123 bằng POST http://localhost:4000/api/v1/auth/login; lưu accessToken vào {{tokenA}}",
+      "Đăng nhập customer02@shopqa.test / Customer@123; lưu accessToken vào {{tokenC}}",
+      "customer02 và customer04 đã có sẵn địa chỉ giao hàng (dữ liệu mẫu)",
+      "Tạo flash sale: POST http://localhost:4000/api/v1/admin/flash-sales, header Authorization: Bearer {{tokenA}}, body {\"productId\":<id của AC-001>,\"name\":\"Flash test\",\"flashPrice\":400000,\"quota\":5,\"perUserLimit\":3,\"startsAt\":<1 phút trước, ISO 8601>,\"endsAt\":<1 giờ sau, ISO 8601>}; lưu id vào {{fid}}"
+    ],
+    "steps": [
+      "customer02 ({{tokenC}}) thêm 2 AC-001 (giá gốc 500.000 ₫, flash 400.000 ₫) vào giỏ",
+      "Gửi POST /cart/coupon body {\"code\":\"WELCOME10\"} rồi GET /cart",
+      "Gửi POST /orders body {\"addressId\":<id>,\"paymentMethod\":\"COD\",\"couponCode\":\"WELCOME10\"}",
+      "Thêm 1 AC-001 nữa bằng khách khác không dùng mã; xem tổng"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "subtotal 800000"
+      },
+      {
+        "step": 2,
+        "text": "Mã áp dụng: giảm giá 50000 (10% của 800.000 là 80.000 nhưng giới hạn 50.000), shippingFee 0, total 750000"
+      },
+      {
+        "step": 3,
+        "text": "HTTP 201: items[0].unitPrice 400000, subtotal 800000, discount 50000, shippingFee 0, total 750000"
+      },
+      {
+        "step": 4,
+        "text": "Khách khác với 1 sản phẩm: subtotal 400000, shippingFee 30000, total 430000"
+      }
+    ],
+    "id": "TC-FLS-020"
+  },
+  {
+    "module": "Flash sale & tồn kho giới hạn",
+    "platform": "API",
+    "data": "Tồn kho 1: số suất lớn hơn tồn kho không hợp lệ",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Edge case",
+    "technique": "Giá trị biên",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Senior",
+    "skills": "Hai giới hạn song song (suất và tồn kho): suất không được vượt tồn kho",
+    "catchesBugs": [],
+    "title": "Sản phẩm chỉ còn 1 chiếc trong kho - Tạo chương trình 2 suất rồi tạo chương trình 1 suất, hai khách lần lượt mua - 422 FLASH_QUOTA_EXCEEDS_STOCK khi tạo, chiếc cuối bán được một lần, khách sau bị 409",
+    "req": "REQ-FLS-02, REQ-FLS-06, REQ-ORD-03",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Đăng nhập admin@shopqa.test / Admin@123 bằng POST http://localhost:4000/api/v1/auth/login; lưu accessToken vào {{tokenA}}",
+      "Đăng nhập customer02@shopqa.test / Customer@123; lưu accessToken vào {{tokenC}}",
+      "Đăng nhập customer04@shopqa.test / Customer@123; lưu accessToken vào {{tokenC4}}",
+      "customer02 và customer04 đã có sẵn địa chỉ giao hàng (dữ liệu mẫu)",
+      "Kết nối được DB shopqa (localhost:5432) bằng user chỉ đọc qa_readonly / Readonly@123 (Adminer http://localhost:8080 hoặc DBeaver)",
+      "Sản phẩm PH-006 (id 6, giá 19.990.000 ₫) có tồn kho 1"
+    ],
+    "steps": [
+      "Gửi POST /admin/flash-sales (Bearer {{tokenA}}) cho PH-006 với quota 2, flashPrice 15990000, perUserLimit 1, khung giờ đang diễn ra",
+      "Gửi lại với quota 1",
+      "customer02 ({{tokenC}}) mua 1 PH-006 bằng COD",
+      "customer04 ({{tokenC4}}) gửi POST /cart/items body {\"productId\":6,\"quantity\":1}",
+      "Gửi GET /products/6 và GET /flash-sales/<id>",
+      "Chạy SELECT stock FROM products WHERE id = 6"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "HTTP 422, error.code FLASH_QUOTA_EXCEEDS_STOCK, message \"Số suất (2) vượt quá tồn kho hiện tại (1)\""
+      },
+      {
+        "step": 2,
+        "text": "HTTP 201, quota 1"
+      },
+      {
+        "step": 3,
+        "text": "HTTP 201, unitPrice 15990000; tồn kho về 0"
+      },
+      {
+        "step": 4,
+        "text": "HTTP 409, error.code FLASH_QUOTA_EXCEEDED, message \"Flash sale đã hết suất\"; giỏ của customer04 vẫn rỗng"
+      },
+      {
+        "step": 5,
+        "text": "inStock false; flashSale.state SOLD_OUT, remaining 0"
+      },
+      {
+        "step": 6,
+        "text": "Kết quả 0, không âm"
+      }
+    ],
+    "id": "TC-FLS-021"
+  },
+  {
+    "module": "Flash sale & tồn kho giới hạn",
+    "platform": "Database",
+    "data": "quota 5; customer02 mua 2 → hủy → mua 2; customer04 mua 3",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Kinh nghiệm",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Senior",
+    "skills": "Đối soát nhiều bảng bằng SQL sau chuỗi thao tác phức tạp",
+    "catchesBugs": [
+      "B41"
+    ],
+    "title": "Toàn vẹn dữ liệu sau chuỗi mua và hủy - Thực hiện mua, hủy, mua tiếp rồi đối soát bằng SQL - sold bằng tổng số lượng đơn chưa hủy, sold không vượt quota, giá mọi dòng bằng giá flash",
+    "req": "REQ-FLS-12",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Đăng nhập admin@shopqa.test / Admin@123 bằng POST http://localhost:4000/api/v1/auth/login; lưu accessToken vào {{tokenA}}",
+      "Đăng nhập customer02@shopqa.test / Customer@123; lưu accessToken vào {{tokenC}}",
+      "Đăng nhập customer04@shopqa.test / Customer@123; lưu accessToken vào {{tokenC4}}",
+      "customer02 và customer04 đã có sẵn địa chỉ giao hàng (dữ liệu mẫu)",
+      "Kết nối được DB shopqa (localhost:5432) bằng user chỉ đọc qa_readonly / Readonly@123 (Adminer http://localhost:8080 hoặc DBeaver)",
+      "Tạo flash sale: POST http://localhost:4000/api/v1/admin/flash-sales, header Authorization: Bearer {{tokenA}}, body {\"productId\":<id của AC-003>,\"name\":\"Flash test\",\"flashPrice\":59000,\"quota\":5,\"perUserLimit\":3,\"startsAt\":<1 phút trước, ISO 8601>,\"endsAt\":<1 giờ sau, ISO 8601>}; lưu id vào {{fid}}"
+    ],
+    "steps": [
+      "customer02 mua 2, customer04 mua 3 (COD); chương trình hết suất",
+      "customer02 hủy đơn của mình (POST /orders/<mã>/cancel body {\"reason\":\"Đổi ý không mua nữa\"}); customer04 mua thêm 0; customer02 mua lại 2",
+      "Chạy SELECT f.sold, f.quota, COALESCE(SUM(oi.quantity) FILTER (WHERE o.status <> 'CANCELLED'),0) AS ordered FROM flash_sales f LEFT JOIN order_items oi ON oi.flash_sale_id = f.id LEFT JOIN orders o ON o.id = oi.order_id WHERE f.id = {{fid}} GROUP BY f.sold, f.quota",
+      "Chạy SELECT count(*) FROM order_items WHERE flash_sale_id = {{fid}} AND unit_price <> 59000",
+      "Chạy SELECT stock FROM products WHERE id = 14; SELECT -SUM(change) FROM inventory_movements WHERE product_id = 14"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "Hai đơn 201; sold 5, state SOLD_OUT"
+      },
+      {
+        "step": 2,
+        "text": "Sau khi hủy sold giảm còn 3 và state LIVE; mua lại 2 thì sold 5"
+      },
+      {
+        "step": 3,
+        "text": "sold 5, quota 5, ordered 5 (sold = ordered, sold không lớn hơn quota)"
+      },
+      {
+        "step": 4,
+        "text": "Kết quả 0 (mọi dòng đúng giá 59000)"
+      },
+      {
+        "step": 5,
+        "text": "stock 295 và tổng biến động kho bằng 5 (tồn kho khớp lịch sử nhập xuất)"
+      }
+    ],
+    "id": "TC-FLS-022"
+  },
+  {
+    "module": "Flash sale & tồn kho giới hạn",
+    "platform": "API",
+    "data": "10 yêu cầu cùng lúc",
+    "priority": "Trung bình",
+    "testType": "Chức năng",
+    "scenarioType": "Edge case",
+    "technique": "Đoán lỗi",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Senior",
+    "skills": "Idempotency và race condition ở thao tác quản trị",
+    "catchesBugs": [],
+    "title": "Nhiều yêu cầu hủy cùng một chương trình - Gửi song song 10 yêu cầu hủy - Đúng một yêu cầu thành công, còn lại 409, nhật ký chỉ ghi một lần",
+    "req": "REQ-FLS-08",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Đăng nhập admin@shopqa.test / Admin@123 bằng POST http://localhost:4000/api/v1/auth/login; lưu accessToken vào {{tokenA}}",
+      "Tạo flash sale: POST http://localhost:4000/api/v1/admin/flash-sales, header Authorization: Bearer {{tokenA}}, body {\"productId\":<id của AC-003>,\"name\":\"Flash test\",\"flashPrice\":59000,\"quota\":5,\"perUserLimit\":2,\"startsAt\":<1 phút trước, ISO 8601>,\"endsAt\":<1 giờ sau, ISO 8601>}; lưu id vào {{fid}}",
+      "Có công cụ gửi song song (Postman Runner, script Node hoặc k6)"
+    ],
+    "steps": [
+      "Gửi cùng lúc 10 yêu cầu POST /admin/flash-sales/{{fid}}/cancel",
+      "Gửi GET /admin/flash-sales/{{fid}}",
+      "Chạy SELECT count(*) FROM audit_logs WHERE action = 'FLASH_CANCEL'"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "Đúng 1 yêu cầu HTTP 200; 9 yêu cầu còn lại HTTP 409 INVALID_FLASH_STATE"
+      },
+      {
+        "step": 2,
+        "text": "state CANCELLED"
+      },
+      {
+        "step": 3,
+        "text": "Kết quả 1: chỉ ghi một lần hủy vào nhật ký"
+      }
+    ],
+    "id": "TC-FLS-023"
+  },
+  {
+    "module": "Flash sale & tồn kho giới hạn",
+    "platform": "API",
+    "data": "12 khách, quota 5, perUserLimit 1, AC-003 tồn kho 300",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Edge case",
+    "technique": "Đoán lỗi",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "Chỉ một lần chạy thành công không chứng minh không có race: cần lặp nhiều lần và tăng số khách.",
+    "level": "Lead",
+    "skills": "Kiểm thử đồng thời: thiết kế kịch bản tạo race, đối soát bằng SQL, lặp để loại trừ may mắn",
+    "catchesBugs": [
+      "B39"
+    ],
+    "title": "Nhiều khách cùng mua suất cuối - Bắn 12 yêu cầu đặt hàng đồng thời vào chương trình 5 suất - Đúng 5 đơn 201, 7 đơn 409 FLASH_QUOTA_EXCEEDED, sold = 5, tồn kho giảm đúng 5",
+    "req": "REQ-FLS-06, REQ-FLS-12",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Đăng nhập admin@shopqa.test / Admin@123 bằng POST http://localhost:4000/api/v1/auth/login; lưu accessToken vào {{tokenA}}",
+      "Kết nối được DB shopqa (localhost:5432) bằng user chỉ đọc qa_readonly / Readonly@123 (Adminer http://localhost:8080 hoặc DBeaver)",
+      "Tạo flash sale: POST http://localhost:4000/api/v1/admin/flash-sales, header Authorization: Bearer {{tokenA}}, body {\"productId\":<id của AC-003>,\"name\":\"Race\",\"flashPrice\":59000,\"quota\":5,\"perUserLimit\":1,\"startsAt\":<1 phút trước, ISO 8601>,\"endsAt\":<1 giờ sau, ISO 8601>}; lưu id vào {{fid}}",
+      "Tạo 12 khách riêng bằng POST /test/users (email qa_race_01..12@shopqa.test), mỗi khách có một địa chỉ giao hàng và 1 AC-003 trong giỏ (mỗi khách giỏ riêng vì giỏ gắn với từng user)",
+      "Có công cụ bắn đồng thời (Postman Runner/k6/script Node dùng Promise.all). Có thể dùng sẵn scripts/race/flash-sale-race.mjs"
+    ],
+    "steps": [
+      "Gửi đồng thời 12 yêu cầu POST /orders (mỗi khách một yêu cầu, body {\"addressId\":<id>,\"paymentMethod\":\"COD\"}); ghi mã HTTP và error.code của từng yêu cầu",
+      "Đếm số yêu cầu 201 và số yêu cầu 409",
+      "Gửi GET /admin/flash-sales/{{fid}} (Bearer {{tokenA}}) và GET /products/14",
+      "Chạy SELECT sold, quota FROM flash_sales WHERE id = {{fid}}; SELECT COUNT(*), SUM(oi.quantity) FROM order_items oi WHERE oi.flash_sale_id = {{fid}}; SELECT stock FROM products WHERE id = 14",
+      "Lặp lại toàn bộ 5 lần (reset giữa mỗi lần) để loại trừ kết quả may mắn"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "Không yêu cầu nào trả 500; mỗi yêu cầu là 201 hoặc 409"
+      },
+      {
+        "step": 2,
+        "text": "Đúng 5 yêu cầu 201 và 7 yêu cầu 409 với error.code FLASH_QUOTA_EXCEEDED"
+      },
+      {
+        "step": 3,
+        "text": "sold 5, remaining 0, state SOLD_OUT; stock 295"
+      },
+      {
+        "step": 4,
+        "text": "sold 5 bằng quota 5; 5 dòng đơn với tổng số lượng 5; stock 295"
+      },
+      {
+        "step": 5,
+        "text": "Cả 5 lần đều cho cùng kết quả (không có lần nào bán vượt hoặc bán thiếu)"
+      }
+    ],
+    "id": "TC-FLS-024"
+  },
+  {
+    "module": "Flash sale & tồn kho giới hạn",
+    "platform": "API",
+    "data": "Tồn kho 1 và quota 1: cả hai giới hạn cùng cạn",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Edge case",
+    "technique": "Đoán lỗi",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Lead",
+    "skills": "Kiểm thử race ở hai cơ chế giữ chỗ chồng nhau (tồn kho và suất)",
+    "catchesBugs": [
+      "B12"
+    ],
+    "title": "Hai khách cùng mua chiếc cuối cùng của sản phẩm trong flash sale - Gửi hai yêu cầu đặt hàng cùng lúc - Một đơn 201, một đơn bị từ chối, tồn kho về 0 không âm",
+    "req": "REQ-FLS-06, REQ-ORD-03, REQ-DATA-02",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Đăng nhập admin@shopqa.test / Admin@123 bằng POST http://localhost:4000/api/v1/auth/login; lưu accessToken vào {{tokenA}}",
+      "Đăng nhập customer02@shopqa.test / Customer@123; lưu accessToken vào {{tokenC}}",
+      "Đăng nhập customer04@shopqa.test / Customer@123; lưu accessToken vào {{tokenC4}}",
+      "customer02 và customer04 đã có sẵn địa chỉ giao hàng (dữ liệu mẫu)",
+      "Kết nối được DB shopqa (localhost:5432) bằng user chỉ đọc qa_readonly / Readonly@123 (Adminer http://localhost:8080 hoặc DBeaver)",
+      "Sản phẩm PH-006 (id 6) có tồn kho 1",
+      "Tạo flash sale: POST http://localhost:4000/api/v1/admin/flash-sales, header Authorization: Bearer {{tokenA}}, body {\"productId\":<id của PH-006>,\"name\":\"Món cuối\",\"flashPrice\":15990000,\"quota\":1,\"perUserLimit\":1,\"startsAt\":<1 phút trước, ISO 8601>,\"endsAt\":<1 giờ sau, ISO 8601>}; lưu id vào {{fid}}",
+      "Cả hai khách đã có PH-006 trong giỏ của mình"
+    ],
+    "steps": [
+      "Gửi đồng thời hai yêu cầu POST /orders bằng {{tokenC}} và {{tokenC4}}",
+      "Ghi mã HTTP và error.code của hai yêu cầu",
+      "Chạy SELECT stock FROM products WHERE id = 6; SELECT count(*) FROM order_items WHERE product_id = 6; SELECT sold FROM flash_sales WHERE id = {{fid}}",
+      "Lặp lại 10 lần với dữ liệu mới"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "Không có HTTP 500"
+      },
+      {
+        "step": 2,
+        "text": "Một yêu cầu HTTP 201; yêu cầu còn lại HTTP 409 FLASH_QUOTA_EXCEEDED hoặc HTTP 422 INSUFFICIENT_STOCK"
+      },
+      {
+        "step": 3,
+        "text": "stock 0; 1 dòng đơn; sold 1"
+      },
+      {
+        "step": 4,
+        "text": "Mọi lần đều đúng một đơn thành công"
+      }
+    ],
+    "id": "TC-FLS-025"
+  },
+  {
+    "module": "Flash sale & tồn kho giới hạn",
+    "platform": "API",
+    "data": "Dòng 1 (AC-003, flash) hợp lệ; dòng 2 (PH-006) hết hàng",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Negative",
+    "technique": "Kinh nghiệm",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Lead",
+    "skills": "Tính nguyên tử của giao dịch đa dòng; kiểm tra tác dụng phụ sau lỗi",
+    "catchesBugs": [],
+    "title": "Đặt hàng nhiều sản phẩm trong đó một dòng lỗi - Đặt đơn gồm một sản phẩm flash hợp lệ và một sản phẩm hết tồn kho - Không dòng nào bị trừ: suất và tồn kho được hoàn nguyên",
+    "req": "REQ-FLS-06",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Đăng nhập admin@shopqa.test / Admin@123 bằng POST http://localhost:4000/api/v1/auth/login; lưu accessToken vào {{tokenA}}",
+      "Đăng nhập customer02@shopqa.test / Customer@123; lưu accessToken vào {{tokenC}}",
+      "Đăng nhập customer04@shopqa.test / Customer@123; lưu accessToken vào {{tokenC4}}",
+      "customer02 và customer04 đã có sẵn địa chỉ giao hàng (dữ liệu mẫu)",
+      "Kết nối được DB shopqa (localhost:5432) bằng user chỉ đọc qa_readonly / Readonly@123 (Adminer http://localhost:8080 hoặc DBeaver)",
+      "PH-006 (id 6) có tồn kho 1",
+      "Tạo flash sale: POST http://localhost:4000/api/v1/admin/flash-sales, header Authorization: Bearer {{tokenA}}, body {\"productId\":<id của AC-003>,\"name\":\"Flash test\",\"flashPrice\":59000,\"quota\":5,\"perUserLimit\":3,\"startsAt\":<1 phút trước, ISO 8601>,\"endsAt\":<1 giờ sau, ISO 8601>}; lưu id vào {{fid}}",
+      "customer02 có trong giỏ 2 AC-003 và 1 PH-006; customer04 đã mua PH-006 (làm tồn kho về 0) sau khi customer02 thêm vào giỏ"
+    ],
+    "steps": [
+      "customer02 ({{tokenC}}) gửi POST /orders",
+      "Gửi GET /admin/flash-sales/{{fid}}",
+      "Chạy SELECT stock FROM products WHERE id IN (14, 6) ORDER BY id; SELECT count(*) FROM orders WHERE user_id = (SELECT id FROM users WHERE email = 'customer02@shopqa.test') AND created_at > now() - interval '5 minutes'",
+      "customer02 xóa PH-006 khỏi giỏ rồi đặt lại"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "HTTP 422, error.code INSUFFICIENT_STOCK; không tạo đơn"
+      },
+      {
+        "step": 2,
+        "text": "sold 0: suất của dòng AC-003 không bị giữ (cùng một giao dịch)"
+      },
+      {
+        "step": 3,
+        "text": "AC-003 stock 300, PH-006 stock 0; số đơn mới 0"
+      },
+      {
+        "step": 4,
+        "text": "HTTP 201; sold 2; stock AC-003 298"
+      }
+    ],
+    "id": "TC-FLS-026"
+  },
+  {
+    "module": "Flash sale & tồn kho giới hạn",
+    "platform": "API",
+    "data": "Giá flash 59.000 ₫; giá thường 99.000 ₫",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Edge case",
+    "technique": "Chuyển trạng thái",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Lead",
+    "skills": "Giá được quyết định tại thời điểm đặt hàng, không phải lúc thêm vào giỏ",
+    "catchesBugs": [],
+    "title": "Chương trình kết thúc đúng lúc khách đang thanh toán - Khách có hàng trong giỏ, dời chương trình kết thúc rồi đặt hàng - Đơn tính giá thường, không bán giá flash sau giờ",
+    "req": "REQ-FLS-03, REQ-FLS-04",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Đăng nhập admin@shopqa.test / Admin@123 bằng POST http://localhost:4000/api/v1/auth/login; lưu accessToken vào {{tokenA}}",
+      "Đăng nhập customer02@shopqa.test / Customer@123; lưu accessToken vào {{tokenC}}",
+      "customer02 và customer04 đã có sẵn địa chỉ giao hàng (dữ liệu mẫu)",
+      "Tạo flash sale: POST http://localhost:4000/api/v1/admin/flash-sales, header Authorization: Bearer {{tokenA}}, body {\"productId\":<id của AC-003>,\"name\":\"Flash test\",\"flashPrice\":59000,\"quota\":5,\"perUserLimit\":3,\"startsAt\":<1 phút trước, ISO 8601>,\"endsAt\":<1 giờ sau, ISO 8601>}; lưu id vào {{fid}}"
+    ],
+    "steps": [
+      "customer02 ({{tokenC}}) thêm 2 AC-003 vào giỏ; xem giá trong giỏ",
+      "Gửi POST /test/flash-sales/{{fid}}/shift body {\"startsInSeconds\":-3600,\"endsInSeconds\":-1}",
+      "customer02 gửi GET /cart",
+      "Đặt hàng COD",
+      "Gửi GET /admin/flash-sales/{{fid}}"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "unitPrice 59000"
+      },
+      {
+        "step": 3,
+        "text": "unitPrice 99000, lineTotal 198000 (giỏ tự cập nhật về giá thường), không còn khối flash"
+      },
+      {
+        "step": 4,
+        "text": "HTTP 201: unitPrice 99000, subtotal 198000, không có flash_sale_id trong dòng đơn"
+      },
+      {
+        "step": 5,
+        "text": "state ENDED, sold 0 (đơn không tính vào chương trình)"
+      }
+    ],
+    "id": "TC-FLS-027"
+  },
+  {
+    "module": "Flash sale & tồn kho giới hạn",
+    "platform": "API",
+    "data": "Mua 2 x 59.000 ₫ = 118.000 ₫ (giá thường sẽ là 99.000 ₫); trả 1 sản phẩm; hạn mức 3",
+    "priority": "Trung bình",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Use case",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Lead",
+    "skills": "Quy tắc giao nhau giữa hai tính năng; kiểm tra số tiền hoàn với giá đã trả",
+    "catchesBugs": [],
+    "title": "Đơn COD mua giá flash đã giao rồi trả một phần - Tạo yêu cầu trả hàng, duyệt, nhận hàng rồi xem suất và hạn mức - Tiền hoàn theo giá flash đã trả, suất và hạn mức không được trả lại",
+    "req": "REQ-FLS-04, REQ-FLS-05, REQ-FLS-07, REQ-RET-06",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Đăng nhập admin@shopqa.test / Admin@123 bằng POST http://localhost:4000/api/v1/auth/login; lưu accessToken vào {{tokenA}}",
+      "Đăng nhập staff@shopqa.test / Staff@123; lưu accessToken vào {{tokenS}}",
+      "Đăng nhập customer02@shopqa.test / Customer@123; lưu accessToken vào {{tokenC}}",
+      "customer02 và customer04 đã có sẵn địa chỉ giao hàng (dữ liệu mẫu)",
+      "Kết nối được DB shopqa (localhost:5432) bằng user chỉ đọc qa_readonly / Readonly@123 (Adminer http://localhost:8080 hoặc DBeaver)",
+      "Tạo flash sale: POST http://localhost:4000/api/v1/admin/flash-sales, header Authorization: Bearer {{tokenA}}, body {\"productId\":<id của AC-003>,\"name\":\"Flash test\",\"flashPrice\":59000,\"quota\":5,\"perUserLimit\":3,\"startsAt\":<1 phút trước, ISO 8601>,\"endsAt\":<1 giờ sau, ISO 8601>}; lưu id vào {{fid}}",
+      "customer02 mua 2 AC-003 bằng COD trong chương trình (POST /orders), lưu mã vào {{code}}; staff chuyển đơn sang đã giao bằng PATCH /admin/orders/{{code}}/status lần lượt SHIPPING rồi DELIVERED (đơn COD mới đặt đã ở trạng thái đã xác nhận)"
+    ],
+    "steps": [
+      "customer02 gửi GET /orders/{{code}} để lấy id dòng hàng, rồi POST /orders/{{code}}/returns body {\"reason\":\"DEFECTIVE\",\"items\":[{\"orderItemId\":<id dòng>,\"quantity\":1}]}",
+      "staff gửi POST /admin/returns/<mã>/approve, rồi POST /admin/returns/<mã>/receive (không gửi items)",
+      "Gửi GET /returns/<mã> bằng {{tokenC}}",
+      "Gửi GET /admin/flash-sales/{{fid}}; GET /products/14",
+      "customer02 gửi POST /cart/items body {\"productId\":14,\"quantity\":2}"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "HTTP 201, status REQUESTED, itemsValue 59000, refundAmount 59000 (tính theo giá flash đã trả, không phải 99.000)"
+      },
+      {
+        "step": 2,
+        "text": "Duyệt HTTP 200 (APPROVED); nhận hàng HTTP 200, đơn COD hoàn thủ công: status REFUNDED, refund.method MANUAL"
+      },
+      {
+        "step": 3,
+        "text": "refundAmount 59000, status REFUNDED"
+      },
+      {
+        "step": 4,
+        "text": "sold vẫn 2 (không trả lại suất sau khi giao); stock 298 (lý do sản phẩm lỗi mặc định không nhập lại kho)"
+      },
+      {
+        "step": 5,
+        "text": "HTTP 422, error.code FLASH_LIMIT_EXCEEDED, message \"Bạn chỉ được mua tối đa 3 sản phẩm trong flash sale \"Flash test\" (đã mua 2)\": hạn mức mỗi khách không được trả lại"
+      }
+    ],
+    "id": "TC-FLS-028"
+  },
+  {
+    "module": "Flash sale & tồn kho giới hạn",
+    "platform": "API",
+    "data": "30 khách, quota 20, perUserLimit 1",
+    "priority": "Trung bình",
+    "testType": "Chức năng",
+    "scenarioType": "Edge case",
+    "technique": "Kinh nghiệm",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Lead",
+    "skills": "Thiết kế kiểm thử tải kết hợp nhiều thao tác; bất biến dữ liệu thay vì so từng yêu cầu",
+    "catchesBugs": [],
+    "title": "Mọi API chạm vào flash sale chịu tải song song - Bắn đồng thời đặt hàng, hủy đơn và PATCH số suất - Dữ liệu cuối cùng thỏa mọi ràng buộc toàn vẹn",
+    "req": "REQ-FLS-06, REQ-FLS-07, REQ-FLS-12",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Đăng nhập admin@shopqa.test / Admin@123 bằng POST http://localhost:4000/api/v1/auth/login; lưu accessToken vào {{tokenA}}",
+      "Kết nối được DB shopqa (localhost:5432) bằng user chỉ đọc qa_readonly / Readonly@123 (Adminer http://localhost:8080 hoặc DBeaver)",
+      "Tạo flash sale: POST http://localhost:4000/api/v1/admin/flash-sales, header Authorization: Bearer {{tokenA}}, body {\"productId\":<id của AC-003>,\"name\":\"Stress\",\"flashPrice\":59000,\"quota\":20,\"perUserLimit\":1,\"startsAt\":<1 phút trước, ISO 8601>,\"endsAt\":<1 giờ sau, ISO 8601>}; lưu id vào {{fid}}",
+      "30 khách riêng, mỗi khách có 1 AC-003 trong giỏ và có địa chỉ giao hàng",
+      "Có công cụ bắn song song (k6, Postman Runner hoặc script Node)"
+    ],
+    "steps": [
+      "Bắn đồng thời: 30 yêu cầu đặt hàng, và trong lúc đó hủy ngẫu nhiên 5 đơn đã tạo (kèm reason ít nhất 5 ký tự), và 3 lần PATCH quota tăng dần 20 → 25 → 30",
+      "Chờ 3 giây cho hệ thống ổn định",
+      "Chạy đối soát: SELECT f.sold, f.quota, COALESCE(SUM(oi.quantity) FILTER (WHERE o.status <> 'CANCELLED'),0) AS ordered FROM flash_sales f LEFT JOIN order_items oi ON oi.flash_sale_id = f.id LEFT JOIN orders o ON o.id = oi.order_id WHERE f.id = {{fid}} GROUP BY f.sold, f.quota",
+      "Chạy SELECT stock FROM products WHERE id = 14; SELECT -SUM(change) FROM inventory_movements WHERE product_id = 14",
+      "Chạy SELECT count(*) FROM (SELECT user_id FROM orders o JOIN order_items oi ON oi.order_id = o.id WHERE oi.flash_sale_id = {{fid}} AND o.status <> 'CANCELLED' GROUP BY user_id HAVING SUM(oi.quantity) > 1) t"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "Không yêu cầu nào trả 500; các mã lỗi chỉ gồm 201, 409, 422"
+      },
+      {
+        "step": 3,
+        "text": "sold bằng ordered; sold không lớn hơn quota hiện tại"
+      },
+      {
+        "step": 4,
+        "text": "Tồn kho bằng 300 trừ ordered; không âm; khớp tổng biến động kho"
+      },
+      {
+        "step": 5,
+        "text": "Kết quả 0: không khách nào mua quá hạn mức 1"
+      }
+    ],
+    "id": "TC-FLS-029"
+  }
+]

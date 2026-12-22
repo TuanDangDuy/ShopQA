@@ -10,6 +10,7 @@ import { mails } from './mailer.js';
 import { notifyOrderPlaced, notifyOrderStatus, notifyRefund } from './notify.js';
 import { sendToStaff, sendToUser } from './ws.js';
 import { returnInfoForOrder } from './returns.js';
+import { assertFlashAllowance, windowFlashByProduct, releaseFlashForOrder, reserveFlash } from './flash.js';
 
 // REQ-ORD-10
 export const TRANSITIONS = {
@@ -100,15 +101,21 @@ export async function placeOrder(user, { addressId, paymentMethod, note }) {
     if (!address) throw E.notFound('Không tìm thấy địa chỉ');
 
     // Khóa các dòng sản phẩm theo thứ tự id để tránh deadlock (REQ-ORD-03)
-    const lock = bug('B12') ? '' : 'FOR UPDATE';
+    // B39: đơn có sản phẩm flash sale không khóa dòng sản phẩm
+    const preFlash = bug('B39') ? await windowFlashByProduct(db, cartItems.map((c) => c.product_id)) : new Map();
+    const lock = bug('B12') || preFlash.size ? '' : 'FOR UPDATE';
     const prows = (await db.query(`SELECT * FROM products WHERE id = ANY($1::int[]) ORDER BY id ${lock}`, [cartItems.map((c) => c.product_id)])).rows;
     const byId = new Map(prows.map((p) => [p.id, p]));
-    const lines = cartItems.map((ci) => {
+    const flashMap = await windowFlashByProduct(db, cartItems.map((c) => c.product_id)); // REQ-FLS-04
+    const lines = [];
+    for (const ci of cartItems) {
       const p = byId.get(ci.product_id);
       if (p.status !== 'active' || p.deleted_at) throw E.rule('PRODUCT_UNAVAILABLE', `Sản phẩm "${p.name}" không còn kinh doanh`);
       if (!bug('B11') && ci.quantity > p.stock) throw E.rule('INSUFFICIENT_STOCK', `Sản phẩm "${p.name}" chỉ còn ${p.stock} sản phẩm`);
-      return { p, quantity: ci.quantity, unitPrice: p.sale_price ?? p.price };
-    });
+      const flash = flashMap.get(p.id) ?? null;
+      if (flash) await assertFlashAllowance(db, user.id, flash, ci.quantity, { ignoreHistory: bug('B40') }); // REQ-FLS-05
+      lines.push({ p, flash, quantity: ci.quantity, unitPrice: flash ? flash.flash_price : p.sale_price ?? p.price });
+    }
 
     const subtotal = lines.reduce((s, l) => s + l.unitPrice * l.quantity, 0);
     let coupon = null;
@@ -142,11 +149,12 @@ export async function placeOrder(user, { addressId, paymentMethod, note }) {
     for (const l of lines) {
       const it = (
         await db.query(
-          'INSERT INTO order_items(order_id,product_id,product_name,sku,unit_price,quantity,line_total) VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING *',
-          [order.id, l.p.id, l.p.name, l.p.sku, l.unitPrice, l.quantity, l.unitPrice * l.quantity]
+          'INSERT INTO order_items(order_id,product_id,product_name,sku,unit_price,quantity,line_total,flash_sale_id) VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING *',
+          [order.id, l.p.id, l.p.name, l.p.sku, l.unitPrice, l.quantity, l.unitPrice * l.quantity, l.flash?.id ?? null]
         )
       ).rows[0];
       items.push(it);
+      if (l.flash) await reserveFlash(db, l.flash, l.quantity); // REQ-FLS-06: giữ suất cùng giao dịch với tồn kho
       if (bug('B12')) {
         await sleep(400); // "xử lý" chậm làm lộ race condition
         await db.query('UPDATE products SET stock=$2 WHERE id=$1', [l.p.id, l.p.stock - l.quantity]);
@@ -192,6 +200,7 @@ export async function cancelOrder(code, actor, reason) {
         await db.query("INSERT INTO inventory_movements(product_id,change,reason,ref_order_id,created_by) VALUES ($1,$2,'CANCEL',$3,$4)", [it.product_id, it.quantity, o.id, actor?.id ?? null]);
       }
     }
+    await releaseFlashForOrder(db, o.id); // REQ-FLS-07
     // trả lượt dùng mã
     const usages = (await db.query('DELETE FROM coupon_usages WHERE order_id=$1 RETURNING coupon_id', [o.id])).rows;
     for (const u of usages) await db.query('UPDATE coupons SET used_count = GREATEST(used_count - 1, 0) WHERE id=$1', [u.coupon_id]);

@@ -9,6 +9,7 @@ import { AccountPage } from './pages/Account.jsx';
 import { AdminAuditLogs, AdminCoupons, AdminDashboard, AdminLayout, AdminOnly, AdminOrders, AdminProducts, AdminReturns, AdminUsers } from './pages/Admin.jsx';
 import { PlaygroundPage } from './pages/Playground.jsx';
 import { ReturnDetailPage, ReturnsPage } from './pages/Returns.jsx';
+import { AdminFlashSales, FlashSalesPage } from './pages/Flash.jsx';
 
 function ScrollTop() {
   const { pathname } = useLocation();
@@ -34,6 +35,7 @@ export default function App() {
           <Route path="/reset-password" element={<ResetPasswordPage />} />
           <Route path="/verify-email" element={<VerifyEmailPage />} />
           <Route path="/playground" element={<PlaygroundPage />} />
+          <Route path="/flash-sales" element={<FlashSalesPage />} />
           <Route path="/cart" element={<RequireAuth><CartPage /></RequireAuth>} />
           <Route path="/checkout" element={<RequireAuth><CheckoutPage /></RequireAuth>} />
           <Route path="/orders" element={<RequireAuth><OrdersPage /></RequireAuth>} />
@@ -46,6 +48,7 @@ export default function App() {
             <Route path="products" element={<AdminProducts />} />
             <Route path="orders" element={<AdminOrders />} />
             <Route path="returns" element={<AdminReturns />} />
+            <Route path="flash-sales" element={<AdminFlashSales />} />
             <Route path="coupons" element={<AdminOnly><AdminCoupons /></AdminOnly>} />
             <Route path="users" element={<AdminOnly><AdminUsers /></AdminOnly>} />
             <Route path="audit-logs" element={<AdminOnly><AdminAuditLogs /></AdminOnly>} />

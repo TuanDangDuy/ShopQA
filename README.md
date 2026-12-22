@@ -6,7 +6,7 @@ ShopQA là một cửa hàng online nhỏ nhưng đủ nghiệp vụ thật: đ�
 - tự động hóa giao diện (Playwright, Selenium, Cypress… tự dựng khung);
 - tự động hóa API và Postman / newman;
 - SQL trên PostgreSQL;
-- săn lỗi: bật chế độ có khoảng 38 lỗi cố ý rồi tìm chúng.
+- săn lỗi: bật chế độ có khoảng 42 lỗi cố ý rồi tìm chúng.
 
 Dữ liệu, thương hiệu và tên miền (`.test`) đều là giả.
 
@@ -123,6 +123,7 @@ Mọi request bên dưới cần header `X-Test-Key: qa-secret-key`. Header này
 | Lùi ngày giao để test biên hạn trả hàng 7 ngày | `POST /api/v1/test/orders/{code}/age` body `{"deliveredDaysAgo":7,"hoursOffset":-1}` (đã quá hạn 1 giờ) |
 | Giả lập webhook hoàn tiền (trễ, trùng, sai số tiền, thất bại) | `POST /api/v1/test/refunds/{refundId}/simulate` body `{"result":"success"}` hoặc `{"result":"failed"}`; thêm `"delaySeconds"`, `"duplicate"`, `"amount"` |
 | Hủy các đơn quá hạn thanh toán ngay, không chờ 15 phút | `POST /api/v1/test/jobs/expire-orders` body `{"olderThanMinutes":0}` |
+| Dời mốc bắt đầu / kết thúc của flash sale để test biên thời gian | `POST /api/v1/test/flash-sales/{id}/shift` body `{"startsInSeconds":-1,"endsInSeconds":3600}` |
 | Xem / bật / tắt lỗi cố ý | `GET` / `PUT /api/v1/test/bugs` |
 | Cố ý gây lỗi 500 để kiểm tra định dạng lỗi | `GET /api/v1/test/error` |
 
@@ -140,9 +141,21 @@ Thử nhanh không cần dựng đơn bằng tay:
 
 DB đã chạy từ bản trước chưa có bảng trả hàng: backend tự tạo bảng khi khởi động lại (không mất dữ liệu). Muốn dữ liệu sạch, gọi `POST /api/v1/test/reset`.
 
+## Flash sale và race condition
+
+Admin tạo chương trình ở `/admin/flash-sales` (một sản phẩm, giá flash, số suất, giới hạn mỗi khách, khung giờ tối đa 7 ngày). Khách xem `/flash-sales`, thấy đếm ngược và tiến độ "Đã bán x/y". Trong khung giờ, sản phẩm chỉ bán **giá flash** và chỉ trong số suất còn lại; hết suất thì đơn mới nhận lỗi 409 `FLASH_QUOTA_EXCEEDED`. Đặc tả: [SPEC mục 21](docs/SPEC.md).
+
+Luyện test song song (hai khách cùng mua suất cuối, kiểm tra bán vượt):
+
+```bash
+node scripts/race/flash-sale-race.mjs --users 12 --quota 5
+```
+
+Script tự tạo người dùng, tạo flash sale, bắn đồng thời các đơn hàng và in kết quả (số đơn thành công, `sold`, tồn kho). Khi chạy đúng thì đúng 5 đơn 201 và 7 đơn 409. Bật `B39` để thấy bán vượt suất; bật `B12` để thấy bán vượt tồn kho khi đặt hàng thường. Mỗi lần chạy nên gọi `POST /api/v1/test/reset` trước.
+
 ## Chế độ lỗi cố ý
 
-Mặc định **tắt**: app chạy đúng [SPEC](docs/SPEC.md), mọi test case phải Đạt. Khi bật, khoảng 38 lỗi xuất hiện ở giao diện, API, dữ liệu, bảo mật và hiệu năng, và chân trang hiện "Chế độ lỗi: BẬT".
+Mặc định **tắt**: app chạy đúng [SPEC](docs/SPEC.md), mọi test case phải Đạt. Khi bật, khoảng 42 lỗi xuất hiện ở giao diện, API, dữ liệu, bảo mật và hiệu năng, và chân trang hiện "Chế độ lỗi: BẬT".
 
 ```bash
 curl -X PUT http://localhost:4000/api/v1/test/bugs -H "X-Test-Key: qa-secret-key" -H "Content-Type: application/json" -d '{"mode":"on"}'
@@ -161,7 +174,7 @@ Cách luyện: chạy bộ test case khi lỗi tắt (mọi case Đạt) → b�
 | [postman/](postman/) | Collection, environment, dữ liệu CSV cho data-driven test |
 | [docs/POSTMAN_GUIDE.md](docs/POSTMAN_GUIDE.md) | Hướng dẫn và bài tập Postman / newman |
 | [docs/sql/](docs/sql/) | Bài tập SQL từ dễ tới khó, đáp án, script kiểm tra sức khỏe dữ liệu |
-| [docs/BUGS_ANSWER_KEY.md](docs/BUGS_ANSWER_KEY.md) | Đáp án 38 lỗi cố ý (đừng mở sớm) |
+| [docs/BUGS_ANSWER_KEY.md](docs/BUGS_ANSWER_KEY.md) | Đáp án 42 lỗi cố ý (đừng mở sớm) |
 
 Sửa test case: chỉnh `testcases/data/*.json` rồi sinh lại file Excel:
 

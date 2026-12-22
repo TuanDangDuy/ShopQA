@@ -142,6 +142,9 @@ export function Header() {
           <NavLink to="/products" data-testid="nav-products">
             Sản phẩm
           </NavLink>
+          <NavLink to="/flash-sales" data-testid="nav-flash-sales">
+            ⚡ Flash sale
+          </NavLink>
           <NavLink to="/playground" data-testid="nav-playground">
             Playground
           </NavLink>

@@ -146,6 +146,10 @@ tags:
     description: Khách yêu cầu trả hàng và nhận hoàn tiền (REQ-RET-01..07, 13)
   - name: Admin - Returns
     description: staff/admin duyệt, nhận hàng, hoàn tiền; admin thử lại hoàn tiền (REQ-RET-08..11)
+  - name: Flash Sale
+    description: Flash sale và tồn kho giới hạn - phần công khai (REQ-FLS-09)
+  - name: Admin - Flash Sale
+    description: Admin tạo, sửa, hủy flash sale; staff xem (REQ-FLS-01, 02, 08, 11)
   - name: Admin - Coupons
     description: Quản trị mã giảm giá (REQ-ADM-08)
   - name: Admin - Users
@@ -4663,6 +4667,209 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           description: 409 `INVALID_RETURN_TRANSITION`
+  /api/v1/flash-sales:
+    get:
+      tags: [Flash Sale]
+      summary: Danh sách flash sale đang diễn ra và sắp diễn ra
+      operationId: listFlashSales
+      description: |-
+        **Quyền:** công khai. REQ-FLS-09. Trả chương trình **LIVE**, **SOLD_OUT** và **UPCOMING bắt đầu trong 24 giờ tới**, sắp xếp đang diễn ra trước rồi theo `startsAt`. Không có ENDED, CANCELLED. `serverTime` dùng để tính đếm ngược.
+      responses:
+        "200":
+          description: Danh sách
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/FlashSale"
+                  serverTime: {type: string, format: date-time}
+  /api/v1/flash-sales/{id}:
+    get:
+      tags: [Flash Sale]
+      summary: Chi tiết một flash sale
+      operationId: getFlashSale
+      description: |-
+        **Quyền:** công khai. ENDED vẫn xem được; **CANCELLED** hoặc không tồn tại → 404. `id` không phải số nguyên dương → 400.
+      parameters:
+        - $ref: "#/components/parameters/FlashId"
+      responses:
+        "200":
+          description: Chi tiết
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FlashSale"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /api/v1/admin/flash-sales:
+    get:
+      tags: [Admin - Flash Sale]
+      summary: Danh sách flash sale (quản trị)
+      operationId: adminListFlashSales
+      description: |-
+        **Quyền:** staff hoặc admin. Xem mọi trạng thái, thêm `createdAt` và `soldValue` (= sold × flashPrice).
+      security: [{bearerAuth: []}]
+      parameters:
+        - name: state
+          in: query
+          schema:
+            $ref: "#/components/schemas/FlashState"
+        - name: productId
+          in: query
+          schema: {type: integer, minimum: 1}
+        - $ref: "#/components/parameters/Page"
+        - name: limit
+          in: query
+          description: 1–100, mặc định 20
+          schema: {type: integer, minimum: 1, maximum: 100, default: 20}
+      responses:
+        "200":
+          description: Trang kết quả
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/FlashSaleAdmin"
+                  meta:
+                    type: object
+                    properties:
+                      page: {type: integer}
+                      limit: {type: integer}
+                      total: {type: integer}
+                      totalPages: {type: integer}
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+    post:
+      tags: [Admin - Flash Sale]
+      summary: Tạo flash sale
+      operationId: adminCreateFlashSale
+      description: |-
+        **Quyền:** chỉ **admin** (staff → 403). REQ-FLS-02. `flashPrice` ≥ 1.000 và **nhỏ hơn giá hiện hành** (400 field `flashPrice`); `quota` 1–10.000 và ≤ tồn kho (422 `FLASH_QUOTA_EXCEEDS_STOCK`); `perUserLimit` 1–10 (mặc định 1); thời lượng tối đa 7 ngày (400 field `endsAt`); `startsAt` có thể là quá khứ (bắt đầu ngay). Trùng khung giờ với flash sale chưa hủy của cùng sản phẩm → 409 `FLASH_SALE_OVERLAP` (hai khung chỉ chạm nhau tại một điểm thì hợp lệ). Ghi nhật ký `FLASH_CREATE`.
+      security: [{bearerAuth: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateFlashSaleRequest"
+            example: {productId: 14, name: Flash 10h sáng, flashPrice: 59000, quota: 5, perUserLimit: 2, startsAt: "2026-12-22T10:00:00+07:00", endsAt: "2026-12-22T12:00:00+07:00"}
+      responses:
+        "201":
+          description: Đã tạo
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FlashSaleAdmin"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          description: 409 `FLASH_SALE_OVERLAP`
+        "422":
+          description: 422 `FLASH_QUOTA_EXCEEDS_STOCK`, `PRODUCT_UNAVAILABLE`
+  /api/v1/admin/flash-sales/{id}:
+    get:
+      tags: [Admin - Flash Sale]
+      summary: Chi tiết flash sale (quản trị)
+      operationId: adminGetFlashSale
+      description: |-
+        **Quyền:** staff hoặc admin. Xem được cả CANCELLED.
+      security: [{bearerAuth: []}]
+      parameters:
+        - $ref: "#/components/parameters/FlashId"
+      responses:
+        "200":
+          description: Chi tiết
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FlashSaleAdmin"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    patch:
+      tags: [Admin - Flash Sale]
+      summary: Sửa flash sale
+      operationId: adminUpdateFlashSale
+      description: |-
+        **Quyền:** chỉ **admin**. REQ-FLS-08. Gửi một phần các trường. `flashPrice`, `startsAt`, `productId` chỉ sửa khi **UPCOMING** (đã bắt đầu → 409 `FLASH_SALE_STARTED`). `quota` ≥ `sold` (422 `FLASH_QUOTA_BELOW_SOLD`) và ≤ `sold` + tồn kho (422 `FLASH_QUOTA_EXCEEDS_STOCK`). `endsAt` phải ở tương lai (400). ENDED / CANCELLED → 409 `INVALID_FLASH_STATE`. Ghi nhật ký `FLASH_UPDATE`.
+      security: [{bearerAuth: []}]
+      parameters:
+        - $ref: "#/components/parameters/FlashId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateFlashSaleRequest"
+      responses:
+        "200":
+          description: Đã cập nhật
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FlashSaleAdmin"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          description: 409 `FLASH_SALE_STARTED`, `INVALID_FLASH_STATE`, `FLASH_SALE_OVERLAP`
+        "422":
+          description: 422 `FLASH_QUOTA_BELOW_SOLD`, `FLASH_QUOTA_EXCEEDS_STOCK`
+  /api/v1/admin/flash-sales/{id}/cancel:
+    post:
+      tags: [Admin - Flash Sale]
+      summary: Hủy flash sale
+      operationId: adminCancelFlashSale
+      description: |-
+        **Quyền:** chỉ **admin**. REQ-FLS-08. Hủy được khi UPCOMING, LIVE, SOLD_OUT; giá quay về giá thường, đơn đã đặt giữ nguyên giá flash và vẫn tính vào `sold`. Hủy khi ENDED hoặc CANCELLED → 409 `INVALID_FLASH_STATE`. Ghi nhật ký `FLASH_CANCEL`.
+      security: [{bearerAuth: []}]
+      parameters:
+        - $ref: "#/components/parameters/FlashId"
+      responses:
+        "200":
+          description: Đã hủy (state = CANCELLED)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FlashSaleAdmin"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          description: 409 `INVALID_FLASH_STATE`
   /api/v1/admin/coupons:
     get:
       tags: [Admin - Coupons]
@@ -6645,6 +6852,43 @@ paths:
           $ref: "#/components/responses/TestKeyInvalid"
         "404":
           $ref: "#/components/responses/NotFound"
+  /api/v1/test/flash-sales/{id}/shift:
+    post:
+      tags: [Test Support]
+      summary: Dời mốc thời gian của flash sale
+      operationId: testShiftFlashSale
+      description: |-
+        **Quyền:** header `X-Test-Key` hợp lệ. REQ-FLS-13. Đặt `startsAt = now + startsInSeconds`, `endsAt = now + endsInSeconds` (mỗi trường tùy chọn, số nguyên có thể âm, từ −864.000 đến 864.000). Sau khi dời `endsAt` phải sau `startsAt`, ngược lại 400. Dùng để test biên bắt đầu/kết thúc mà không phải chờ.
+      security: [{testKey: []}]
+      parameters:
+        - $ref: "#/components/parameters/FlashId"
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                startsInSeconds: {type: integer, minimum: -864000, maximum: 864000}
+                endsInSeconds: {type: integer, minimum: -864000, maximum: 864000}
+            example: {startsInSeconds: -1, endsInSeconds: 3600}
+      responses:
+        "200":
+          description: Mốc mới
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id: {type: integer}
+                  startsAt: {type: string, format: date-time}
+                  endsAt: {type: string, format: date-time}
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/TestKeyInvalid"
+        "404":
+          $ref: "#/components/responses/NotFound"
   /mockpay/checkout/{paymentId}:
     get:
       tags: [MockPay]
@@ -6858,6 +7102,12 @@ components:
         type: string
         maxLength: 20
       example: RT26122200001
+    FlashId:
+      name: id
+      in: path
+      required: true
+      description: Id flash sale (số nguyên dương)
+      schema: {type: integer, minimum: 1}
     OrderStatusFilter:
       name: status
       in: query
@@ -7665,6 +7915,14 @@ components:
           type: integer
           minimum: 0
           description: Giá bán = salePrice ?? price (REQ-CAT-03) (VND, số nguyên)
+        currentPrice:
+          type: integer
+          description: "Giá bán thực tế ngay lúc này: giá flash sale khi chương trình LIVE hoặc SOLD_OUT, ngược lại bằng effectivePrice (REQ-FLS-04)"
+        flashSale:
+          allOf:
+            - $ref: "#/components/schemas/FlashSaleBrief"
+          nullable: true
+          description: Flash sale LIVE, SOLD_OUT hoặc UPCOMING bắt đầu trong 24 giờ tới, ngược lại null (REQ-FLS-09)
         discountPercent:
           type: integer
           description: round((price − salePrice) / price × 100); 0 nếu không khuyến mãi
@@ -7910,11 +8168,10 @@ components:
       properties:
         code:
           type: string
-          enum: [PRODUCT_UNAVAILABLE, INSUFFICIENT_STOCK]
+          enum: [PRODUCT_UNAVAILABLE, INSUFFICIENT_STOCK, FLASH_QUOTA_EXCEEDED, FLASH_LIMIT_EXCEEDED]
         message:
           type: string
-          description: "`Ngừng kinh doanh` hoặc `Không đủ hàng` (REQ-CART-07)"
-          enum: [Ngừng kinh doanh, Không đủ hàng]
+          description: "`Ngừng kinh doanh`, `Không đủ hàng` (REQ-CART-07), `Flash sale chỉ còn <n> suất` hoặc `Flash sale giới hạn <n> sản phẩm mỗi khách` (REQ-FLS-05, 06)"
     CartItem:
       type: object
       required: [productId, sku, name, slug, imageUrl, price, salePrice, unitPrice, quantity, lineTotal, stock, available, issue]
@@ -7951,20 +8208,24 @@ components:
           type: integer
           minimum: 0
           description: unitPrice × quantity (VND, số nguyên)
-        id:
-          type: integer
-          description: Id dòng đơn, dùng làm `orderItemId` khi trả hàng (REQ-RET-04)
-        returnableQty:
-          type: integer
-          minimum: 0
-          description: Số lượng còn có thể trả (REQ-RET-04)
         stock:
           type: integer
           description: Tồn kho hiện tại
           minimum: 0
+        flash:
+          type: object
+          nullable: true
+          description: "Có khi sản phẩm đang trong khung giờ flash sale (LIVE/SOLD_OUT): `unitPrice` là giá flash (REQ-FLS-04)"
+          properties:
+            id: {type: integer}
+            name: {type: string}
+            flashPrice: {type: integer}
+            remaining: {type: integer, description: Số suất còn lại}
+            perUserLimit: {type: integer}
+            endsAt: {type: string, format: date-time}
         available:
           type: boolean
-          description: false nếu sản phẩm ngừng bán/đã xóa hoặc tồn kho < quantity
+          description: false nếu sản phẩm ngừng bán/đã xóa, tồn kho < quantity hoặc flash sale không đủ suất / vượt hạn mức
         issue:
           allOf:
             - $ref: "#/components/schemas/CartItemIssue"
@@ -8421,6 +8682,17 @@ components:
           type: integer
           minimum: 0
           description: unitPrice × quantity (VND, số nguyên)
+        id:
+          type: integer
+          description: Id dòng đơn, dùng làm `orderItemId` khi trả hàng (REQ-RET-04)
+        returnableQty:
+          type: integer
+          minimum: 0
+          description: Số lượng còn có thể trả (REQ-RET-04)
+        flashSaleId:
+          type: integer
+          nullable: true
+          description: Flash sale đã áp giá cho dòng này, null nếu mua giá thường (REQ-FLS-04)
     OrderHistoryEntry:
       type: object
       required: [fromStatus, toStatus, toStatusLabel, changedBy, note, createdAt]
@@ -9343,6 +9615,72 @@ components:
               quantity: {type: integer, minimum: 1, maximum: 10}
         deliveredDaysAgo: {type: number, minimum: 0, maximum: 365, default: 1}
         cardLast4: {type: string, pattern: '^\d{4}$', default: "1111", description: "`0259` → hoàn tiền lần đầu bị từ chối; `0308` → không bao giờ có webhook hoàn tiền; `0077` → webhook hoàn trễ 10 giây; `0119` → gửi 2 lần"}
+    FlashState:
+      type: string
+      enum: [UPCOMING, LIVE, SOLD_OUT, ENDED, CANCELLED]
+      description: |-
+        Tính theo giờ máy chủ (REQ-FLS-03): CANCELLED nếu admin đã hủy; UPCOMING nếu chưa tới `startsAt`; ENDED nếu `now >= endsAt`; SOLD_OUT nếu trong khung giờ và `sold = quota`; ngược lại LIVE. Đúng `startsAt` là đã bắt đầu, đúng `endsAt` là đã kết thúc.
+    FlashSaleBrief:
+      type: object
+      properties:
+        id: {type: integer}
+        name: {type: string}
+        state:
+          $ref: "#/components/schemas/FlashState"
+        flashPrice: {type: integer}
+        discountPercent: {type: integer, description: So với giá hiện hành (khuyến mãi nếu có), làm tròn}
+        quota: {type: integer}
+        sold: {type: integer}
+        remaining: {type: integer, description: max(0, quota − sold)}
+        perUserLimit: {type: integer}
+        startsAt: {type: string, format: date-time}
+        endsAt: {type: string, format: date-time}
+    FlashSale:
+      allOf:
+        - $ref: "#/components/schemas/FlashSaleBrief"
+        - type: object
+          properties:
+            stateLabel: {type: string}
+            product:
+              type: object
+              properties:
+                id: {type: integer}
+                sku: {type: string}
+                name: {type: string}
+                slug: {type: string}
+                imageUrl: {type: string, nullable: true}
+                price: {type: integer}
+                effectivePrice: {type: integer, description: Giá hiện hành ngoài flash sale}
+            serverTime: {type: string, format: date-time, description: Chỉ có ở API chi tiết}
+    FlashSaleAdmin:
+      allOf:
+        - $ref: "#/components/schemas/FlashSale"
+        - type: object
+          properties:
+            createdAt: {type: string, format: date-time, description: Chỉ có ở danh sách và chi tiết quản trị}
+            soldValue: {type: integer, description: sold × flashPrice}
+    CreateFlashSaleRequest:
+      type: object
+      required: [productId, name, flashPrice, quota, startsAt, endsAt]
+      properties:
+        productId: {type: integer, minimum: 1}
+        name: {type: string, minLength: 3, maxLength: 100}
+        flashPrice: {type: integer, minimum: 1000, description: Nhỏ hơn giá hiện hành của sản phẩm}
+        quota: {type: integer, minimum: 1, maximum: 10000, description: Không vượt tồn kho}
+        perUserLimit: {type: integer, minimum: 1, maximum: 10, default: 1}
+        startsAt: {type: string, format: date-time}
+        endsAt: {type: string, format: date-time, description: Sau startsAt, tối đa 7 ngày}
+    UpdateFlashSaleRequest:
+      type: object
+      description: Gửi một phần các trường của CreateFlashSaleRequest; trường lạ bị từ chối (400).
+      properties:
+        productId: {type: integer}
+        name: {type: string}
+        flashPrice: {type: integer}
+        quota: {type: integer}
+        perUserLimit: {type: integer}
+        startsAt: {type: string, format: date-time}
+        endsAt: {type: string, format: date-time}
     MockPayForm:
       type: object
       description: Form HTML (application/x-www-form-urlencoded) trên trang MockPay (REQ-PAY-02).

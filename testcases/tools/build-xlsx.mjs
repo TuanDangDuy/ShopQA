@@ -43,7 +43,7 @@ const FORBIDDEN = ['hoạt động bình thường', 'hiển thị đúng', 'nh�
 const GROUPS = [
   { sheet: '1. Xác thực & Tài khoản', modules: ['AUTH', 'ACC'] },
   { sheet: '2. Sản phẩm & Giỏ hàng', modules: ['CAT', 'CART', 'CPN', 'PRC'] },
-  { sheet: '3. Đơn hàng & Thanh toán', modules: ['ORD', 'PAY', 'RET', 'REV', 'NTF'] },
+  { sheet: '3. Đơn hàng & Thanh toán', modules: ['ORD', 'PAY', 'RET', 'FLS', 'REV', 'NTF'] },
   { sheet: '4. Quản trị', modules: ['ADM'] },
   { sheet: '5. Phân quyền & Bảo mật', modules: ['RBAC', 'SEC'] },
   { sheet: '6. Dữ liệu & Test API', modules: ['DATA', 'TST'] },
@@ -52,7 +52,7 @@ const GROUPS = [
 ];
 const MODULE_NAMES = {
   AUTH: 'Đăng ký, đăng nhập, phiên', ACC: 'Tài khoản & địa chỉ', CAT: 'Danh mục & sản phẩm', CART: 'Giỏ hàng', CPN: 'Mã giảm giá',
-  PRC: 'Tính tiền', ORD: 'Đặt hàng & đơn hàng', PAY: 'Thanh toán & webhook', RET: 'Trả hàng & hoàn tiền', REV: 'Đánh giá', NTF: 'Thông báo & realtime',
+  PRC: 'Tính tiền', ORD: 'Đặt hàng & đơn hàng', PAY: 'Thanh toán & webhook', RET: 'Trả hàng & hoàn tiền', FLS: 'Flash sale & tồn kho giới hạn', REV: 'Đánh giá', NTF: 'Thông báo & realtime',
   ADM: 'Trang quản trị', RBAC: 'Phân quyền', SEC: 'Bảo mật', DATA: 'Toàn vẹn dữ liệu', TST: 'API hỗ trợ test',
   PG: 'UI Playground', NFR: 'Phi chức năng', E2E: 'Luồng đầu-cuối',
 };
@@ -81,7 +81,7 @@ for (const tc of cases) {
   for (const e of tc.expected ?? []) if (e.step < 1 || e.step > tc.steps.length) warnings.push(`${tc.id}: kết quả tham chiếu bước ${e.step} không tồn tại`);
   const text = [tc.title, ...tc.steps, ...(tc.expected ?? []).map((e) => e.text), tc.notes].join(' ').toLowerCase();
   for (const f of FORBIDDEN) if (text.includes(f)) warnings.push(`${tc.id}: có cụm từ cấm "${f}"`);
-  if (/\bB[0-3]\d\b|lỗi cố ý/.test([tc.title, ...tc.steps, ...(tc.expected ?? []).map((e) => e.text), tc.notes].join(' '))) warnings.push(`${tc.id}: nhắc tới mã lỗi cố ý`);
+  if (/\bB[0-4]\d\b|lỗi cố ý/.test([tc.title, ...tc.steps, ...(tc.expected ?? []).map((e) => e.text), tc.notes].join(' '))) warnings.push(`${tc.id}: nhắc tới mã lỗi cố ý`);
 }
 
 const levelRank = Object.fromEntries(ALLOWED.level.map((l, i) => [l, i]));
@@ -341,7 +341,7 @@ if (process.argv.includes('--answer-key') && fs.existsSync(keyFile)) {
 if (process.argv.includes('--bugs')) {
   const map = {};
   for (const c of cases) for (const b of c.catchesBugs ?? []) (map[b] ??= []).push(c.id);
-  const ids = Array.from({ length: 38 }, (_, i) => `B${String(i + 1).padStart(2, '0')}`);
+  const ids = Array.from({ length: 42 }, (_, i) => `B${String(i + 1).padStart(2, '0')}`);
   for (const b of ids) console.log(`${b}: ${(map[b] ?? []).join(', ') || '— CHƯA CÓ CASE'}`);
 }
 if (warnings.length) {

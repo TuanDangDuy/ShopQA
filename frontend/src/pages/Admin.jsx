@@ -62,6 +62,9 @@ export function AdminLayout() {
         <NavLink to="/admin/returns" data-testid="admin-nav-returns">
           Trả hàng / hoàn tiền
         </NavLink>
+        <NavLink to="/admin/flash-sales" data-testid="admin-nav-flash">
+          Flash sale
+        </NavLink>
         {isAdmin && (
           <>
             <NavLink to="/admin/coupons" data-testid="admin-nav-coupons">

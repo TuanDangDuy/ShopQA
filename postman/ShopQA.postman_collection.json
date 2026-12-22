@@ -103,8 +103,8 @@
 									"  pm.expect(b.bugMode).to.be.false;",
 									"  pm.expect(b.enabled).to.eql([]);",
 									"});",
-									"pm.test('Có 30 lỗi cố ý có thể bật (B01..B30)', function () {",
-									"  pm.expect(b.available).to.have.lengthOf(30);",
+									"pm.test('Có 42 lỗi cố ý có thể bật (B01..B42)', function () {",
+									"  pm.expect(b.available).to.have.lengthOf(42);",
 									"  pm.expect(b.available[0]).to.eql('B01');",
 									"});"
 								]
@@ -20175,6 +20175,1982 @@
 					]
 				}
 			]
+		},
+		{
+			"id": "b1b505e9-0cf2-4180-bbf4-8298948be0ca",
+			"name": "14 Flash sale",
+			"description": "**Flash sale và tồn kho giới hạn (REQ-FLS-01..13).** Dùng admin, staff, customer02, customer04 và 12 khách tạm cho phần race.\n\nBài học: **giá theo thời gian** (UPCOMING / LIVE / SOLD_OUT / ENDED / CANCELLED), **hạn mức mỗi khách tính qua nhiều đơn**, **trả lại suất khi hủy đơn**, và **race condition**: nhiều khách cùng mua suất cuối, không được bán vượt (sold <= quota, tồn kho không âm).\n\nCác folder chạy theo thứ tự vì dùng chung biến `fl_*`. Chạy cả folder bằng Runner/Newman. Sau mỗi lần chạy nên gọi `POST /test/reset` để dữ liệu về ban đầu.",
+			"item": [
+				{
+					"id": "2c566bdf-ea80-43aa-a3f3-a5356f173f9a",
+					"name": "Quyền và tạo chương trình",
+					"description": "REQ-FLS-01, 02, 03",
+					"item": [
+						{
+							"id": "f1eee32f-54c6-4709-b3a1-71437da3aa9e",
+							"name": "Khách thường tạo flash sale → 403",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 403', function () { pm.response.to.have.status(403); });",
+											"pm.test('error.code = FORBIDDEN', function () { pm.expect(pm.response.json().error.code).to.eql('FORBIDDEN'); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_customer02}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "X-Prefetch-Token",
+										"value": "{{token_customer02}} {{token_customer04}} {{token_staff}} {{token_admin}}",
+										"disabled": true
+									},
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": "{{baseUrl}}/admin/flash-sales",
+								"description": "REQ-FLS-01. Phân quyền được kiểm tra trước dữ liệu: body rỗng vẫn là 403, không phải 400.",
+								"body": {
+									"mode": "raw",
+									"raw": "{}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"id": "78df24ce-558b-4974-b7bb-39856a7c569b",
+							"name": "Không có token → 401",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 401', function () { pm.response.to.have.status(401); });",
+											"pm.test('error.code = UNAUTHORIZED', function () { pm.expect(pm.response.json().error.code).to.eql('UNAUTHORIZED'); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "noauth"
+								},
+								"method": "GET",
+								"header": [
+									{
+										"key": "X-Prefetch-Token",
+										"value": "{{token_customer02}} {{token_customer04}} {{token_staff}} {{token_admin}}",
+										"disabled": true
+									}
+								],
+								"url": "{{baseUrl}}/admin/flash-sales",
+								"description": "REQ-FLS-01"
+							}
+						},
+						{
+							"id": "e046d5fd-e03e-48ca-be0e-69255c6ed9c8",
+							"name": "Staff xem danh sách → 200",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 200', function () { pm.response.to.have.status(200); });",
+											"pm.test('Có items và meta', function () { var b = pm.response.json(); pm.expect(b.items).to.be.an('array'); pm.expect(b.meta).to.have.property('total'); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_staff}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "GET",
+								"header": [
+									{
+										"key": "X-Prefetch-Token",
+										"value": "{{token_customer02}} {{token_customer04}} {{token_staff}} {{token_admin}}",
+										"disabled": true
+									}
+								],
+								"url": "{{baseUrl}}/admin/flash-sales",
+								"description": "REQ-FLS-01: staff được xem."
+							}
+						},
+						{
+							"id": "984633f2-bb5e-4542-a9e9-1bf1e6677f36",
+							"name": "Staff tạo flash sale → 403",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 403', function () { pm.response.to.have.status(403); });",
+											"pm.test('error.code = FORBIDDEN', function () { pm.expect(pm.response.json().error.code).to.eql('FORBIDDEN'); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_staff}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "X-Prefetch-Token",
+										"value": "{{token_customer02}} {{token_customer04}} {{token_staff}} {{token_admin}}",
+										"disabled": true
+									},
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": "{{baseUrl}}/admin/flash-sales",
+								"description": "REQ-FLS-01: chỉ admin được tạo, sửa, hủy.",
+								"body": {
+									"mode": "raw",
+									"raw": "{}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"id": "3cc2e331-1fb0-45b6-b4af-66bc0733c5b1",
+							"name": "Admin tạo flash sale đang diễn ra (AC-007, 399.000 ₫, 5 suất, tối đa 2/khách)",
+							"event": [
+								{
+									"listen": "prerequest",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"var lib = eval(pm.collectionVariables.get('shopqaLib'))(pm); // thư viện chung (Scripts của collection)",
+											"var api = lib.api, tok = lib.tok, chain = lib.chain;",
+											"",
+											"pm.collectionVariables.set('fl_start', new Date(Date.now() - 60000).toISOString());",
+											"pm.collectionVariables.set('fl_end', new Date(Date.now() + 3600000).toISOString());",
+											"// Dọn chương trình AC-007 còn sót từ lần chạy trước (nếu có) để không bị trùng khung giờ",
+											"api('GET', '/admin/flash-sales?productId=18&limit=100', tok('admin'), null, function (r) {",
+											"  (r.json().items || []).forEach(function (f) {",
+											"    if (f.state === 'LIVE' || f.state === 'UPCOMING' || f.state === 'SOLD_OUT') api('POST', '/admin/flash-sales/' + f.id + '/cancel', tok('admin'), null);",
+											"  });",
+											"});",
+											"setTimeout(function () {}, 300);"
+										]
+									}
+								},
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 201', function () { pm.response.to.have.status(201); });",
+											"",
+											"var f = pm.response.json();",
+											"pm.collectionVariables.set('fl_a', f.id);",
+											"pm.test('Trạng thái LIVE, sold 0, remaining 5 (REQ-FLS-02, 03)', function () {",
+											"  pm.expect(f.state).to.eql('LIVE');",
+											"  pm.expect(f.sold).to.eql(0);",
+											"  pm.expect(f.remaining).to.eql(5);",
+											"  pm.expect(f.quota).to.eql(5);",
+											"  pm.expect(f.perUserLimit).to.eql(2);",
+											"});",
+											"pm.test('discountPercent = round((450.000 − 399.000) / 450.000 × 100) = 11', function () { pm.expect(f.discountPercent).to.eql(11); });",
+											"pm.test('Có product (AC-007), stateLabel \"Đang diễn ra\"', function () { pm.expect(f.product.sku).to.eql('AC-007'); pm.expect(f.stateLabel).to.eql('Đang diễn ra'); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_admin}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "X-Prefetch-Token",
+										"value": "{{token_customer02}} {{token_customer04}} {{token_staff}} {{token_admin}}",
+										"disabled": true
+									},
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": "{{baseUrl}}/admin/flash-sales",
+								"description": "REQ-FLS-02. Lưu id vào `fl_a`. Pre-request hủy chương trình AC-007 còn sót để chạy lại nhiều lần không bị 409.",
+								"body": {
+									"mode": "raw",
+									"raw": "{\"productId\":18,\"name\":\"Postman flash AC-007\",\"flashPrice\":399000,\"quota\":5,\"perUserLimit\":2,\"startsAt\":\"{{fl_start}}\",\"endsAt\":\"{{fl_end}}\"}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"id": "e48ce38d-f083-4b20-b5c4-d47c3b1a176b",
+							"name": "Giá flash bằng giá hiện hành → 400 (field flashPrice)",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 400', function () { pm.response.to.have.status(400); });",
+											"pm.test('error.code = VALIDATION_ERROR', function () { pm.expect(pm.response.json().error.code).to.eql('VALIDATION_ERROR'); });",
+											"",
+											"pm.test('Lỗi ở field flashPrice, so với GIÁ KHUYẾN MÃI 199.000 chứ không phải giá gốc 250.000', function () {",
+											"  var d = pm.response.json().error.details;",
+											"  pm.expect(d.map(function (x) { return x.field; })).to.include('flashPrice');",
+											"});"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_admin}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "X-Prefetch-Token",
+										"value": "{{token_customer02}} {{token_customer04}} {{token_staff}} {{token_admin}}",
+										"disabled": true
+									},
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": "{{baseUrl}}/admin/flash-sales",
+								"description": "REQ-FLS-02. AC-004 có giá gốc 250.000 ₫ và giá khuyến mãi 199.000 ₫.",
+								"body": {
+									"mode": "raw",
+									"raw": "{\"productId\":15,\"name\":\"Sai giá\",\"flashPrice\":199000,\"quota\":5,\"perUserLimit\":1,\"startsAt\":\"2030-01-01T00:00:00Z\",\"endsAt\":\"2030-01-01T01:00:00Z\"}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"id": "4f94e7f8-4e89-4c83-8caf-4c56f9effd95",
+							"name": "Số suất vượt tồn kho → 422 FLASH_QUOTA_EXCEEDS_STOCK",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 422', function () { pm.response.to.have.status(422); });",
+											"pm.test('error.code = FLASH_QUOTA_EXCEEDS_STOCK', function () { pm.expect(pm.response.json().error.code).to.eql('FLASH_QUOTA_EXCEEDS_STOCK'); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_admin}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "X-Prefetch-Token",
+										"value": "{{token_customer02}} {{token_customer04}} {{token_staff}} {{token_admin}}",
+										"disabled": true
+									},
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": "{{baseUrl}}/admin/flash-sales",
+								"description": "REQ-FLS-02. AC-003 tồn kho 300.",
+								"body": {
+									"mode": "raw",
+									"raw": "{\"productId\":14,\"name\":\"Quá tồn kho\",\"flashPrice\":59000,\"quota\":301,\"perUserLimit\":1,\"startsAt\":\"2030-01-01T00:00:00Z\",\"endsAt\":\"2030-01-01T01:00:00Z\"}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"id": "16f2ef3f-dcde-4163-929c-1ab311b4381d",
+							"name": "Trùng khung giờ cùng sản phẩm → 409 FLASH_SALE_OVERLAP",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 409', function () { pm.response.to.have.status(409); });",
+											"pm.test('error.code = FLASH_SALE_OVERLAP', function () { pm.expect(pm.response.json().error.code).to.eql('FLASH_SALE_OVERLAP'); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_admin}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "X-Prefetch-Token",
+										"value": "{{token_customer02}} {{token_customer04}} {{token_staff}} {{token_admin}}",
+										"disabled": true
+									},
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": "{{baseUrl}}/admin/flash-sales",
+								"description": "REQ-FLS-02",
+								"body": {
+									"mode": "raw",
+									"raw": "{\"productId\":18,\"name\":\"Trùng giờ\",\"flashPrice\":380000,\"quota\":2,\"perUserLimit\":1,\"startsAt\":\"{{fl_start}}\",\"endsAt\":\"{{fl_end}}\"}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"id": "65c9b3b6-54c7-43ae-b15d-bf770480b425",
+							"name": "Kết thúc trước bắt đầu → 400 (field endsAt)",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 400', function () { pm.response.to.have.status(400); });",
+											"pm.test('error.code = VALIDATION_ERROR', function () { pm.expect(pm.response.json().error.code).to.eql('VALIDATION_ERROR'); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_admin}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "X-Prefetch-Token",
+										"value": "{{token_customer02}} {{token_customer04}} {{token_staff}} {{token_admin}}",
+										"disabled": true
+									},
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": "{{baseUrl}}/admin/flash-sales",
+								"description": "REQ-FLS-02",
+								"body": {
+									"mode": "raw",
+									"raw": "{\"productId\":14,\"name\":\"Sai giờ\",\"flashPrice\":59000,\"quota\":2,\"perUserLimit\":1,\"startsAt\":\"2030-01-01T02:00:00Z\",\"endsAt\":\"2030-01-01T01:00:00Z\"}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						}
+					]
+				},
+				{
+					"id": "175cafe5-fb10-4d1b-a0be-f5fcbec5c5ce",
+					"name": "Giá, giỏ hàng, hạn mức, trả lại suất",
+					"description": "REQ-FLS-04, 05, 06, 07",
+					"item": [
+						{
+							"id": "9f6fe078-11f5-49eb-820d-6e2d9889b00e",
+							"name": "Chi tiết sản phẩm: currentPrice là giá flash",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 200', function () { pm.response.to.have.status(200); });",
+											"",
+											"var p = pm.response.json();",
+											"pm.test('currentPrice 399.000, effectivePrice vẫn 450.000 (REQ-FLS-04)', function () {",
+											"  pm.expect(p.currentPrice).to.eql(399000);",
+											"  pm.expect(p.effectivePrice).to.eql(450000);",
+											"});",
+											"pm.test('flashSale LIVE kèm sold và remaining', function () {",
+											"  pm.expect(p.flashSale.state).to.eql('LIVE');",
+											"  pm.expect(p.flashSale.remaining).to.eql(5);",
+											"  pm.expect(p.flashSale.id).to.eql(Number(pm.collectionVariables.get('fl_a')));",
+											"});"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "noauth"
+								},
+								"method": "GET",
+								"header": [
+									{
+										"key": "X-Prefetch-Token",
+										"value": "{{token_customer02}} {{token_customer04}} {{token_staff}} {{token_admin}}",
+										"disabled": true
+									}
+								],
+								"url": "{{baseUrl}}/products/18",
+								"description": "REQ-FLS-04, REQ-FLS-09"
+							}
+						},
+						{
+							"id": "0d85bb16-b90d-4dc7-9409-3d87625f791b",
+							"name": "Danh sách flash sale công khai (không cần đăng nhập)",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 200', function () { pm.response.to.have.status(200); });",
+											"",
+											"var b = pm.response.json();",
+											"pm.test('Có serverTime và chương trình vừa tạo ở trạng thái LIVE', function () {",
+											"  pm.expect(b.serverTime).to.be.a('string');",
+											"  var f = b.items.filter(function (x) { return x.id === Number(pm.collectionVariables.get('fl_a')); })[0];",
+											"  pm.expect(f, 'chương trình fl_a').to.exist;",
+											"  pm.expect(f.state).to.eql('LIVE');",
+											"});",
+											"pm.test('Không có chương trình ENDED hoặc CANCELLED (REQ-FLS-09)', function () {",
+											"  b.items.forEach(function (x) { pm.expect(['LIVE', 'SOLD_OUT', 'UPCOMING']).to.include(x.state); });",
+											"});"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "noauth"
+								},
+								"method": "GET",
+								"header": [
+									{
+										"key": "X-Prefetch-Token",
+										"value": "{{token_customer02}} {{token_customer04}} {{token_staff}} {{token_admin}}",
+										"disabled": true
+									}
+								],
+								"url": "{{baseUrl}}/flash-sales",
+								"description": "REQ-FLS-09"
+							}
+						},
+						{
+							"id": "9e13e12c-a2d7-4d15-bf4a-de4e81bcfd42",
+							"name": "Thêm 3 vào giỏ khi hạn mức 2 → 422 FLASH_LIMIT_EXCEEDED",
+							"event": [
+								{
+									"listen": "prerequest",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"var lib = eval(pm.collectionVariables.get('shopqaLib'))(pm); // thư viện chung (Scripts của collection)",
+											"var api = lib.api, tok = lib.tok, chain = lib.chain;",
+											"api('DELETE', '/cart', tok('customer02'), null);",
+											"setTimeout(function () {}, 300);"
+										]
+									}
+								},
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 422', function () { pm.response.to.have.status(422); });",
+											"pm.test('error.code = FLASH_LIMIT_EXCEEDED', function () { pm.expect(pm.response.json().error.code).to.eql('FLASH_LIMIT_EXCEEDED'); });",
+											"",
+											"pm.test('Thông báo nêu hạn mức và số đã mua', function () {",
+											"  pm.expect(pm.response.json().error.message).to.include('tối đa 2').and.include('đã mua 0');",
+											"});"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_customer02}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "X-Prefetch-Token",
+										"value": "{{token_customer02}} {{token_customer04}} {{token_staff}} {{token_admin}}",
+										"disabled": true
+									},
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": "{{baseUrl}}/cart/items",
+								"description": "REQ-FLS-05",
+								"body": {
+									"mode": "raw",
+									"raw": "{\"productId\":18,\"quantity\":3}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"id": "d4644bff-4bf3-4ea3-9c26-4dae85e2fc3f",
+							"name": "Thêm đúng 2 vào giỏ → đơn giá là giá flash",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 200', function () { pm.response.to.have.status(200); });",
+											"",
+											"var cart = pm.response.json();",
+											"var it = cart.items.filter(function (i) { return i.productId === 18; })[0];",
+											"pm.test('unitPrice 399.000, lineTotal 798.000, có khối flash (REQ-FLS-04)', function () {",
+											"  pm.expect(it.unitPrice).to.eql(399000);",
+											"  pm.expect(it.lineTotal).to.eql(798000);",
+											"  pm.expect(it.flash.remaining).to.eql(5);",
+											"  pm.expect(it.flash.perUserLimit).to.eql(2);",
+											"  pm.expect(it.issue).to.eql(null);",
+											"});",
+											"pm.test('Thêm vào giỏ chưa giữ suất: sold vẫn 0 (REQ-FLS-06)', function () { pm.expect(it.flash.remaining).to.eql(5); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_customer02}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "X-Prefetch-Token",
+										"value": "{{token_customer02}} {{token_customer04}} {{token_staff}} {{token_admin}}",
+										"disabled": true
+									},
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": "{{baseUrl}}/cart/items",
+								"description": "REQ-FLS-04, 05, 06",
+								"body": {
+									"mode": "raw",
+									"raw": "{\"productId\":18,\"quantity\":2}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"id": "e7431cc1-c32d-4bff-be17-302017e8ff67",
+							"name": "Đặt hàng COD: dòng đơn chốt giá flash, tổng tiền đúng",
+							"event": [
+								{
+									"listen": "prerequest",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"var lib = eval(pm.collectionVariables.get('shopqaLib'))(pm); // thư viện chung (Scripts của collection)",
+											"var api = lib.api, tok = lib.tok, chain = lib.chain;",
+											"",
+											"function iso(sec) { return new Date(Date.now() + sec * 1000).toISOString(); }",
+											"function addrOf(token, cb) { api('GET', '/addresses', token, null, function (r) { cb(r.json().items[0].id); }); }",
+											"addrOf(tok('customer02'), function (id) { pm.collectionVariables.set('fl_addr', id); });",
+											"setTimeout(function () {}, 300);"
+										]
+									}
+								},
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 201', function () { pm.response.to.have.status(201); });",
+											"",
+											"var o = pm.response.json();",
+											"pm.collectionVariables.set('fl_order', o.code);",
+											"pm.test('unitPrice 399.000, tạm tính 798.000, miễn phí ship, tổng 798.000', function () {",
+											"  pm.expect(o.items[0].unitPrice).to.eql(399000);",
+											"  pm.expect(o.subtotal).to.eql(798000);",
+											"  pm.expect(o.shippingFee).to.eql(0);",
+											"  pm.expect(o.total).to.eql(798000);",
+											"});"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_customer02}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "X-Prefetch-Token",
+										"value": "{{token_customer02}} {{token_customer04}} {{token_staff}} {{token_admin}}",
+										"disabled": true
+									},
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": "{{baseUrl}}/orders",
+								"description": "REQ-FLS-04. Đơn từ 500.000 ₫ miễn phí vận chuyển.",
+								"body": {
+									"mode": "raw",
+									"raw": "{\"addressId\":{{fl_addr}},\"paymentMethod\":\"COD\"}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"id": "c629528b-c4b4-4736-a483-90f9abda7781",
+							"name": "Sau khi đặt: sold = 2, remaining = 3",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 200', function () { pm.response.to.have.status(200); });",
+											"",
+											"var f = pm.response.json();",
+											"pm.test('sold 2, remaining 3, soldValue 798.000, vẫn LIVE (REQ-FLS-06)', function () {",
+											"  pm.expect(f.sold).to.eql(2);",
+											"  pm.expect(f.remaining).to.eql(3);",
+											"  pm.expect(f.soldValue).to.eql(798000);",
+											"  pm.expect(f.state).to.eql('LIVE');",
+											"});"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_admin}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "GET",
+								"header": [
+									{
+										"key": "X-Prefetch-Token",
+										"value": "{{token_customer02}} {{token_customer04}} {{token_staff}} {{token_admin}}",
+										"disabled": true
+									}
+								],
+								"url": "{{baseUrl}}/admin/flash-sales/{{fl_a}}",
+								"description": "Suất được giữ khi đặt hàng thành công."
+							}
+						},
+						{
+							"id": "9c7f407b-7a1a-4cbe-a56c-127e0aa3e163",
+							"name": "Hạn mức tính cả đơn đã đặt: thêm 1 nữa → 422",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 422', function () { pm.response.to.have.status(422); });",
+											"pm.test('error.code = FLASH_LIMIT_EXCEEDED', function () { pm.expect(pm.response.json().error.code).to.eql('FLASH_LIMIT_EXCEEDED'); });",
+											"",
+											"pm.test('Thông báo \"đã mua 2\"', function () { pm.expect(pm.response.json().error.message).to.include('đã mua 2'); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_customer02}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "X-Prefetch-Token",
+										"value": "{{token_customer02}} {{token_customer04}} {{token_staff}} {{token_admin}}",
+										"disabled": true
+									},
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": "{{baseUrl}}/cart/items",
+								"description": "REQ-FLS-05: hạn mức cộng giỏ hàng với mọi đơn chưa hủy trong chương trình.",
+								"body": {
+									"mode": "raw",
+									"raw": "{\"productId\":18,\"quantity\":1}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"id": "fd431af1-5fbe-4af5-9101-ec7aedbaa9ec",
+							"name": "Hủy đơn → trả lại suất",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 200', function () { pm.response.to.have.status(200); });",
+											"pm.test('Đơn CANCELLED', function () { pm.expect(pm.response.json().status).to.eql('CANCELLED'); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_customer02}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "X-Prefetch-Token",
+										"value": "{{token_customer02}} {{token_customer04}} {{token_staff}} {{token_admin}}",
+										"disabled": true
+									},
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": "{{baseUrl}}/orders/{{fl_order}}/cancel",
+								"description": "REQ-FLS-07",
+								"body": {
+									"mode": "raw",
+									"raw": "{\"reason\":\"Đổi ý không mua nữa\"}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"id": "9556057b-c36d-47e8-b0a7-f68af1aa9a59",
+							"name": "Sau khi hủy: sold về 0 và hạn mức được trả lại",
+							"event": [
+								{
+									"listen": "prerequest",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"var lib = eval(pm.collectionVariables.get('shopqaLib'))(pm); // thư viện chung (Scripts của collection)",
+											"var api = lib.api, tok = lib.tok, chain = lib.chain;",
+											"",
+											"// Hạn mức được trả lại: khách thêm 2 vào giỏ được và dọn giỏ",
+											"api('POST', '/cart/items', tok('customer02'), { productId: 18, quantity: 2 }, function (r) {",
+											"  pm.collectionVariables.set('fl_readd', r.code);",
+											"  api('DELETE', '/cart', tok('customer02'), null);",
+											"});",
+											"setTimeout(function () {}, 300);"
+										]
+									}
+								},
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 200', function () { pm.response.to.have.status(200); });",
+											"",
+											"pm.test('sold 0, remaining 5 (REQ-FLS-07)', function () {",
+											"  var f = pm.response.json();",
+											"  pm.expect(f.sold).to.eql(0);",
+											"  pm.expect(f.remaining).to.eql(5);",
+											"});",
+											"pm.test('Hạn mức mỗi khách được trả lại: thêm 2 vào giỏ lại được (200)', function () { pm.expect(pm.collectionVariables.get('fl_readd')).to.eql(200); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_admin}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "GET",
+								"header": [
+									{
+										"key": "X-Prefetch-Token",
+										"value": "{{token_customer02}} {{token_customer04}} {{token_staff}} {{token_admin}}",
+										"disabled": true
+									}
+								],
+								"url": "{{baseUrl}}/admin/flash-sales/{{fl_a}}",
+								"description": "REQ-FLS-07"
+							}
+						}
+					]
+				},
+				{
+					"id": "230b9571-ec5d-43cb-84d2-23317b755de3",
+					"name": "Thời gian, sửa và hủy",
+					"description": "REQ-FLS-03, 08, 09, 13",
+					"item": [
+						{
+							"id": "8ff95c26-4df7-4d58-a92c-f87294c4c5df",
+							"name": "Dời mốc để chương trình đã kết thúc",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 200', function () { pm.response.to.have.status(200); });",
+											"pm.test('Trả startsAt, endsAt mới', function () { var b = pm.response.json(); pm.expect(new Date(b.endsAt) < new Date()).to.eql(true); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "noauth"
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "X-Prefetch-Token",
+										"value": "{{token_customer02}} {{token_customer04}} {{token_staff}} {{token_admin}}",
+										"disabled": true
+									},
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": "{{baseUrl}}/test/flash-sales/{{fl_a}}/shift",
+								"description": "REQ-FLS-13. API hỗ trợ test, cần X-Test-Key (collection gắn sẵn). Dời xa về quá khứ (kết thúc cách đây 1 giờ) để chạy lại collection không bị trùng khung giờ với chương trình mới.",
+								"body": {
+									"mode": "raw",
+									"raw": "{\"startsInSeconds\":-7200,\"endsInSeconds\":-3600}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"id": "00e939b3-410f-4b3b-9ddf-cd1d460178cf",
+							"name": "Chương trình ENDED: giá về giá thường",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 200', function () { pm.response.to.have.status(200); });",
+											"",
+											"var p = pm.response.json();",
+											"pm.test('currentPrice 450.000 (giá thường), không còn flashSale đang chạy (REQ-FLS-04)', function () {",
+											"  pm.expect(p.currentPrice).to.eql(450000);",
+											"  pm.expect(p.flashSale === null || p.flashSale.id !== Number(pm.collectionVariables.get('fl_a'))).to.eql(true);",
+											"});"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "noauth"
+								},
+								"method": "GET",
+								"header": [
+									{
+										"key": "X-Prefetch-Token",
+										"value": "{{token_customer02}} {{token_customer04}} {{token_staff}} {{token_admin}}",
+										"disabled": true
+									}
+								],
+								"url": "{{baseUrl}}/products/18",
+								"description": "Hết giờ thì sản phẩm bán giá thường, phần tồn kho ngoài số suất bán được."
+							}
+						},
+						{
+							"id": "9ab1b390-3d3e-43a4-9bbc-f935d78dea16",
+							"name": "Chi tiết chương trình ENDED vẫn xem được",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 200', function () { pm.response.to.have.status(200); });",
+											"pm.test('state ENDED', function () { pm.expect(pm.response.json().state).to.eql('ENDED'); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "noauth"
+								},
+								"method": "GET",
+								"header": [
+									{
+										"key": "X-Prefetch-Token",
+										"value": "{{token_customer02}} {{token_customer04}} {{token_staff}} {{token_admin}}",
+										"disabled": true
+									}
+								],
+								"url": "{{baseUrl}}/flash-sales/{{fl_a}}",
+								"description": "REQ-FLS-09"
+							}
+						},
+						{
+							"id": "62a8f6c7-50c9-4769-a226-e979a2bd4947",
+							"name": "Sửa chương trình ENDED → 409 INVALID_FLASH_STATE",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 409', function () { pm.response.to.have.status(409); });",
+											"pm.test('error.code = INVALID_FLASH_STATE', function () { pm.expect(pm.response.json().error.code).to.eql('INVALID_FLASH_STATE'); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_admin}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "PATCH",
+								"header": [
+									{
+										"key": "X-Prefetch-Token",
+										"value": "{{token_customer02}} {{token_customer04}} {{token_staff}} {{token_admin}}",
+										"disabled": true
+									},
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": "{{baseUrl}}/admin/flash-sales/{{fl_a}}",
+								"description": "REQ-FLS-08",
+								"body": {
+									"mode": "raw",
+									"raw": "{\"name\":\"Không sửa được\"}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"id": "f3ff889b-7467-4c4d-a809-d726bb173dda",
+							"name": "Tạo chương trình sắp diễn ra (AC-003, bắt đầu sau 2 giờ)",
+							"event": [
+								{
+									"listen": "prerequest",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"var lib = eval(pm.collectionVariables.get('shopqaLib'))(pm); // thư viện chung (Scripts của collection)",
+											"var api = lib.api, tok = lib.tok, chain = lib.chain;",
+											"",
+											"pm.collectionVariables.set('fl_up_start', new Date(Date.now() + 2 * 3600000).toISOString());",
+											"pm.collectionVariables.set('fl_up_end', new Date(Date.now() + 3 * 3600000).toISOString());",
+											"api('GET', '/admin/flash-sales?productId=14&limit=100', tok('admin'), null, function (r) {",
+											"  (r.json().items || []).forEach(function (f) {",
+											"    if (f.state === 'LIVE' || f.state === 'UPCOMING' || f.state === 'SOLD_OUT') api('POST', '/admin/flash-sales/' + f.id + '/cancel', tok('admin'), null);",
+											"  });",
+											"});",
+											"setTimeout(function () {}, 300);"
+										]
+									}
+								},
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 201', function () { pm.response.to.have.status(201); });",
+											"",
+											"var f = pm.response.json();",
+											"pm.collectionVariables.set('fl_b', f.id);",
+											"pm.test('state UPCOMING (REQ-FLS-03)', function () { pm.expect(f.state).to.eql('UPCOMING'); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_admin}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "X-Prefetch-Token",
+										"value": "{{token_customer02}} {{token_customer04}} {{token_staff}} {{token_admin}}",
+										"disabled": true
+									},
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": "{{baseUrl}}/admin/flash-sales",
+								"description": "Lưu id vào `fl_b`.",
+								"body": {
+									"mode": "raw",
+									"raw": "{\"productId\":14,\"name\":\"Postman sắp diễn ra\",\"flashPrice\":59000,\"quota\":5,\"perUserLimit\":2,\"startsAt\":\"{{fl_up_start}}\",\"endsAt\":\"{{fl_up_end}}\"}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"id": "22ae0213-ef5d-479c-bcb1-aecda1a5fc60",
+							"name": "Chưa bắt đầu: sửa được giá flash",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 200', function () { pm.response.to.have.status(200); });",
+											"pm.test('flashPrice 49.000', function () { pm.expect(pm.response.json().flashPrice).to.eql(49000); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_admin}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "PATCH",
+								"header": [
+									{
+										"key": "X-Prefetch-Token",
+										"value": "{{token_customer02}} {{token_customer04}} {{token_staff}} {{token_admin}}",
+										"disabled": true
+									},
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": "{{baseUrl}}/admin/flash-sales/{{fl_b}}",
+								"description": "REQ-FLS-08",
+								"body": {
+									"mode": "raw",
+									"raw": "{\"flashPrice\":49000}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"id": "4c85aad3-f712-4c25-8dc0-c33cd256e930",
+							"name": "Giá hiện hành chưa đổi khi chương trình chưa bắt đầu",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 200', function () { pm.response.to.have.status(200); });",
+											"",
+											"pm.test('currentPrice 99.000 (giá thường), flashSale UPCOMING để hiện đếm ngược', function () {",
+											"  var p = pm.response.json();",
+											"  pm.expect(p.currentPrice).to.eql(99000);",
+											"  pm.expect(p.flashSale.state).to.eql('UPCOMING');",
+											"});"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "noauth"
+								},
+								"method": "GET",
+								"header": [
+									{
+										"key": "X-Prefetch-Token",
+										"value": "{{token_customer02}} {{token_customer04}} {{token_staff}} {{token_admin}}",
+										"disabled": true
+									}
+								],
+								"url": "{{baseUrl}}/products/14",
+								"description": "REQ-FLS-04, REQ-FLS-09"
+							}
+						},
+						{
+							"id": "f9c891de-7de5-4876-a442-1ebf71ba3fa5",
+							"name": "Dời mốc để chương trình bắt đầu ngay",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 200', function () { pm.response.to.have.status(200); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "noauth"
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "X-Prefetch-Token",
+										"value": "{{token_customer02}} {{token_customer04}} {{token_staff}} {{token_admin}}",
+										"disabled": true
+									},
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": "{{baseUrl}}/test/flash-sales/{{fl_b}}/shift",
+								"description": "REQ-FLS-13",
+								"body": {
+									"mode": "raw",
+									"raw": "{\"startsInSeconds\":-1,\"endsInSeconds\":3600}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"id": "cbd072ab-16df-43a8-9804-fdf8c2aa850b",
+							"name": "Đã bắt đầu: sửa giá flash → 409 FLASH_SALE_STARTED",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 409', function () { pm.response.to.have.status(409); });",
+											"pm.test('error.code = FLASH_SALE_STARTED', function () { pm.expect(pm.response.json().error.code).to.eql('FLASH_SALE_STARTED'); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_admin}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "PATCH",
+								"header": [
+									{
+										"key": "X-Prefetch-Token",
+										"value": "{{token_customer02}} {{token_customer04}} {{token_staff}} {{token_admin}}",
+										"disabled": true
+									},
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": "{{baseUrl}}/admin/flash-sales/{{fl_b}}",
+								"description": "REQ-FLS-08. Nếu server vẫn cho đổi giá giữa chừng thì request này và request ngay sau đây đều fail.",
+								"body": {
+									"mode": "raw",
+									"raw": "{\"flashPrice\":39000}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"id": "41b4412d-8fa8-4707-ad56-775e163907f4",
+							"name": "Giá flash vẫn là 49.000 sau lần sửa bị từ chối",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 200', function () { pm.response.to.have.status(200); });",
+											"pm.test('flashPrice 49.000', function () { pm.expect(pm.response.json().flashPrice).to.eql(49000); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "noauth"
+								},
+								"method": "GET",
+								"header": [
+									{
+										"key": "X-Prefetch-Token",
+										"value": "{{token_customer02}} {{token_customer04}} {{token_staff}} {{token_admin}}",
+										"disabled": true
+									}
+								],
+								"url": "{{baseUrl}}/flash-sales/{{fl_b}}",
+								"description": "REQ-FLS-08"
+							}
+						},
+						{
+							"id": "7c3b1f26-6e5d-4a8c-86a7-695fa137815f",
+							"name": "Đã bắt đầu: sửa tên và hạn mức được",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 200', function () { pm.response.to.have.status(200); });",
+											"pm.test('name, perUserLimit đổi', function () { var b = pm.response.json(); pm.expect(b.name).to.eql('Postman đã bắt đầu'); pm.expect(b.perUserLimit).to.eql(3); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_admin}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "PATCH",
+								"header": [
+									{
+										"key": "X-Prefetch-Token",
+										"value": "{{token_customer02}} {{token_customer04}} {{token_staff}} {{token_admin}}",
+										"disabled": true
+									},
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": "{{baseUrl}}/admin/flash-sales/{{fl_b}}",
+								"description": "REQ-FLS-08",
+								"body": {
+									"mode": "raw",
+									"raw": "{\"name\":\"Postman đã bắt đầu\",\"perUserLimit\":3}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"id": "21c47196-b00c-4aff-9dcf-7225509836da",
+							"name": "Số suất nhỏ hơn số đã bán → 422 FLASH_QUOTA_BELOW_SOLD",
+							"event": [
+								{
+									"listen": "prerequest",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"var lib = eval(pm.collectionVariables.get('shopqaLib'))(pm); // thư viện chung (Scripts của collection)",
+											"var api = lib.api, tok = lib.tok, chain = lib.chain;",
+											"",
+											"// Arrange: bán 2 suất cho customer02 để sold = 2",
+											"api('DELETE', '/cart', tok('customer02'), null, function () {",
+											"  api('POST', '/cart/items', tok('customer02'), { productId: 14, quantity: 2 }, function () {",
+											"    api('GET', '/addresses', tok('customer02'), null, function (a) {",
+											"      api('POST', '/orders', tok('customer02'), { addressId: a.json().items[0].id, paymentMethod: 'COD' }, function (o) {",
+											"        pm.collectionVariables.set('fl_b_order', o.json().code);",
+											"      });",
+											"    });",
+											"  });",
+											"});",
+											"setTimeout(function () {}, 1200);"
+										]
+									}
+								},
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 422', function () { pm.response.to.have.status(422); });",
+											"pm.test('error.code = FLASH_QUOTA_BELOW_SOLD', function () { pm.expect(pm.response.json().error.code).to.eql('FLASH_QUOTA_BELOW_SOLD'); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_admin}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "PATCH",
+								"header": [
+									{
+										"key": "X-Prefetch-Token",
+										"value": "{{token_customer02}} {{token_customer04}} {{token_staff}} {{token_admin}}",
+										"disabled": true
+									},
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": "{{baseUrl}}/admin/flash-sales/{{fl_b}}",
+								"description": "REQ-FLS-08. Pre-request đặt 2 sản phẩm trước.",
+								"body": {
+									"mode": "raw",
+									"raw": "{\"quota\":1}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"id": "3ef24593-5478-4149-ab3e-e6fae65b5077",
+							"name": "Hủy chương trình đang diễn ra",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 200', function () { pm.response.to.have.status(200); });",
+											"pm.test('state CANCELLED, sold giữ nguyên 2 (đơn đã đặt vẫn tính)', function () { var b = pm.response.json(); pm.expect(b.state).to.eql('CANCELLED'); pm.expect(b.sold).to.eql(2); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_admin}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "X-Prefetch-Token",
+										"value": "{{token_customer02}} {{token_customer04}} {{token_staff}} {{token_admin}}",
+										"disabled": true
+									}
+								],
+								"url": "{{baseUrl}}/admin/flash-sales/{{fl_b}}/cancel",
+								"description": "REQ-FLS-08"
+							}
+						},
+						{
+							"id": "66c25179-b3a6-47f3-a1d1-56753084cd1d",
+							"name": "Hủy lần hai → 409 INVALID_FLASH_STATE",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 409', function () { pm.response.to.have.status(409); });",
+											"pm.test('error.code = INVALID_FLASH_STATE', function () { pm.expect(pm.response.json().error.code).to.eql('INVALID_FLASH_STATE'); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_admin}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "X-Prefetch-Token",
+										"value": "{{token_customer02}} {{token_customer04}} {{token_staff}} {{token_admin}}",
+										"disabled": true
+									}
+								],
+								"url": "{{baseUrl}}/admin/flash-sales/{{fl_b}}/cancel",
+								"description": "REQ-FLS-08"
+							}
+						},
+						{
+							"id": "32d0805b-152e-46ba-a437-adb0c9f5606b",
+							"name": "Chương trình đã hủy: chi tiết công khai → 404",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 404', function () { pm.response.to.have.status(404); });",
+											"pm.test('error.code = NOT_FOUND', function () { pm.expect(pm.response.json().error.code).to.eql('NOT_FOUND'); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "noauth"
+								},
+								"method": "GET",
+								"header": [
+									{
+										"key": "X-Prefetch-Token",
+										"value": "{{token_customer02}} {{token_customer04}} {{token_staff}} {{token_admin}}",
+										"disabled": true
+									}
+								],
+								"url": "{{baseUrl}}/flash-sales/{{fl_b}}",
+								"description": "REQ-FLS-09"
+							}
+						},
+						{
+							"id": "c4f7883c-292b-4e21-b9bd-c63018104f08",
+							"name": "Đơn cũ vẫn giữ giá flash sau khi chương trình bị hủy",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 200', function () { pm.response.to.have.status(200); });",
+											"pm.test('unitPrice 49.000 (giá flash lúc đặt), tổng 98.000 + ship 30.000', function () { var o = pm.response.json(); pm.expect(o.items[0].unitPrice).to.eql(49000); pm.expect(o.subtotal).to.eql(98000); pm.expect(o.total).to.eql(128000); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_customer02}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "GET",
+								"header": [
+									{
+										"key": "X-Prefetch-Token",
+										"value": "{{token_customer02}} {{token_customer04}} {{token_staff}} {{token_admin}}",
+										"disabled": true
+									}
+								],
+								"url": "{{baseUrl}}/orders/{{fl_b_order}}",
+								"description": "REQ-FLS-04: giá trong đơn đã đặt không đổi khi chương trình thay đổi sau đó."
+							}
+						}
+					]
+				},
+				{
+					"id": "fa1e48e0-4427-4f4f-bb2a-96d7ca6961c6",
+					"name": "Race condition: suất cuối",
+					"description": "REQ-FLS-06, 12. Bắn yêu cầu song song bằng pm.sendRequest.",
+					"item": [
+						{
+							"id": "7517f751-13f5-450a-9b13-b704916d1cd6",
+							"name": "Race: 12 khách cùng mua, chỉ có 5 suất → đúng 5 đơn 201, 7 đơn 409",
+							"event": [
+								{
+									"listen": "prerequest",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"var lib = eval(pm.collectionVariables.get('shopqaLib'))(pm); // thư viện chung (Scripts của collection)",
+											"var api = lib.api, tok = lib.tok, chain = lib.chain;",
+											"",
+											"// Arrange: tạo chương trình AC-004 (giá hiện hành 199.000 → flash 149.000), 5 suất, mỗi khách 1",
+											"api('GET', '/admin/flash-sales?productId=15&limit=100', tok('admin'), null, function (l) {",
+											"  (l.json().items || []).forEach(function (f) {",
+											"    if (f.state === 'LIVE' || f.state === 'UPCOMING' || f.state === 'SOLD_OUT') api('POST', '/admin/flash-sales/' + f.id + '/cancel', tok('admin'), null);",
+											"  });",
+											"  api('GET', '/products/15', null, null, function (pr) {",
+											"    pm.collectionVariables.set('fl_race_stock0', pr.json().stock);",
+											"    api('POST', '/admin/flash-sales', tok('admin'), { productId: 15, name: 'Postman race', flashPrice: 149000, quota: 5, perUserLimit: 1, startsAt: new Date(Date.now() - 5000).toISOString(), endsAt: new Date(Date.now() + 3600000).toISOString() }, function (c) {",
+											"      pm.collectionVariables.set('fl_race', c.json().id);",
+											"",
+											"      var N = 12, done = 0, tokens = [], addrs = [];",
+											"      function finishPrep() {",
+											"        // bắn đồng thời N yêu cầu đặt hàng bằng pm.sendRequest, không chờ nhau",
+											"        var statuses = [], codes = [], left = N;",
+											"        tokens.forEach(function (t, i) {",
+											"          api('POST', '/orders', t, { addressId: addrs[i], paymentMethod: 'COD' }, function (res) {",
+											"            statuses.push(res.code);",
+											"            var j = {}; try { j = res.json(); } catch (e) {}",
+											"            codes.push(res.code === 201 ? 'ok' : (j.error && j.error.code) || 'x');",
+											"            if (--left === 0) {",
+											"              pm.collectionVariables.set('fl_race_201', statuses.filter(function (s) { return s === 201; }).length);",
+											"              pm.collectionVariables.set('fl_race_409', codes.filter(function (s) { return s === 'FLASH_QUOTA_EXCEEDED'; }).length);",
+											"              pm.collectionVariables.set('fl_race_other', statuses.filter(function (s) { return s !== 201 && s !== 409; }).length);",
+											"            }",
+											"          });",
+											"        });",
+											"      }",
+											"      for (var u = 0; u < N; u++) (function (idx) {",
+											"        var email = 'race.' + Date.now() + '.' + idx + '@shopqa.test';",
+											"        api('POST', '/test/users', null, { email: email, fullName: 'Người mua ' + (idx + 1) }, function (r) {",
+											"          var t = r.json().accessToken; tokens[idx] = t;",
+											"          api('POST', '/addresses', t, { receiverName: 'Người Mua', phone: '0912345678', street: '12 Lê Lợi', ward: 'Phường Bến Nghé', district: 'Quận 1', city: 'TP. Hồ Chí Minh' }, function (a) {",
+											"            addrs[idx] = a.json().id;",
+											"            api('POST', '/cart/items', t, { productId: 15, quantity: 1 }, function () { if (++done === N) finishPrep(); });",
+											"          });",
+											"        });",
+											"      })(u);",
+											"      ",
+											"    });",
+											"  });",
+											"});",
+											"setTimeout(function () {}, 4500);"
+										]
+									}
+								},
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 200', function () { pm.response.to.have.status(200); });",
+											"",
+											"var f = pm.response.json();",
+											"pm.test('Không có phản hồi lỗi khác 201 và 409 (không 500)', function () { pm.expect(Number(pm.collectionVariables.get('fl_race_other'))).to.eql(0); });",
+											"pm.test('Đúng 5 đơn 201 và 7 đơn 409 FLASH_QUOTA_EXCEEDED (REQ-FLS-06)', function () {",
+											"  pm.expect(Number(pm.collectionVariables.get('fl_race_201'))).to.eql(5);",
+											"  pm.expect(Number(pm.collectionVariables.get('fl_race_409'))).to.eql(7);",
+											"});",
+											"pm.test('sold = 5 = quota, state SOLD_OUT, không bán vượt suất', function () {",
+											"  pm.expect(f.sold).to.eql(5);",
+											"  pm.expect(f.sold).to.be.at.most(f.quota);",
+											"  pm.expect(f.state).to.eql('SOLD_OUT');",
+											"});"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_admin}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "GET",
+								"header": [
+									{
+										"key": "X-Prefetch-Token",
+										"value": "{{token_customer02}} {{token_customer04}} {{token_staff}} {{token_admin}}",
+										"disabled": true
+									}
+								],
+								"url": "{{baseUrl}}/admin/flash-sales/{{fl_race}}",
+								"description": "Pre-request tạo 12 khách, mỗi khách một giỏ 1 sản phẩm rồi bắn 12 yêu cầu `POST /orders` cùng lúc bằng `pm.sendRequest` (không chờ nhau). Khi bật lỗi cố ý về race (xem đáp án), nhiều đơn hơn 5 sẽ thành công. Muốn chạy với số khách/suất khác: `node scripts/race/flash-sale-race.mjs --users 30 --quota 10`."
+							}
+						},
+						{
+							"id": "5615ac08-93db-4f09-8cef-cbc9369f866a",
+							"name": "Sau race: tồn kho AC-004 giảm đúng 5",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 200', function () { pm.response.to.have.status(200); });",
+											"",
+											"pm.test('stock = tồn kho trước đó − 5 (khớp số đơn thành công, không âm)', function () {",
+											"  pm.expect(pm.response.json().stock).to.eql(Number(pm.collectionVariables.get('fl_race_stock0')) - 5);",
+											"});"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "noauth"
+								},
+								"method": "GET",
+								"header": [
+									{
+										"key": "X-Prefetch-Token",
+										"value": "{{token_customer02}} {{token_customer04}} {{token_staff}} {{token_admin}}",
+										"disabled": true
+									}
+								],
+								"url": "{{baseUrl}}/products/15",
+								"description": "Đối soát tồn kho sau khi bắn song song."
+							}
+						},
+						{
+							"id": "e89fb665-7711-4f37-9e00-89ed1182a1f7",
+							"name": "Race: hai khách cùng mua chiếc cuối (PH-006, tồn kho 1) → đúng một đơn",
+							"event": [
+								{
+									"listen": "prerequest",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"var lib = eval(pm.collectionVariables.get('shopqaLib'))(pm); // thư viện chung (Scripts của collection)",
+											"var api = lib.api, tok = lib.tok, chain = lib.chain;",
+											"",
+											"api('GET', '/admin/flash-sales?productId=6&limit=100', tok('admin'), null, function (l) {",
+											"  (l.json().items || []).forEach(function (f) {",
+											"    if (f.state === 'LIVE' || f.state === 'UPCOMING' || f.state === 'SOLD_OUT') api('POST', '/admin/flash-sales/' + f.id + '/cancel', tok('admin'), null);",
+											"  });",
+											"  api('GET', '/products/6', null, null, function (pr) {",
+											"    if (pr.json().stock < 1) { console.warn('[Arrange] PH-006 đã hết hàng, chạy POST /test/reset'); return; }",
+											"    api('POST', '/admin/flash-sales', tok('admin'), { productId: 6, name: 'Postman món cuối', flashPrice: 15990000, quota: 1, perUserLimit: 1, startsAt: new Date(Date.now() - 5000).toISOString(), endsAt: new Date(Date.now() + 3600000).toISOString() }, function (c) {",
+											"      pm.collectionVariables.set('fl_last', c.json().id);",
+											"      var names = ['customer02', 'customer04'], res = [], left = 2;",
+											"      names.forEach(function (n) {",
+											"        api('DELETE', '/cart', tok(n), null, function () {",
+											"          api('POST', '/cart/items', tok(n), { productId: 6, quantity: 1 }, function () { ready(n); });",
+											"        });",
+											"      });",
+											"      var ready_n = 0;",
+											"      function ready(n) {",
+											"        if (++ready_n < 2) return;",
+											"        names.forEach(function (m) {",
+											"          api('GET', '/addresses', tok(m), null, function (a) {",
+											"            api('POST', '/orders', tok(m), { addressId: a.json().items[0].id, paymentMethod: 'COD' }, function (r) {",
+											"              var j = {}; try { j = r.json(); } catch (e) {}",
+											"              res.push(r.code === 201 ? '201' : r.code + ':' + ((j.error && j.error.code) || '?'));",
+											"              if (--left === 0) pm.collectionVariables.set('fl_last_res', res.sort().join(','));",
+											"            });",
+											"          });",
+											"        });",
+											"      }",
+											"    });",
+											"  });",
+											"});",
+											"setTimeout(function () {}, 3500);"
+										]
+									}
+								},
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 200', function () { pm.response.to.have.status(200); });",
+											"",
+											"var res = pm.collectionVariables.get('fl_last_res') || '';",
+											"pm.test('Một đơn 201, đơn kia bị từ chối (409 FLASH_QUOTA_EXCEEDED hoặc 422 INSUFFICIENT_STOCK): ' + res, function () {",
+											"  var parts = res.split(',');",
+											"  pm.expect(parts.filter(function (p) { return p === '201'; })).to.have.length(1);",
+											"  pm.expect(parts.filter(function (p) { return p === '409:FLASH_QUOTA_EXCEEDED' || p === '422:INSUFFICIENT_STOCK'; })).to.have.length(1);",
+											"});",
+											"pm.test('Tồn kho về 0, không âm (REQ-ORD-03, REQ-DATA-02)', function () {",
+											"  pm.expect(pm.response.json().stock).to.eql(0);",
+											"  pm.expect(pm.response.json().inStock).to.eql(false);",
+											"});"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "noauth"
+								},
+								"method": "GET",
+								"header": [
+									{
+										"key": "X-Prefetch-Token",
+										"value": "{{token_customer02}} {{token_customer04}} {{token_staff}} {{token_admin}}",
+										"disabled": true
+									}
+								],
+								"url": "{{baseUrl}}/products/6",
+								"description": "REQ-FLS-06. Cả tồn kho và số suất cùng cạn: đúng một người mua được. Cần `POST /test/reset` nếu PH-006 đã hết hàng từ lần chạy trước."
+							}
+						},
+						{
+							"id": "d78500d6-9b4f-45b9-a978-60903490eea5",
+							"name": "Dọn dẹp: hủy các chương trình AC-004 và PH-006",
+							"event": [
+								{
+									"listen": "prerequest",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"var lib = eval(pm.collectionVariables.get('shopqaLib'))(pm); // thư viện chung (Scripts của collection)",
+											"var api = lib.api, tok = lib.tok, chain = lib.chain;",
+											"",
+											"api('POST', '/admin/flash-sales/' + pm.collectionVariables.get('fl_race') + '/cancel', tok('admin'), null);",
+											"setTimeout(function () {}, 300);"
+										]
+									}
+								},
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 200 hoặc 409 (đã hủy)', function () { pm.expect([200, 409]).to.include(pm.response.code); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_admin}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "X-Prefetch-Token",
+										"value": "{{token_customer02}} {{token_customer04}} {{token_staff}} {{token_admin}}",
+										"disabled": true
+									}
+								],
+								"url": "{{baseUrl}}/admin/flash-sales/{{fl_last}}/cancel",
+								"description": "Hủy các chương trình còn LIVE để lần chạy sau không bị trùng khung giờ."
+							}
+						}
+					]
+				}
+			]
 		}
 	],
 	"event": [
@@ -20321,7 +22297,7 @@
 					"    pm.test('Toán học giỏ hàng: lineTotal = unitPrice × quantity, subtotal = Σ lineTotal, total = subtotal − discount + shippingFee', function () {",
 					"      var sum = 0;",
 					"      c.items.forEach(function (i) {",
-					"        pm.expect(i.unitPrice, i.sku + ': unitPrice = giá KM nếu có, ngược lại giá gốc').to.eql(i.salePrice !== null ? i.salePrice : i.price);",
+					"        pm.expect(i.unitPrice, i.sku + ': unitPrice = giá flash sale nếu đang diễn ra, giá KM nếu có, ngược lại giá gốc').to.eql(i.flash ? i.flash.flashPrice : (i.salePrice !== null ? i.salePrice : i.price));",
 					"        pm.expect(i.lineTotal, i.sku + ': lineTotal').to.eql(i.unitPrice * i.quantity);",
 					"        sum += i.lineTotal;",
 					"      });",

@@ -333,6 +333,26 @@ r.post(
   }
 );
 
+// Dời mốc bắt đầu/kết thúc của flash sale để test biên mà không phải chờ (REQ-FLS-13)
+r.post(
+  '/test/flash-sales/:id/shift',
+  validate(z.object({ startsInSeconds: z.number().int().min(-864000).max(864000).optional(), endsInSeconds: z.number().int().min(-864000).max(864000).optional() })),
+  async (req, res) => {
+    const { startsInSeconds, endsInSeconds } = req.body;
+    const cur = (await query('SELECT * FROM flash_sales WHERE id=$1', [req.params.id])).rows[0];
+    if (!cur) throw E.notFound('Không tìm thấy flash sale');
+    const upd = await query(
+      `UPDATE flash_sales SET starts_at = CASE WHEN $2::int IS NULL THEN starts_at ELSE now() + ($2 * interval '1 second') END,
+                              ends_at   = CASE WHEN $3::int IS NULL THEN ends_at   ELSE now() + ($3 * interval '1 second') END, updated_at = now()
+       WHERE id=$1 AND (CASE WHEN $3::int IS NULL THEN ends_at ELSE now() + ($3 * interval '1 second') END) > (CASE WHEN $2::int IS NULL THEN starts_at ELSE now() + ($2 * interval '1 second') END)
+       RETURNING id, starts_at, ends_at`,
+      [req.params.id, startsInSeconds ?? null, endsInSeconds ?? null]
+    );
+    if (!upd.rowCount) throw E.badRequest('Dữ liệu không hợp lệ', [{ field: 'endsInSeconds', message: 'endsAt phải sau startsAt' }]);
+    res.json({ id: upd.rows[0].id, startsAt: upd.rows[0].starts_at, endsAt: upd.rows[0].ends_at });
+  }
+);
+
 // Giả lập webhook hoàn tiền: trễ, trùng, sai số tiền, thất bại
 r.post(
   '/test/refunds/:refundId/simulate',
