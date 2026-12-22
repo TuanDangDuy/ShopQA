@@ -91,14 +91,17 @@ async function doRefresh() {
 
 async function request(version, path, options) {
   const token = getSession()?.accessToken;
+  const userId = getSession()?.user.id;
+  const sameUser = () => getSession()?.user.id === userId; // đăng xuất hoặc đổi tài khoản trong lúc chờ thì không gửi lại bằng token của người khác
   try {
     return await send(version, path, options, token);
   } catch (err) {
-    if (!token || !getSession()) throw err;
+    if (!token || !sameUser()) throw err;
     if (err.code === 'ACCOUNT_BLOCKED') expireSession(err.message);
     if (err.code !== 'UNAUTHORIZED') throw err;
     // Token khác nghĩa là một yêu cầu khác vừa refresh xong, chỉ cần gửi lại
     if (getSession().accessToken === token) await refreshSession();
+    if (!sameUser()) throw err;
     return send(version, path, options, getSession()?.accessToken);
   }
 }

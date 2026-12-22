@@ -12,16 +12,24 @@ export function useCursorList(fetchPage, query) {
   current.current = state;
   const latest = useRef(0); // chỉ nhận kết quả của lần tải mới nhất (REQ-MOB-17, 37)
   const loadingMore = useRef(false); // onEndReached có thể gọi nhiều lần liên tiếp
+  const starting = useRef(false);
+  const moreWanted = useRef(false); // đã cuộn tới cuối trong lúc tải lại; FlatList không tự gọi onEndReached lần nữa
 
   const start = useCallback(async (action) => {
     const seq = ++latest.current;
+    if (loadingMore.current) moreWanted.current = true;
     loadingMore.current = false;
+    starting.current = true;
+    let next;
     try {
       const { items, cursor } = await action();
-      if (seq === latest.current) setState({ ...INITIAL, status: 'ready', items, cursor });
+      next = { ...INITIAL, status: 'ready', items, cursor };
     } catch (error) {
-      if (seq === latest.current) setState((s) => ({ ...s, refreshing: false, loadingMore: false, error, status: s.status === 'ready' ? 'ready' : 'error' }));
+      next = (s) => ({ ...s, refreshing: false, loadingMore: false, error, status: s.status === 'ready' ? 'ready' : 'error' });
     }
+    if (seq !== latest.current) return;
+    starting.current = false;
+    setState(next);
   }, []);
 
   const load = useCallback(
@@ -62,6 +70,11 @@ export function useCursorList(fetchPage, query) {
   const { cursor } = state;
   const loadMore = useCallback(async () => {
     if (!cursor || loadingMore.current) return;
+    // cursor đang giữ sắp cũ: chờ tải lại xong mới tải trang sau, nếu không sẽ sót hoặc trùng phần tử (REQ-MOB-15)
+    if (starting.current) {
+      moreWanted.current = true;
+      return;
+    }
     loadingMore.current = true;
     const seq = latest.current;
     setState((s) => ({ ...s, loadingMore: true, moreError: null }));
@@ -74,6 +87,12 @@ export function useCursorList(fetchPage, query) {
       if (seq === latest.current) loadingMore.current = false;
     }
   }, [fetchPage, query, cursor]);
+
+  useEffect(() => {
+    if (state.status !== 'ready' || starting.current || !moreWanted.current) return;
+    moreWanted.current = false;
+    loadMore();
+  }, [state, loadMore]);
 
   return { ...state, reload: load, sync, loadMore };
 }

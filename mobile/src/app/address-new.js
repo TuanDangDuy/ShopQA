@@ -13,8 +13,13 @@ const EMPTY = { receiverName: '', phone: '', street: '', ward: '', district: '',
 
 /** Thêm địa chỉ rồi quay lại màn hình Thanh toán với địa chỉ vừa thêm (REQ-MOB-30, 31) */
 export default function AddressNew() {
-  const router = useRouter();
   const { user } = useAuth();
+  if (!user) return <LoginPrompt testID="address-guest" buttonTestID="address-login" text="Đăng nhập để thêm địa chỉ giao hàng" />;
+  return <AddressForm key={user.id} />;
+}
+
+function AddressForm() {
+  const router = useRouter();
   const toast = useToast();
   const { busy, submit } = useSubmit();
   const [form, setForm] = useState(EMPTY);
@@ -25,8 +30,6 @@ export default function AddressNew() {
   const wardRef = useRef(null);
   const districtRef = useRef(null);
   const cityRef = useRef(null);
-
-  if (!user) return <LoginPrompt testID="address-guest" buttonTestID="address-login" text="Đăng nhập để thêm địa chỉ giao hàng" />;
 
   const set = (key) => (value) => {
     setForm((f) => ({ ...f, [key]: value }));

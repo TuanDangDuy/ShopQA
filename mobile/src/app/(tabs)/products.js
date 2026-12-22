@@ -37,7 +37,7 @@ export default function Products() {
             placeholderTextColor={colors.muted}
             value={text}
             onChangeText={setText}
-            onSubmitEditing={() => search(text)}
+            onSubmitEditing={(e) => search(e.nativeEvent.text)} // khi gõ nhanh, state text có thể còn thiếu ký tự cuối
             returnKeyType="search"
             autoCapitalize="none"
             autoCorrect={false}

@@ -129,6 +129,8 @@ function UserCart() {
 function CartItem({ item, busy, onOpen, onQuantity, onRemove }) {
   const { name, sku, unitPrice, lineTotal, quantity, stock, flash, issue } = item;
   const discontinued = issue?.code === 'PRODUCT_UNAVAILABLE';
+  const max = Math.min(MAX_QUANTITY, stock);
+  const limit = flash ? Math.min(max, flash.remaining, flash.perUserLimit) : max;
   return (
     <Card testID="cart-item" style={issue && styles.itemIssue}>
       <View style={styles.itemTop}>
@@ -144,7 +146,7 @@ function CartItem({ item, busy, onOpen, onQuantity, onRemove }) {
       {flash && <Text testID="cart-item-flash" style={styles.flash}>{`⚡ Flash sale · còn ${flash.remaining} suất · tối đa ${flash.perUserLimit}/khách`}</Text>}
       {issue && <Text testID="cart-item-issue" style={styles.issue}>{issue.code === 'INSUFFICIENT_STOCK' ? `${issue.message} (còn ${stock})` : issue.message}</Text>}
       <View style={styles.itemBottom}>
-        <QuantityStepper ids={QUANTITY_IDS} name={name} value={quantity} max={Math.min(MAX_QUANTITY, stock)} disabled={busy || discontinued} onChange={onQuantity} />
+        <QuantityStepper ids={QUANTITY_IDS} name={name} value={quantity} max={max} limit={limit} disabled={busy || discontinued} onChange={onQuantity} />
         <Text testID="cart-item-total" style={styles.lineTotal}>{formatVnd(lineTotal)}</Text>
         <LinkButton testID="cart-item-remove" title="Xóa" onPress={onRemove} disabled={busy} />
       </View>
@@ -158,12 +160,12 @@ function Coupon({ coupon, busy, submit, onRemove }) {
   const [code, setCode] = useState('');
   const [error, setError] = useState('');
 
-  const apply = () =>
+  const apply = (typed = code) =>
     submit(async () => {
       setError('');
-      if (!code.trim()) return setError('Vui lòng nhập mã giảm giá');
+      if (!typed.trim()) return setError('Vui lòng nhập mã giảm giá');
       try {
-        await change('POST', '/coupon', { code });
+        await change('POST', '/coupon', { code: typed });
         setCode('');
         toast('Áp dụng mã giảm giá thành công');
       } catch (err) {
@@ -200,10 +202,10 @@ function Coupon({ coupon, busy, submit, onRemove }) {
         autoCapitalize="characters"
         maxLength={30}
         returnKeyType="done"
-        onSubmitEditing={apply}
+        onSubmitText={apply}
         right={
           <View style={styles.couponApply}>
-            <LinkButton testID="coupon-apply" title="Áp dụng" onPress={apply} disabled={busy} />
+            <LinkButton testID="coupon-apply" title="Áp dụng" onPress={() => apply()} disabled={busy} />
           </View>
         }
       />

@@ -17,7 +17,8 @@ export function FormScreen({ testID, children }) {
   );
 }
 
-export function TextField({ label, error, hint, required = false, testID, right, ...input }) {
+/** onSubmitText(text): bấm phím gửi trên bàn phím. Lấy nội dung từ sự kiện vì khi gõ nhanh, state có thể còn thiếu ký tự cuối */
+export function TextField({ label, error, hint, required = false, testID, right, onSubmitText, ...input }) {
   return (
     <View style={styles.field}>
       <Text style={styles.label}>
@@ -25,7 +26,7 @@ export function TextField({ label, error, hint, required = false, testID, right,
         {required && <Text style={styles.error}> *</Text>}
       </Text>
       <View style={[styles.inputRow, error && styles.inputError]}>
-        <TextInput testID={testID} accessibilityLabel={label} style={[styles.input, input.multiline && styles.multiline]} autoCapitalize="none" autoCorrect={false} {...input} />
+        <TextInput testID={testID} accessibilityLabel={label} style={[styles.input, input.multiline && styles.multiline]} autoCapitalize="none" autoCorrect={false} {...(onSubmitText && { onSubmitEditing: (e) => onSubmitText(e.nativeEvent.text) })} {...input} />
         {right}
       </View>
       {hint && !error && <Text style={styles.hint}>{hint}</Text>}

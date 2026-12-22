@@ -778,6 +778,53 @@
     "priority": "Cao",
     "testType": "Chức năng",
     "scenarioType": "Edge case",
+    "technique": "Giá trị biên",
+    "automation": "Cần tự động hóa",
+    "layer": "E2E",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Senior",
+    "skills": "Chuẩn bị dữ liệu bằng SQL",
+    "catchesBugs": [],
+    "title": "Tồn kho tụt từ nhiều xuống 2 khi giỏ đang có 8 - Chạm nút giảm một lần - Về thẳng 2, thanh toán được",
+    "req": "REQ-MOB-26, REQ-CART-05, REQ-CART-07",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Tạo user: POST http://localhost:4000/api/v1/test/users (header X-Test-Key: qa-secret-key) body {\"email\":\"tc.mobc019@shopqa.test\",\"fullName\":\"Khách Di Động\"}; mật khẩu Customer@123; lưu accessToken trong phản hồi vào {{token}}",
+      "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+      "App đang đăng nhập bằng tc.mobc019@shopqa.test / Customer@123",
+      "Chuẩn bị giỏ: với từng sản phẩm gọi POST http://localhost:4000/api/v1/cart/items, header Authorization: Bearer {{token}}, body {\"productId\":<id>,\"quantity\":<số lượng>}: AC-003 (id 14) số lượng 8, AC-006 (id 17) số lượng 1",
+      "Mở Adminer http://localhost:8080 (hệ PostgreSQL, tài khoản trong README), chạy: UPDATE products SET stock=2 WHERE id=14; UPDATE products SET stock=0 WHERE id=17;"
+    ],
+    "steps": [
+      "Chọn tab \"Giỏ hàng\"",
+      "Chạm \"−\" của AC-003 một lần",
+      "Chọn \"Xóa\" ở dòng AC-006"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "AC-003 số lượng 8, có \"Không đủ hàng (còn 2)\", \"−\" bấm được, \"+\" bị khóa; AC-006 có \"Không đủ hàng (còn 0)\", \"−\" và \"+\" đều bị khóa"
+      },
+      {
+        "step": 2,
+        "text": "Số lượng AC-003 là 2, dòng này hết cảnh báo, thành tiền 198.000 ₫; không có thông báo lỗi"
+      },
+      {
+        "step": 3,
+        "text": "Còn 1 dòng, \"Thanh toán\" bấm được"
+      }
+    ],
+    "id": "TC-MOBC-019"
+  },
+  {
+    "module": "App mobile – Giỏ hàng",
+    "platform": "iOS, Android",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Edge case",
     "technique": "Đoán lỗi",
     "automation": "Manual",
     "layer": "",
@@ -791,9 +838,9 @@
     "req": "REQ-MOB-24, REQ-MOB-22",
     "preconditions": [
       "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
-      "Tạo user: POST http://localhost:4000/api/v1/test/users (header X-Test-Key: qa-secret-key) body {\"email\":\"tc.mobc019@shopqa.test\",\"fullName\":\"Khách Di Động\"}; mật khẩu Customer@123; lưu accessToken trong phản hồi vào {{token}}",
+      "Tạo user: POST http://localhost:4000/api/v1/test/users (header X-Test-Key: qa-secret-key) body {\"email\":\"tc.mobc020@shopqa.test\",\"fullName\":\"Khách Di Động\"}; mật khẩu Customer@123; lưu accessToken trong phản hồi vào {{token}}",
       "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
-      "App đang đăng nhập bằng tc.mobc019@shopqa.test / Customer@123",
+      "App đang đăng nhập bằng tc.mobc020@shopqa.test / Customer@123",
       "Mở log backend: docker logs -f shopqa-backend (mỗi dòng là một request: phương thức, đường dẫn, mã HTTP)",
       "Cài Charles, Proxyman hoặc mitmproxy; đặt proxy trên điện thoại trỏ về máy tính"
     ],
@@ -812,6 +859,6 @@
         "text": "Tab có số 2, giỏ có đủ 2 sản phẩm; log có 2 dòng POST, dòng thứ hai chỉ xuất hiện sau khi lần đầu xong"
       }
     ],
-    "id": "TC-MOBC-019"
+    "id": "TC-MOBC-020"
   }
 ]

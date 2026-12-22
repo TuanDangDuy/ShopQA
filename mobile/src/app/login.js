@@ -1,6 +1,7 @@
-import { Redirect, Stack, useRouter } from 'expo-router';
+import { Stack, useNavigation, useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { BackHandler, StyleSheet, Text } from 'react-native';
+import { DismissTo } from '../components/DismissTo';
 import { FormScreen, LinkButton, Message, PasswordField, TextField } from '../components/form';
 import { Button } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
@@ -13,6 +14,7 @@ const CHALLENGE_ENDED = ['TWO_FACTOR_LOCKED', 'INVALID_CHALLENGE', 'ACCOUNT_BLOC
 
 export default function Login() {
   const router = useRouter();
+  const navigation = useNavigation();
   const { user, notice, clearNotice } = useAuth();
   const [alreadyLoggedIn] = useState(!!user);
   const [challengeToken, setChallengeToken] = useState(null);
@@ -21,9 +23,13 @@ export default function Login() {
 
   useEffect(() => clearNotice, [clearNotice]);
 
-  if (alreadyLoggedIn) return <Redirect href="/account" />;
+  if (alreadyLoggedIn) return <DismissTo href="/account" />;
 
-  const done = () => (router.canGoBack() ? router.back() : router.replace('/account'));
+  const done = () => {
+    if (!navigation.isFocused()) return; // đã bấm Quay lại trong lúc chờ máy chủ
+    if (router.canGoBack()) router.back();
+    else router.replace('/account');
+  };
   const backToPassword = (message = '') => {
     setChallengeToken(null);
     setError(message);
@@ -54,14 +60,14 @@ function PasswordStep({ email, setEmail, error, setError, notice, onChallenge, o
   const [password, setPassword] = useState('');
   const [errors, setErrors] = useState({});
 
-  const onSubmit = () =>
+  const onSubmit = (typed = password) =>
     submit(async () => {
       setError('');
-      const errs = onlyErrors({ email: !email.trim() && 'Email là bắt buộc', password: !password && 'Mật khẩu là bắt buộc' });
+      const errs = onlyErrors({ email: !email.trim() && 'Email là bắt buộc', password: !typed && 'Mật khẩu là bắt buộc' });
       setErrors(errs);
       if (Object.keys(errs).length) return;
       try {
-        const result = await login(email, password);
+        const result = await login(email, typed);
         if (result.twoFactorRequired) onChallenge(result.challengeToken);
         else onDone();
       } catch (err) {
@@ -95,9 +101,9 @@ function PasswordStep({ email, setEmail, error, setError, notice, onChallenge, o
         error={errors.password}
         autoComplete="current-password"
         returnKeyType="go"
-        onSubmitEditing={onSubmit}
+        onSubmitText={onSubmit}
       />
-      <Button testID="login-submit" title={busy ? 'Đang đăng nhập...' : 'Đăng nhập'} onPress={onSubmit} disabled={busy} />
+      <Button testID="login-submit" title={busy ? 'Đang đăng nhập...' : 'Đăng nhập'} onPress={() => onSubmit()} disabled={busy} />
       <LinkButton testID="register-link" title="Tạo tài khoản mới" onPress={() => router.navigate('/register')} />
     </FormScreen>
   );
@@ -109,6 +115,7 @@ function TwoFactorStep({ challengeToken, onDone, onBack }) {
   const [useRecovery, setUseRecovery] = useState(false);
   const [code, setCode] = useState('');
   const [error, setError] = useState('');
+  const clean = (text) => (useRecovery ? text : text.replace(/\D/g, ''));
 
   // Nút Back của Android quay về bước mật khẩu thay vì rời màn hình
   useEffect(() => {
@@ -119,10 +126,10 @@ function TwoFactorStep({ challengeToken, onDone, onBack }) {
     return () => sub.remove();
   });
 
-  const onSubmit = () =>
+  const onSubmit = (typed = code) =>
     submit(async () => {
       setError('');
-      const value = code.trim();
+      const value = clean(typed).trim();
       if (!value) return setError(useRecovery ? 'Mã khôi phục là bắt buộc' : 'Mã xác thực là bắt buộc');
       try {
         await verifyTwoFactor(challengeToken, useRecovery ? { recoveryCode: value } : { code: value });
@@ -152,15 +159,15 @@ function TwoFactorStep({ challengeToken, onDone, onBack }) {
         label={useRecovery ? 'Mã khôi phục' : 'Mã xác thực (6 chữ số)'}
         testID="twofa-code"
         value={code}
-        onChangeText={(v) => setCode(useRecovery ? v : v.replace(/\D/g, ''))}
+        onChangeText={(v) => setCode(clean(v))}
         keyboardType={useRecovery ? 'default' : 'number-pad'}
         autoCapitalize={useRecovery ? 'characters' : 'none'}
         autoComplete={useRecovery ? 'off' : 'one-time-code'}
         maxLength={useRecovery ? 12 : 6}
         autoFocus
-        onSubmitEditing={onSubmit}
+        onSubmitText={onSubmit}
       />
-      <Button testID="twofa-submit" title={busy ? 'Đang xác nhận...' : 'Xác nhận'} onPress={onSubmit} disabled={busy} />
+      <Button testID="twofa-submit" title={busy ? 'Đang xác nhận...' : 'Xác nhận'} onPress={() => onSubmit()} disabled={busy} />
       <LinkButton testID="twofa-toggle-recovery" title={useRecovery ? 'Dùng mã từ ứng dụng' : 'Dùng mã khôi phục'} onPress={toggle} />
       <LinkButton testID="twofa-back" title="Quay lại" onPress={() => onBack()} />
     </FormScreen>

@@ -20,9 +20,10 @@ const NO_RESPONSE = 'Chưa nhận được phản hồi nên chưa biết đơn 
 
 export default function Checkout() {
   const { user } = useAuth();
-  const [order, setOrder] = useState(null);
+  const [placed, setPlaced] = useState(null); // { userId, order }: không hiện đơn của người trước khi đổi tài khoản
   if (!user) return <LoginPrompt testID="checkout-guest" buttonTestID="checkout-login" text="Đăng nhập để đặt hàng" />;
-  return order ? <Placed order={order} /> : <CheckoutForm key={user.id} onPlaced={setOrder} />;
+  if (placed?.userId === user.id) return <Placed order={placed.order} />;
+  return <CheckoutForm key={user.id} onPlaced={(order) => setPlaced({ userId: user.id, order })} />;
 }
 
 /** Địa chỉ đã lưu và địa chỉ đang chọn. Tải lại mỗi khi quay về màn hình này */
@@ -31,6 +32,7 @@ function useAddresses(onLoaded) {
   const [addresses, setAddresses] = useState(null);
   const [picked, setPicked] = useState(null);
   const [error, setError] = useState('');
+  const [fresh, setFresh] = useState(false); // danh sách là kết quả của lần tải mới nhất
 
   useEffect(() => {
     if (added) setPicked(Number(added));
@@ -38,12 +40,14 @@ function useAddresses(onLoaded) {
 
   const load = useCallback(async () => {
     setError('');
+    setFresh(false);
     try {
       setAddresses((await apiV1('/addresses')).items);
-      onLoaded();
+      setFresh(true);
     } catch (err) {
       setError(errorText(err));
     }
+    onLoaded();
   }, [onLoaded]);
   useFocusEffect(
     useCallback(() => {
@@ -52,7 +56,9 @@ function useAddresses(onLoaded) {
   );
 
   const byId = (id) => addresses?.find((a) => a.id === id);
-  const address = byId(picked) ?? addresses?.find((a) => a.isDefault) ?? addresses?.[0];
+  // Địa chỉ vừa thêm chưa có trong danh sách cũ: chờ tải xong, không tự chuyển sang địa chỉ khác
+  const waiting = picked !== null && !byId(picked) && !fresh;
+  const address = waiting ? undefined : (byId(picked) ?? addresses?.find((a) => a.isDefault) ?? addresses?.[0]);
   return { addresses, address, pick: setPicked, error, load };
 }
 
@@ -152,11 +158,12 @@ function CheckoutForm({ onPlaced }) {
     <KeyboardAvoidingView behavior="padding" keyboardVerticalOffset={headerHeight} style={styles.flex}>
       <ScrollView testID="checkout-screen" style={styles.flex} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         <Message testID="checkout-load-error">{addressError}</Message>
+        {addressError && !previewError && <Button testID="checkout-retry" title="Thử lại" onPress={load} />}
         <Card>
           <Text accessibilityRole="header" style={styles.heading}>Địa chỉ giao hàng</Text>
           {!addresses.length && <Text testID="no-address" style={styles.text}>Bạn chưa có địa chỉ giao hàng</Text>}
           {addresses.map((a) => (
-            <RadioOption key={a.id} testID="address-option" label={`${a.receiverName}, ${a.phone}, ${a.fullAddress}`} selected={a.id === address.id} disabled={busy} onPress={() => choose(pick)(a.id)}>
+            <RadioOption key={a.id} testID="address-option" label={`${a.receiverName}, ${a.phone}, ${a.fullAddress}`} selected={a.id === address?.id} disabled={busy} onPress={() => choose(pick)(a.id)}>
               <Text style={styles.bold}>
                 {`${a.receiverName} – ${a.phone}`}
                 {a.isDefault && <Text style={styles.default}>  Mặc định</Text>}
@@ -204,7 +211,7 @@ function CheckoutForm({ onPlaced }) {
             ))}
           </Card>
         )}
-        {loading && <ActivityIndicator testID="preview-loading" color={colors.primary} />}
+        {(loading || (!address && addresses.length > 0 && !addressError)) && <ActivityIndicator testID="preview-loading" color={colors.primary} />}
         {preview && <Amounts preview={preview} />}
         {previewError && (
           <>

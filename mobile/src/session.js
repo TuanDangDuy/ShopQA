@@ -2,7 +2,8 @@
 import * as SecureStore from 'expo-secure-store';
 
 const KEY = 'shopqa.auth';
-const OPTIONS = { keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY };
+// Vẫn ghi được token mới khi máy vừa khóa màn hình; không sao lưu sang máy khác
+const OPTIONS = { keychainAccessible: SecureStore.AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY };
 
 let session = null;
 let writes = Promise.resolve(); // ghi lần lượt để lần ghi cũ không đè lần ghi mới
@@ -38,8 +39,9 @@ export function setSession(next) {
   return writes;
 }
 
+/** Bỏ qua hồ sơ của tài khoản trước nếu về sau khi đã đổi tài khoản */
 export function updateUser(user) {
-  if (session) setSession({ ...session, user: { ...session.user, ...user } });
+  if (session?.user.id === user.id) setSession({ ...session, user: { ...session.user, ...user } });
 }
 
 export function expireSession(message) {

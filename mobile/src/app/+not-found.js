@@ -9,7 +9,7 @@ export default function NotFound() {
   return (
     <View testID="not-found-screen" style={styles.screen}>
       <Text style={styles.title}>Không tìm thấy màn hình này</Text>
-      <Button testID="not-found-home" title="Về trang chủ" onPress={() => router.replace('/')} />
+      <Button testID="not-found-home" title="Về trang chủ" onPress={() => router.dismissTo('/')} />
     </View>
   );
 }

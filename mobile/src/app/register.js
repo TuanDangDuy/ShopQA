@@ -1,6 +1,7 @@
-import { Redirect, useRouter } from 'expo-router';
+import { useNavigation, useRouter } from 'expo-router';
 import { useRef, useState } from 'react';
 import { apiV1 } from '../api';
+import { DismissTo } from '../components/DismissTo';
 import { Checkbox, FormScreen, LinkButton, Message, PasswordField, TextField } from '../components/form';
 import { Button } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
@@ -11,6 +12,7 @@ const EMPTY = { fullName: '', email: '', phone: '', password: '', confirm: '', a
 
 export default function Register() {
   const router = useRouter();
+  const navigation = useNavigation();
   const { user, setNotice } = useAuth();
   const { busy, submit } = useSubmit();
   const [form, setForm] = useState(EMPTY);
@@ -21,7 +23,7 @@ export default function Register() {
   const passwordRef = useRef(null);
   const confirmRef = useRef(null);
 
-  if (user) return <Redirect href="/account" />;
+  if (user) return <DismissTo href="/account" />;
 
   const set = (key) => (value) => setForm((f) => ({ ...f, [key]: value }));
   const nextTo = (ref) => ({ returnKeyType: 'next', submitBehavior: 'submit', onSubmitEditing: () => ref.current?.focus() });
@@ -42,7 +44,7 @@ export default function Register() {
         const { fullName, email, phone, password } = form;
         const { message } = await apiV1('/auth/register', { method: 'POST', body: { fullName, email, phone: phone.trim() || undefined, password } });
         setNotice({ type: 'success', text: message });
-        router.dismissTo('/login');
+        if (navigation.isFocused()) router.dismissTo('/login'); // đã bấm Quay lại thì thôi
       } catch (err) {
         setError(err.details?.length ? 'Vui lòng kiểm tra lại thông tin' : err.message);
         setErrors(err.fieldErrors ?? {});

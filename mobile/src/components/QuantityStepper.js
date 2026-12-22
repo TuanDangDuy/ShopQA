@@ -1,11 +1,15 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { colors } from '../theme';
 
-/** ids: testID của nút giảm, số lượng và nút tăng */
-export function QuantityStepper({ value, min = 1, max, disabled = false, onChange, ids, name = '' }) {
+/**
+ * ids: testID của nút giảm, số lượng và nút tăng.
+ * limit: số nhiều nhất máy chủ còn chấp nhận. Đang vượt thì nút giảm về thẳng limit, vì giảm từng đơn vị sẽ luôn bị từ chối
+ */
+export function QuantityStepper({ value, min = 1, max, limit = max, disabled = false, onChange, ids, name = '' }) {
+  const lower = Math.min(value - 1, limit);
   return (
     <View style={styles.row}>
-      <StepButton testID={ids.decrease} label={`Giảm số lượng ${name}`} sign="−" disabled={disabled || value <= min} onPress={() => onChange(value - 1)} />
+      <StepButton testID={ids.decrease} label={`Giảm số lượng ${name}`} sign="−" disabled={disabled || lower < min} onPress={() => onChange(lower)} />
       <Text testID={ids.value} accessibilityLabel={`Số lượng ${value}`} style={styles.value}>{value}</Text>
       <StepButton testID={ids.increase} label={`Tăng số lượng ${name}`} sign="+" disabled={disabled || value >= max} onPress={() => onChange(value + 1)} />
     </View>

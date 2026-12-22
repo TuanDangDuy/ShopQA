@@ -860,5 +860,50 @@
       }
     ],
     "id": "TC-MOBO-019"
+  },
+  {
+    "module": "App mobile – Đặt hàng",
+    "platform": "iOS, Android",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Edge case",
+    "technique": "Đoán lỗi",
+    "automation": "Manual",
+    "layer": "",
+    "suite": "Regression",
+    "noAutoReason": "Cần proxy làm chậm riêng một phản hồi",
+    "notes": "",
+    "level": "Lead",
+    "skills": "Làm chậm mạng bằng proxy, dữ liệu cũ trên màn hình",
+    "catchesBugs": [],
+    "title": "Vừa thêm địa chỉ, danh sách địa chỉ tải chậm - Xem màn hình Thanh toán - Khóa Đặt hàng tới khi có địa chỉ mới",
+    "req": "REQ-MOB-30, REQ-MOB-32",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Tạo user: POST http://localhost:4000/api/v1/test/users (header X-Test-Key: qa-secret-key) body {\"email\":\"tc.mobo020@shopqa.test\",\"fullName\":\"Khách Di Động\"}; mật khẩu Customer@123; lưu accessToken trong phản hồi vào {{token}}",
+      "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+      "App đang đăng nhập bằng tc.mobo020@shopqa.test / Customer@123",
+      "Chuẩn bị giỏ: với từng sản phẩm gọi POST http://localhost:4000/api/v1/cart/items, header Authorization: Bearer {{token}}, body {\"productId\":<id>,\"quantity\":<số lượng>}: AC-003 (id 14) số lượng 2, AC-004 (id 15) số lượng 1",
+      "Thêm địa chỉ theo thứ tự bằng POST http://localhost:4000/api/v1/addresses, header Authorization: Bearer {{token}}, body {\"receiverName\":\"Trần Bình\",\"phone\":\"0912345678\",\"street\":\"12 Lê Lợi\",\"ward\":\"Phường 1\",\"district\":\"Quận 1\",\"city\":<tỉnh>}: city lần lượt là \"Hà Nội\" (địa chỉ đầu là mặc định)",
+      "Cài Charles, Proxyman hoặc mitmproxy; đặt proxy trên điện thoại trỏ về máy tính"
+    ],
+    "steps": [
+      "Tab \"Giỏ hàng\", chọn \"Thanh toán\", chọn \"Thêm địa chỉ\", nhập đủ các ô với Tỉnh/Thành phố \"Đà Nẵng\"",
+      "Tạo luật trên proxy: làm chậm 5 giây phản hồi của GET /api/v1/addresses",
+      "Chọn \"Lưu địa chỉ\", quan sát trong 5 giây đầu",
+      "Chờ thêm 3 giây"
+    ],
+    "expected": [
+      {
+        "step": 3,
+        "text": "Về màn hình Thanh toán; không địa chỉ nào được chọn, Tổng thanh toán là \"—\", \"Đặt hàng\" bị khóa"
+      },
+      {
+        "step": 4,
+        "text": "Địa chỉ Đà Nẵng được chọn, có tổng tiền, \"Đặt hàng\" bấm được"
+      }
+    ],
+    "id": "TC-MOBO-020"
   }
 ]

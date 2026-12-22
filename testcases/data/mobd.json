@@ -894,5 +894,47 @@
       }
     ],
     "id": "TC-MOBD-021"
+  },
+  {
+    "module": "App mobile – Đơn hàng",
+    "platform": "iOS, Android",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Edge case",
+    "technique": "Đoán lỗi",
+    "automation": "Manual",
+    "layer": "",
+    "suite": "Regression",
+    "noAutoReason": "Cần proxy làm chậm riêng một phản hồi",
+    "notes": "",
+    "level": "Lead",
+    "skills": "Phân trang bằng cursor, race condition ở phía app",
+    "catchesBugs": [],
+    "title": "Danh sách đang cập nhật lại vì có đơn mới - Cuộn ngay tới cuối - Đủ mọi đơn, không sót, không trùng",
+    "req": "REQ-MOB-15, REQ-MOB-35, REQ-MOB-36",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Tạo user: POST http://localhost:4000/api/v1/test/users (header X-Test-Key: qa-secret-key) body {\"email\":\"tc.mobd022@shopqa.test\",\"fullName\":\"Khách Di Động\"}; mật khẩu Customer@123; lưu accessToken trong phản hồi vào {{token}}",
+      "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+      "App đang đăng nhập bằng tc.mobd022@shopqa.test / Customer@123",
+      "Mở Adminer http://localhost:8080 (hệ PostgreSQL, tài khoản trong README), mục SQL command",
+      "Chạy SQL tạo đơn: WITH o AS (INSERT INTO orders(code,user_id,status,payment_method,subtotal,total,shipping_address,created_at) SELECT 'SQMOBD22'||lpad(i::text,3,'0'),(SELECT id FROM users WHERE email='tc.mobd022@shopqa.test'),(ARRAY['CONFIRMED','SHIPPING','DELIVERED'])[i%3+1],'COD',99000,99000,'{\"receiverName\":\"Trần Bình\",\"phone\":\"0912345678\",\"street\":\"12 Lê Lợi\",\"ward\":\"Phường 1\",\"district\":\"Quận 1\",\"city\":\"Hà Nội\"}',now()-i*interval '1 hour' FROM generate_series(1,45) i RETURNING id) INSERT INTO order_items(order_id,product_id,product_name,sku,unit_price,quantity,line_total) SELECT id,14,'Cáp USB-C bện dù 1m','AC-003',99000,1,99000 FROM o",
+      "Cài Charles, Proxyman hoặc mitmproxy; đặt proxy trên điện thoại trỏ về máy tính"
+    ],
+    "steps": [
+      "Mở tab \"Đơn hàng\", cuộn tới khi có hơn 20 đơn, chạm một đơn để mở chi tiết",
+      "Đặt thêm 1 đơn cho cùng tài khoản trên http://localhost:3000",
+      "Tạo luật trên proxy: làm chậm 4 giây phản hồi của lần GET /api/v2/orders? kế tiếp",
+      "Trên app bấm quay lại rồi cuộn ngay tới cuối",
+      "Chờ 5 giây, cuộn tiếp tới cuối"
+    ],
+    "expected": [
+      {
+        "step": 5,
+        "text": "Có \"Đã hiện hết 46 đơn hàng\"; không mã đơn nào lặp lại, đơn vừa đặt ở đầu danh sách"
+      }
+    ],
+    "id": "TC-MOBD-022"
   }
 ]

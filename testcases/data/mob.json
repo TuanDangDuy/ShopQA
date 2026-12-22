@@ -961,6 +961,57 @@
     "priority": "Cao",
     "testType": "Chức năng",
     "scenarioType": "Edge case",
+    "technique": "Đoán lỗi",
+    "automation": "Manual",
+    "layer": "",
+    "suite": "Regression",
+    "noAutoReason": "Cần proxy làm chậm riêng một phản hồi",
+    "notes": "",
+    "level": "Senior",
+    "skills": "Làm chậm mạng bằng proxy, điều hướng khi yêu cầu chưa xong",
+    "catchesBugs": [],
+    "title": "Đang chờ phản hồi đăng nhập - Bấm quay lại - Chỉ rời một màn hình, đăng nhập vẫn có hiệu lực",
+    "req": "REQ-MOB-07",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Cài Charles, Proxyman hoặc mitmproxy; đặt proxy trên điện thoại trỏ về máy tính",
+      "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+      "App đang ở trạng thái chưa đăng nhập (nếu đã đăng nhập: tab Tài khoản > \"Đăng xuất\")"
+    ],
+    "steps": [
+      "Tạo luật trên proxy: làm chậm 5 giây phản hồi của POST /api/v1/auth/login",
+      "Tab \"Sản phẩm\", mở chi tiết một sản phẩm còn hàng, chọn \"Thêm vào giỏ\"",
+      "Nhập customer02@shopqa.test / Customer@123, chọn \"Đăng nhập\", bấm quay lại ngay",
+      "Chờ 7 giây",
+      "Quay lại danh sách, mở tab \"Tài khoản\""
+    ],
+    "expected": [
+      {
+        "step": 2,
+        "text": "Mở màn hình Đăng nhập"
+      },
+      {
+        "step": 3,
+        "text": "Về lại trang chi tiết sản phẩm"
+      },
+      {
+        "step": 4,
+        "text": "Vẫn ở trang chi tiết, không bị đẩy về danh sách"
+      },
+      {
+        "step": 5,
+        "text": "Đã đăng nhập bằng customer02"
+      }
+    ],
+    "id": "TC-MOB-024"
+  },
+  {
+    "module": "App mobile",
+    "platform": "iOS, Android",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Edge case",
     "technique": "Bảng quyết định",
     "automation": "Manual",
     "layer": "",
@@ -999,6 +1050,6 @@
         "text": "Thông báo lỗi biến mất, có thông tin của customer02"
       }
     ],
-    "id": "TC-MOB-024"
+    "id": "TC-MOB-025"
   }
 ]
