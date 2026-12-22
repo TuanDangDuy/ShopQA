@@ -1,0 +1,559 @@
+[
+ {
+  "module": "App mobile – Mở app từ link",
+  "platform": "iOS, Android",
+  "data": "",
+  "priority": "Cao",
+  "testType": "Chức năng",
+  "scenarioType": "Positive",
+  "technique": "Use case",
+  "automation": "Cần tự động hóa",
+  "layer": "E2E",
+  "suite": "Smoke, Regression",
+  "noAutoReason": "",
+  "notes": "",
+  "level": "Junior",
+  "skills": "Luồng từ email tới app",
+  "catchesBugs": [],
+  "title": "Khách vừa đăng ký, đang đăng nhập trên app - Chạm link trong email xác thực - Email được xác thực, dải nhắc biến mất",
+  "req": "REQ-MOB-47, REQ-MOB-48, REQ-AUTH-08, REQ-AUTH-09",
+  "preconditions": [
+   "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+   "Trong .env ở thư mục gốc đặt MOBILE_APP_URL: app build riêng dùng shopqa://, Expo Go dùng exp://<IP máy tính>:8081/--/; chạy docker compose up -d backend. <LINK> trong các bước là giá trị này",
+   "Tạo tài khoản chưa xác thực: POST http://localhost:4000/api/v1/auth/register body {\"fullName\":\"Khách Link\",\"email\":\"tc.mobl001@shopqa.test\",\"password\":\"Customer@123\"}",
+   "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+   "App đang đăng nhập bằng tc.mobl001@shopqa.test / Customer@123",
+   "Trên điện thoại mở Mailpit bằng trình duyệt (iPhone dùng Safari): http://<IP máy tính>:8025"
+  ],
+  "steps": [
+   "Tab \"Tài khoản\", xem đầu màn hình",
+   "Trong Mailpit mở email \"[ShopQA] Xác thực email của bạn\" của tài khoản, chạm \"Mở trong app ShopQA\"",
+   "Chọn \"Về trang chủ\", mở tab \"Tài khoản\""
+  ],
+  "expected": [
+   {
+    "step": 1,
+    "text": "Có \"Email của bạn chưa được xác thực.\""
+   },
+   {
+    "step": 2,
+    "text": "App mở màn hình \"Xác thực email\", có \"Xác thực email thành công\""
+   },
+   {
+    "step": 3,
+    "text": "Không còn dải \"Email của bạn chưa được xác thực.\""
+   }
+  ],
+  "id": "TC-MOBL-001"
+ },
+ {
+  "module": "App mobile – Mở app từ link",
+  "platform": "iOS, Android",
+  "data": "",
+  "priority": "Cao",
+  "testType": "Chức năng",
+  "scenarioType": "Positive",
+  "technique": "Use case",
+  "automation": "Cần tự động hóa",
+  "layer": "E2E",
+  "suite": "Smoke, Regression",
+  "noAutoReason": "",
+  "notes": "",
+  "level": "Junior",
+  "skills": "Luồng quên mật khẩu trên mobile",
+  "catchesBugs": [],
+  "title": "Khách quên mật khẩu - Yêu cầu liên kết trên app, đặt lại từ link trong email - Đăng nhập được bằng mật khẩu mới",
+  "req": "REQ-MOB-49, REQ-MOB-50, REQ-MOB-47, REQ-AUTH-20, REQ-AUTH-23",
+  "preconditions": [
+   "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+   "Trong .env ở thư mục gốc đặt MOBILE_APP_URL: app build riêng dùng shopqa://, Expo Go dùng exp://<IP máy tính>:8081/--/; chạy docker compose up -d backend. <LINK> trong các bước là giá trị này",
+   "Tạo user: POST http://localhost:4000/api/v1/test/users (header X-Test-Key: qa-secret-key) body {\"email\":\"tc.mobl002@shopqa.test\",\"fullName\":\"Khách Di Động\"}; mật khẩu Customer@123; lưu accessToken trong phản hồi vào {{token}}",
+   "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+   "App đang ở trạng thái chưa đăng nhập",
+   "Trên điện thoại mở Mailpit bằng trình duyệt (iPhone dùng Safari): http://<IP máy tính>:8025"
+  ],
+  "steps": [
+   "Mở màn hình Đăng nhập, chọn \"Quên mật khẩu?\"",
+   "Nhập tc.mobl002@shopqa.test, chọn \"Gửi liên kết\"",
+   "Trong Mailpit mở email \"[ShopQA] Đặt lại mật khẩu\" mới nhất, chạm \"Mở trong app ShopQA\"",
+   "Nhập \"Moi@12345\" vào cả hai ô, chọn \"Đặt lại mật khẩu\"",
+   "Đăng nhập bằng mật khẩu cũ Customer@123, rồi bằng Moi@12345"
+  ],
+  "expected": [
+   {
+    "step": 2,
+    "text": "Có \"Nếu email tồn tại trong hệ thống, chúng tôi đã gửi hướng dẫn đặt lại mật khẩu\""
+   },
+   {
+    "step": 3,
+    "text": "App mở form \"Đặt lại mật khẩu\" có 2 ô"
+   },
+   {
+    "step": 4,
+    "text": "Về màn hình Đăng nhập kèm \"Đặt lại mật khẩu thành công. Vui lòng đăng nhập\""
+   },
+   {
+    "step": 5,
+    "text": "Mật khẩu cũ: \"Email hoặc mật khẩu không đúng\"; mật khẩu mới: đăng nhập được"
+   }
+  ],
+  "id": "TC-MOBL-002"
+ },
+ {
+  "module": "App mobile – Mở app từ link",
+  "platform": "iOS, Android",
+  "data": "",
+  "priority": "Cao",
+  "testType": "Chức năng",
+  "scenarioType": "Negative",
+  "technique": "Phân vùng tương đương",
+  "automation": "Cần tự động hóa",
+  "layer": "UI",
+  "suite": "Regression",
+  "noAutoReason": "",
+  "notes": "",
+  "level": "Junior",
+  "skills": "Chống dò tài khoản",
+  "catchesBugs": [],
+  "title": "Khách ở màn hình Quên mật khẩu - Bỏ trống, nhập sai định dạng, nhập email không tồn tại - Lỗi theo từng ô, không lộ tài khoản",
+  "req": "REQ-MOB-49, REQ-AUTH-01, REQ-AUTH-20",
+  "preconditions": [
+   "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+   "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+   "App đang ở trạng thái chưa đăng nhập"
+  ],
+  "steps": [
+   "Màn hình Đăng nhập, chọn \"Quên mật khẩu?\", chọn \"Gửi liên kết\"",
+   "Nhập \"khach@\", chọn \"Gửi liên kết\"",
+   "Nhập khongtontai@shopqa.test, chọn \"Gửi liên kết\", xem Mailpit"
+  ],
+  "expected": [
+   {
+    "step": 1,
+    "text": "Có \"Email là bắt buộc\", không gọi API"
+   },
+   {
+    "step": 2,
+    "text": "Có \"Email không đúng định dạng\", không gọi API"
+   },
+   {
+    "step": 3,
+    "text": "Có cùng thông báo như email có thật; Mailpit không có email mới"
+   }
+  ],
+  "id": "TC-MOBL-003"
+ },
+ {
+  "module": "App mobile – Mở app từ link",
+  "platform": "iOS, Android",
+  "data": "",
+  "priority": "Cao",
+  "testType": "Chức năng",
+  "scenarioType": "Negative",
+  "technique": "Phân vùng tương đương",
+  "automation": "Cần tự động hóa",
+  "layer": "UI",
+  "suite": "Regression",
+  "noAutoReason": "",
+  "notes": "",
+  "level": "Mid",
+  "skills": "Kiểm tra dữ liệu, token chỉ mất khi thành công",
+  "catchesBugs": [],
+  "title": "Form Đặt lại mật khẩu - Nhập mật khẩu yếu, nhập lại không khớp, trùng mật khẩu cũ - Lỗi đúng chỗ, link vẫn dùng được",
+  "req": "REQ-MOB-50, REQ-AUTH-02, REQ-AUTH-06, REQ-AUTH-23",
+  "preconditions": [
+   "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+   "Trong .env ở thư mục gốc đặt MOBILE_APP_URL: app build riêng dùng shopqa://, Expo Go dùng exp://<IP máy tính>:8081/--/; chạy docker compose up -d backend. <LINK> trong các bước là giá trị này",
+   "Tạo user: POST http://localhost:4000/api/v1/test/users (header X-Test-Key: qa-secret-key) body {\"email\":\"tc.mobl004@shopqa.test\",\"fullName\":\"Khách Di Động\"}; mật khẩu Customer@123; lưu accessToken trong phản hồi vào {{token}}",
+   "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+   "App đang ở trạng thái chưa đăng nhập",
+   "Trên điện thoại mở Mailpit bằng trình duyệt (iPhone dùng Safari): http://<IP máy tính>:8025",
+   "Yêu cầu email: POST http://localhost:4000/api/v1/auth/forgot-password body {\"email\":\"tc.mobl004@shopqa.test\"}"
+  ],
+  "steps": [
+   "Trong Mailpit mở email \"[ShopQA] Đặt lại mật khẩu\" mới nhất, chạm \"Mở trong app ShopQA\"",
+   "Nhập \"abc\" và \"abcd\", chọn \"Đặt lại mật khẩu\"",
+   "Nhập \"Customer@123\" vào cả hai ô, chọn \"Đặt lại mật khẩu\"",
+   "Nhập \"Moi@12345\" vào cả hai ô, chọn \"Đặt lại mật khẩu\""
+  ],
+  "expected": [
+   {
+    "step": 2,
+    "text": "Dưới hai ô có \"Mật khẩu phải từ 8–32 ký tự, gồm chữ hoa, chữ thường, số và ký tự đặc biệt\" và \"Mật khẩu nhập lại không khớp\""
+   },
+   {
+    "step": 3,
+    "text": "Có \"Mật khẩu mới không được trùng mật khẩu hiện tại\""
+   },
+   {
+    "step": 4,
+    "text": "Có \"Đặt lại mật khẩu thành công. Vui lòng đăng nhập\""
+   }
+  ],
+  "id": "TC-MOBL-004"
+ },
+ {
+  "module": "App mobile – Mở app từ link",
+  "platform": "iOS, Android",
+  "data": "",
+  "priority": "Cao",
+  "testType": "Chức năng",
+  "scenarioType": "Positive",
+  "technique": "Chuyển trạng thái",
+  "automation": "Cần tự động hóa",
+  "layer": "UI",
+  "suite": "Regression",
+  "noAutoReason": "",
+  "notes": "",
+  "level": "Mid",
+  "skills": "Cold start, warm start, lệnh adb",
+  "catchesBugs": [],
+  "title": "App đóng hẳn, chạy nền và đang mở - Mở link tới sản phẩm và đơn hàng - Vào đúng màn hình ở cả ba trạng thái",
+  "req": "REQ-MOB-46",
+  "preconditions": [
+   "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+   "Trong .env ở thư mục gốc đặt MOBILE_APP_URL: app build riêng dùng shopqa://, Expo Go dùng exp://<IP máy tính>:8081/--/; chạy docker compose up -d backend. <LINK> trong các bước là giá trị này",
+   "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+   "App đang đăng nhập bằng customer01@shopqa.test / Customer@123; {{code}} là mã một đơn bất kỳ trong tab \"Đơn hàng\"",
+   "Android: mở link bằng adb shell am start -a android.intent.action.VIEW -d \"<link>\"; iOS: dán link vào Ghi chú rồi chạm"
+  ],
+  "steps": [
+   "Đóng hẳn app, mở <LINK>products/14",
+   "Bấm quay lại",
+   "Đưa app xuống nền, mở <LINK>products/1",
+   "App đang mở ở tab \"Tài khoản\", mở <LINK>orders/{{code}}, rồi bấm quay lại"
+  ],
+  "expected": [
+   {
+    "step": 1,
+    "text": "Chi tiết \"Cáp USB-C bện dù 1m\""
+   },
+   {
+    "step": 2,
+    "text": "Về Trang chủ, app không thoát"
+   },
+   {
+    "step": 3,
+    "text": "Chi tiết \"Điện thoại Nova A5 128GB\""
+   },
+   {
+    "step": 4,
+    "text": "Chi tiết đơn {{code}}; quay lại về tab \"Tài khoản\""
+   }
+  ],
+  "id": "TC-MOBL-005"
+ },
+ {
+  "module": "App mobile – Mở app từ link",
+  "platform": "iOS, Android",
+  "data": "",
+  "priority": "Cao",
+  "testType": "Chức năng",
+  "scenarioType": "Positive",
+  "technique": "Use case",
+  "automation": "Cần tự động hóa",
+  "layer": "UI",
+  "suite": "Regression",
+  "noAutoReason": "",
+  "notes": "",
+  "level": "Mid",
+  "skills": "Phân quyền qua deep link",
+  "catchesBugs": [],
+  "title": "Khách chưa đăng nhập - Mở link tới đơn hàng rồi đăng nhập - Hiện đúng đơn trong link",
+  "req": "REQ-MOB-46, REQ-ORD-13",
+  "preconditions": [
+   "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+   "Trong .env ở thư mục gốc đặt MOBILE_APP_URL: app build riêng dùng shopqa://, Expo Go dùng exp://<IP máy tính>:8081/--/; chạy docker compose up -d backend. <LINK> trong các bước là giá trị này",
+   "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+   "App đang ở trạng thái chưa đăng nhập",
+   "{{code}}: mã một đơn của customer01@shopqa.test, lấy trên website"
+  ],
+  "steps": [
+   "Mở <LINK>orders/{{code}}",
+   "Chọn \"Đăng nhập\", nhập customer01@shopqa.test / Customer@123",
+   "Mở <LINK>orders/ với mã đơn của customer02@shopqa.test hoặc mã không tồn tại"
+  ],
+  "expected": [
+   {
+    "step": 1,
+    "text": "Có \"Đăng nhập để xem đơn hàng của bạn\", không lộ thông tin đơn"
+   },
+   {
+    "step": 2,
+    "text": "Hiện chi tiết đơn {{code}}"
+   },
+   {
+    "step": 3,
+    "text": "Có \"Không tìm thấy đơn hàng\""
+   }
+  ],
+  "id": "TC-MOBL-006"
+ },
+ {
+  "module": "App mobile – Mở app từ link",
+  "platform": "iOS, Android",
+  "data": "",
+  "priority": "Cao",
+  "testType": "Chức năng",
+  "scenarioType": "Positive",
+  "technique": "Use case",
+  "automation": "Cần tự động hóa",
+  "layer": "E2E",
+  "suite": "Regression",
+  "noAutoReason": "",
+  "notes": "",
+  "level": "Mid",
+  "skills": "Đối chiếu email và app",
+  "catchesBugs": [],
+  "title": "Khách vừa đặt hàng - Xem email xác nhận đơn hàng - Có link mở đúng đơn trong app",
+  "req": "REQ-MOB-47, REQ-ORD-15",
+  "preconditions": [
+   "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+   "Trong .env ở thư mục gốc đặt MOBILE_APP_URL: app build riêng dùng shopqa://, Expo Go dùng exp://<IP máy tính>:8081/--/; chạy docker compose up -d backend. <LINK> trong các bước là giá trị này",
+   "Tạo user: POST http://localhost:4000/api/v1/test/users (header X-Test-Key: qa-secret-key) body {\"email\":\"tc.mobl007@shopqa.test\",\"fullName\":\"Khách Di Động\"}; mật khẩu Customer@123; lưu accessToken trong phản hồi vào {{token}}",
+   "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+   "App đang đăng nhập bằng tc.mobl007@shopqa.test / Customer@123",
+   "Thêm địa chỉ theo thứ tự bằng POST http://localhost:4000/api/v1/addresses, header Authorization: Bearer {{token}}, body {\"receiverName\":\"Trần Bình\",\"phone\":\"0912345678\",\"street\":\"12 Lê Lợi\",\"ward\":\"Phường 1\",\"district\":\"Quận 1\",\"city\":<tỉnh>}: city lần lượt là \"Hà Nội\" (địa chỉ đầu là mặc định)",
+   "Thêm một sản phẩm bất kỳ vào giỏ trên app",
+   "Trên điện thoại mở Mailpit bằng trình duyệt (iPhone dùng Safari): http://<IP máy tính>:8025"
+  ],
+  "steps": [
+   "Đặt 1 đơn COD trên app",
+   "Trong Mailpit mở email \"[ShopQA] Xác nhận đơn hàng <mã>\", chạm \"Mở trong app ShopQA\""
+  ],
+  "expected": [
+   {
+    "step": 2,
+    "text": "App mở chi tiết đúng mã đơn trong tiêu đề email"
+   }
+  ],
+  "id": "TC-MOBL-007"
+ },
+ {
+  "module": "App mobile – Mở app từ link",
+  "platform": "iOS, Android",
+  "data": "",
+  "priority": "Cao",
+  "testType": "Chức năng",
+  "scenarioType": "Positive",
+  "technique": "Use case",
+  "automation": "Cần tự động hóa",
+  "layer": "API",
+  "suite": "Regression",
+  "noAutoReason": "",
+  "notes": "",
+  "level": "Mid",
+  "skills": "Đọc mã nguồn email",
+  "catchesBugs": [],
+  "title": "Email xác thực và đặt lại mật khẩu - Xem mã nguồn email - Liên kết website đứng trước, liên kết app dùng cùng token",
+  "req": "REQ-MOB-47, REQ-AUTH-08, REQ-AUTH-21",
+  "preconditions": [
+   "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+   "Trong .env ở thư mục gốc đặt MOBILE_APP_URL: app build riêng dùng shopqa://, Expo Go dùng exp://<IP máy tính>:8081/--/; chạy docker compose up -d backend. <LINK> trong các bước là giá trị này",
+   "Tạo user: POST http://localhost:4000/api/v1/test/users (header X-Test-Key: qa-secret-key) body {\"email\":\"tc.mobl008@shopqa.test\",\"fullName\":\"Khách Di Động\"}; mật khẩu Customer@123; lưu accessToken trong phản hồi vào {{token}}"
+  ],
+  "steps": [
+   "Yêu cầu hai email: đăng ký tài khoản mới, và POST http://localhost:4000/api/v1/auth/forgot-password body {\"email\":\"tc.mobl008@shopqa.test\"}",
+   "Trong Mailpit xem tab HTML Source và Text của từng email"
+  ],
+  "expected": [
+   {
+    "step": 2,
+    "text": "Mỗi email có 1 liên kết http://localhost:3000/... rồi mới tới 1 liên kết bắt đầu bằng <LINK>; token trong hai liên kết giống nhau"
+   }
+  ],
+  "id": "TC-MOBL-008"
+ },
+ {
+  "module": "App mobile – Mở app từ link",
+  "platform": "iOS, Android",
+  "data": "",
+  "priority": "Cao",
+  "testType": "Chức năng",
+  "scenarioType": "Negative",
+  "technique": "Đoán lỗi",
+  "automation": "Cần tự động hóa",
+  "layer": "UI",
+  "suite": "Regression",
+  "noAutoReason": "",
+  "notes": "",
+  "level": "Senior",
+  "skills": "Nhầm tài khoản, token dùng một lần",
+  "catchesBugs": [],
+  "title": "Link xác thực đã dùng, thiếu token hoặc của tài khoản khác - Mở trên app - Báo đúng, không đổi trạng thái tài khoản đang đăng nhập",
+  "req": "REQ-MOB-48, REQ-AUTH-09",
+  "preconditions": [
+   "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+   "Trong .env ở thư mục gốc đặt MOBILE_APP_URL: app build riêng dùng shopqa://, Expo Go dùng exp://<IP máy tính>:8081/--/; chạy docker compose up -d backend. <LINK> trong các bước là giá trị này",
+   "Tạo tài khoản chưa xác thực: POST http://localhost:4000/api/v1/auth/register body {\"fullName\":\"Khách Link\",\"email\":\"tc.mobl009@shopqa.test\",\"password\":\"Customer@123\"}",
+   "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+   "App đang đăng nhập bằng tc.mobl009@shopqa.test / Customer@123",
+   "Trên điện thoại mở Mailpit bằng trình duyệt (iPhone dùng Safari): http://<IP máy tính>:8025"
+  ],
+  "steps": [
+   "Mở <LINK>verify-email (không có token)",
+   "Đăng ký thêm tài khoản tc.khac@shopqa.test; chạm \"Mở trong app ShopQA\" trong email của tài khoản này",
+   "Mở tab \"Tài khoản\"",
+   "Mở lại link ở bước 2"
+  ],
+  "expected": [
+   {
+    "step": 1,
+    "text": "Có \"Liên kết xác thực không hợp lệ hoặc đã hết hạn\""
+   },
+   {
+    "step": 2,
+    "text": "Có \"Xác thực email thành công\""
+   },
+   {
+    "step": 3,
+    "text": "Vẫn có \"Email của bạn chưa được xác thực.\""
+   },
+   {
+    "step": 4,
+    "text": "Có \"Liên kết xác thực không hợp lệ hoặc đã hết hạn\""
+   }
+  ],
+  "id": "TC-MOBL-009"
+ },
+ {
+  "module": "App mobile – Mở app từ link",
+  "platform": "iOS, Android",
+  "data": "",
+  "priority": "Cao",
+  "testType": "Chức năng",
+  "scenarioType": "Edge case",
+  "technique": "Chuyển trạng thái",
+  "automation": "Cần tự động hóa",
+  "layer": "UI",
+  "suite": "Regression",
+  "noAutoReason": "",
+  "notes": "",
+  "level": "Senior",
+  "skills": "Thu hồi phiên, token dùng một lần",
+  "catchesBugs": [],
+  "title": "Khách đang đăng nhập - Đặt lại mật khẩu từ link - App đăng xuất, link dùng lại bị từ chối",
+  "req": "REQ-MOB-50, REQ-AUTH-21, REQ-AUTH-23",
+  "preconditions": [
+   "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+   "Trong .env ở thư mục gốc đặt MOBILE_APP_URL: app build riêng dùng shopqa://, Expo Go dùng exp://<IP máy tính>:8081/--/; chạy docker compose up -d backend. <LINK> trong các bước là giá trị này",
+   "Tạo user: POST http://localhost:4000/api/v1/test/users (header X-Test-Key: qa-secret-key) body {\"email\":\"tc.mobl010@shopqa.test\",\"fullName\":\"Khách Di Động\"}; mật khẩu Customer@123; lưu accessToken trong phản hồi vào {{token}}",
+   "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+   "App đang đăng nhập bằng tc.mobl010@shopqa.test / Customer@123",
+   "Trên điện thoại mở Mailpit bằng trình duyệt (iPhone dùng Safari): http://<IP máy tính>:8025",
+   "Yêu cầu email: POST http://localhost:4000/api/v1/auth/forgot-password body {\"email\":\"tc.mobl010@shopqa.test\"}"
+  ],
+  "steps": [
+   "Trong Mailpit mở email \"[ShopQA] Đặt lại mật khẩu\" mới nhất, chạm \"Mở trong app ShopQA\"",
+   "Nhập \"Moi@12345\" vào cả hai ô, chọn \"Đặt lại mật khẩu\"",
+   "Bấm quay lại, mở tab \"Tài khoản\"",
+   "Chạm lại cùng link trong email; nhập \"Moi@12345\" vào cả hai ô, chọn \"Đặt lại mật khẩu\"",
+   "Chọn \"Yêu cầu liên kết mới\""
+  ],
+  "expected": [
+   {
+    "step": 2,
+    "text": "Về màn hình Đăng nhập kèm \"Đặt lại mật khẩu thành công. Vui lòng đăng nhập\""
+   },
+   {
+    "step": 3,
+    "text": "Không trở về form đặt lại; tab Tài khoản có \"Bạn chưa đăng nhập\""
+   },
+   {
+    "step": 4,
+    "text": "Có \"Liên kết không hợp lệ hoặc đã hết hạn\""
+   },
+   {
+    "step": 5,
+    "text": "Mở màn hình \"Quên mật khẩu\""
+   }
+  ],
+  "id": "TC-MOBL-010"
+ },
+ {
+  "module": "App mobile – Mở app từ link",
+  "platform": "iOS, Android",
+  "data": "",
+  "priority": "Cao",
+  "testType": "Chức năng",
+  "scenarioType": "Edge case",
+  "technique": "Đoán lỗi",
+  "automation": "Cần tự động hóa",
+  "layer": "UI",
+  "suite": "Regression",
+  "noAutoReason": "",
+  "notes": "",
+  "level": "Senior",
+  "skills": "Hai token, link mới vô hiệu hóa link cũ",
+  "catchesBugs": [],
+  "title": "Form Đặt lại mật khẩu đang mở và đã nhập - Mở link mới hơn - Form trống và dùng token mới",
+  "req": "REQ-MOB-50, REQ-AUTH-21",
+  "preconditions": [
+   "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+   "Trong .env ở thư mục gốc đặt MOBILE_APP_URL: app build riêng dùng shopqa://, Expo Go dùng exp://<IP máy tính>:8081/--/; chạy docker compose up -d backend. <LINK> trong các bước là giá trị này",
+   "Tạo user: POST http://localhost:4000/api/v1/test/users (header X-Test-Key: qa-secret-key) body {\"email\":\"tc.mobl011@shopqa.test\",\"fullName\":\"Khách Di Động\"}; mật khẩu Customer@123; lưu accessToken trong phản hồi vào {{token}}",
+   "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+   "App đang ở trạng thái chưa đăng nhập",
+   "Trên điện thoại mở Mailpit bằng trình duyệt (iPhone dùng Safari): http://<IP máy tính>:8025"
+  ],
+  "steps": [
+   "Yêu cầu email lần 1, chạm link trong email, nhập \"Moi@12345\" vào ô đầu",
+   "Yêu cầu email lần 2: POST http://localhost:4000/api/v1/auth/forgot-password body {\"email\":\"tc.mobl011@shopqa.test\"}",
+   "Chạm link trong email mới nhất",
+   "Nhập \"Moi@12345\" vào cả hai ô, chọn \"Đặt lại mật khẩu\""
+  ],
+  "expected": [
+   {
+    "step": 3,
+    "text": "Form trống cả hai ô"
+   },
+   {
+    "step": 4,
+    "text": "Có \"Đặt lại mật khẩu thành công. Vui lòng đăng nhập\""
+   }
+  ],
+  "id": "TC-MOBL-011"
+ },
+ {
+  "module": "App mobile – Mở app từ link",
+  "platform": "iOS, Android",
+  "data": "",
+  "priority": "Cao",
+  "testType": "Chức năng",
+  "scenarioType": "Edge case",
+  "technique": "Đoán lỗi",
+  "automation": "Manual",
+  "layer": "",
+  "suite": "Regression",
+  "noAutoReason": "Cần tắt và bật backend giữa chừng",
+  "notes": "",
+  "level": "Senior",
+  "skills": "Lỗi mạng với token dùng một lần",
+  "catchesBugs": [],
+  "title": "Backend tắt - Mở link xác thực rồi bật lại, chọn Thử lại - Xác thực được, token không bị mất",
+  "req": "REQ-MOB-48, REQ-MOB-04",
+  "preconditions": [
+   "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+   "Trong .env ở thư mục gốc đặt MOBILE_APP_URL: app build riêng dùng shopqa://, Expo Go dùng exp://<IP máy tính>:8081/--/; chạy docker compose up -d backend. <LINK> trong các bước là giá trị này",
+   "Tạo tài khoản chưa xác thực: POST http://localhost:4000/api/v1/auth/register body {\"fullName\":\"Khách Link\",\"email\":\"tc.mobl012@shopqa.test\",\"password\":\"Customer@123\"}",
+   "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+   "App đang ở trạng thái chưa đăng nhập",
+   "Trên điện thoại mở Mailpit bằng trình duyệt (iPhone dùng Safari): http://<IP máy tính>:8025"
+  ],
+  "steps": [
+   "Chạy docker stop shopqa-backend; trong Mailpit mở email \"[ShopQA] Xác thực email của bạn\" của tài khoản, chạm \"Mở trong app ShopQA\"",
+   "Chạy docker start shopqa-backend, chờ 10 giây, chọn \"Thử lại\""
+  ],
+  "expected": [
+   {
+    "step": 1,
+    "text": "Có \"Không kết nối được máy chủ. Vui lòng kiểm tra mạng và thử lại\" hoặc \"Máy chủ phản hồi quá lâu. Vui lòng thử lại\", kèm nút \"Thử lại\""
+   },
+   {
+    "step": 2,
+    "text": "Có \"Xác thực email thành công\""
+   }
+  ],
+  "id": "TC-MOBL-012"
+ }
+]

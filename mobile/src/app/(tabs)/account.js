@@ -4,9 +4,8 @@ import { Alert, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react
 import { apiV1 } from '../../api';
 import { LinkButton, Message } from '../../components/form';
 import { Button, Card, Row } from '../../components/ui';
-import { useAuth } from '../../context/AuthContext';
+import { loadProfile, useAuth } from '../../context/AuthContext';
 import { useSubmit } from '../../hooks/useSubmit';
-import { updateUser } from '../../session';
 import { colors } from '../../theme';
 
 export default function Account() {
@@ -24,8 +23,6 @@ function Guest() {
     </View>
   );
 }
-
-const loadProfile = async () => updateUser(await apiV1('/users/me'));
 
 function Profile({ user }) {
   const { logout } = useAuth();
