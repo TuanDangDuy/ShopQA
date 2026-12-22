@@ -8,6 +8,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const schemaSql = fs.readFileSync(path.join(__dirname, 'schema.sql'), 'utf8');
 const returnsSql = fs.readFileSync(path.join(__dirname, 'schema-returns.sql'), 'utf8');
 const flashSql = fs.readFileSync(path.join(__dirname, 'schema-flash.sql'), 'utf8');
+const shipSql = fs.readFileSync(path.join(__dirname, 'schema-ship.sql'), 'utf8');
 const authSql = fs.readFileSync(path.join(__dirname, 'schema-auth.sql'), 'utf8');
 
 /** Xóa ảnh sản phẩm đã upload (dữ liệu mẫu không dùng file trong uploads/) */
@@ -28,6 +29,7 @@ export async function resetDatabase() {
     await client.query(returnsSql);
     await client.query(flashSql);
     await client.query(authSql);
+    await client.query(shipSql);
     const stats = await seed(client);
     await client.query('COMMIT');
     removeUploadedImages();
@@ -62,5 +64,6 @@ export async function ensureDatabase() {
     await pool.query(returnsSql);
     await pool.query(flashSql);
     await pool.query(authSql);
+    await pool.query(shipSql);
   }
 }

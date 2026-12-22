@@ -51,6 +51,7 @@ const placeSchema = z.object({
   addressId: rules.id,
   paymentMethod: z.enum(['COD', 'CARD'], { required_error: 'Phương thức thanh toán là bắt buộc' }),
   note: z.string().max(500, 'Ghi chú tối đa 500 ký tự').optional().nullable(),
+  deliveryMethod: z.enum(['STANDARD', 'EXPRESS'], { errorMap: () => ({ message: 'Phương thức giao hàng chỉ nhận STANDARD hoặc EXPRESS' }) }).optional(),
 });
 
 r.post('/orders', validate(placeSchema), idempotency, async (req, res) => {

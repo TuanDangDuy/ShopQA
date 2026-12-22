@@ -1,7 +1,7 @@
 import { config } from './config.js';
 
 // Danh sách mã lỗi cố ý. Mô tả chi tiết nằm ở docs/BUGS_ANSWER_KEY.md (đừng xem trước khi tự tìm!)
-export const ALL_BUGS = Array.from({ length: 50 }, (_, i) => `B${String(i + 1).padStart(2, '0')}`);
+export const ALL_BUGS = Array.from({ length: 56 }, (_, i) => `B${String(i + 1).padStart(2, '0')}`);
 
 // Các lỗi nằm ở Frontend: FE đọc danh sách này qua GET /api/v1/config
 export const UI_BUGS = ['B01', 'B02', 'B03', 'B04', 'B06', 'B22', 'B27'];

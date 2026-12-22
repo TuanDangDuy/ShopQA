@@ -63,7 +63,7 @@ export const mails = {
         <p>Tạm tính: <b data-testid="mail-subtotal">${formatVnd(order.subtotal)}</b><br/>
         Giảm giá: <b data-testid="mail-discount">${formatVnd(order.discount)}</b><br/>
         Phí vận chuyển: <b data-testid="mail-shipping">${formatVnd(order.shipping_fee)}</b><br/>
-        Tổng thanh toán: <b data-testid="mail-total">${formatVnd(order.total)}</b></p>
+        Tổng thanh toán: <b data-testid="mail-total">${formatVnd(order.total)}</b>${order.vat_amount != null ? `<br/>Trong đó VAT đã gồm: <b data-testid="mail-vat">${formatVnd(order.vat_amount)}</b>` : ''}</p>
         <p>Phương thức thanh toán: ${order.payment_method === 'COD' ? 'Thanh toán khi nhận hàng (COD)' : 'Thẻ (MockPay)'}</p>`),
     });
   },

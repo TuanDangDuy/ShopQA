@@ -378,3 +378,11 @@ pre.json { max-width: none; padding: 10px; }
 .recovery-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; font-family: ui-monospace, Menlo, monospace; background: #f8fafc; border: 1px dashed var(--border); padding: 12px; border-radius: 6px; }
 .sec-block { margin-bottom: 18px; }
 .sess-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--border); }
+
+.preview-box { border-top: 1px solid var(--border); padding: 10px 0; }
+.preview-box .sum-row, .sum-row { display: flex; justify-content: space-between; margin: 3px 0; }
+.sum-row.total { font-weight: 600; }
+.shipment-block { border: 1px solid var(--border); border-radius: 8px; padding: 10px; margin-bottom: 10px; display: grid; gap: 8px; }
+.shipment-head { display: flex; justify-content: space-between; }
+.qty-input { width: 64px; }
+.text-danger { color: #b91c1c; }

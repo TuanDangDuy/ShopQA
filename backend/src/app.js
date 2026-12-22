@@ -12,6 +12,7 @@ import { asyncRouter } from './utils/errors.js';
 import { handleWebhook } from './services/payments.js';
 import authRoutes from './routes/auth.js';
 import securityRoutes from './routes/security.js';
+import checkoutRoutes from './routes/checkout.js';
 import mockGoogle from './mockgoogle/router.js';
 import userRoutes from './routes/users.js';
 import catalogRoutes from './routes/catalog.js';
@@ -81,6 +82,7 @@ export function createApp() {
   api.use(userRoutes);
   api.use(catalogRoutes);
   api.use(flashRoutes);
+  api.use(checkoutRoutes);
   api.use(cartRoutes);
   api.use(orderRoutes);
   api.use(returnRoutes);

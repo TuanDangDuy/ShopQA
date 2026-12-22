@@ -6,7 +6,7 @@ ShopQA là một cửa hàng online nhỏ nhưng đủ nghiệp vụ thật: đ�
 - tự động hóa giao diện (Playwright, Selenium, Cypress… tự dựng khung);
 - tự động hóa API và Postman / newman;
 - SQL trên PostgreSQL;
-- săn lỗi: bật chế độ có khoảng 50 lỗi cố ý rồi tìm chúng.
+- săn lỗi: bật chế độ có khoảng 56 lỗi cố ý rồi tìm chúng.
 
 Dữ liệu, thương hiệu và tên miền (`.test`) đều là giả.
 
@@ -158,6 +158,27 @@ node scripts/race/auth-attacks.mjs --only brute
 
 Bật từng lỗi (B43 đến B50) bằng `PUT /api/v1/test/bugs` để thấy dòng tương ứng chuyển sang "LỌT QUA".
 
+## Phí ship theo vùng, VAT, giao nhiều địa chỉ và tách đơn
+
+Phí ship tính theo tỉnh/thành của địa chỉ (nội thành 30.000, tỉnh khác 40.000, vùng xa 60.000 ₫), giao nhanh +25.000 ₫ (không có ở vùng xa), miễn phí cơ bản khi đơn từ 500.000 ₫ hoặc có mã FREESHIP. Giá đã gồm VAT (Sách 5%, còn lại 10%) và được hiển thị riêng. Ở trang Thanh toán có thể bật "Giao đến nhiều địa chỉ" để tách một giỏ thành 2 đến 5 đơn. Yêu cầu chi tiết: [SPEC mục 23](docs/SPEC.md) (REQ-SHP-01..18).
+
+| API | Ghi chú |
+|---|---|
+| `GET /shipping/options?city=` | Báo giá công khai theo tỉnh/thành |
+| `POST /checkout/preview`, `POST /checkout/split/preview` | Xem trước tiền, không ghi dữ liệu |
+| `POST /checkout/split` | Đặt hàng tách đơn, trả `groupCode` |
+| `GET /checkout/groups/{code}` | Xem nhóm đơn |
+| `POST /orders` | Thêm `deliveryMethod` (`STANDARD`/`EXPRESS`) |
+
+Luyện test tổ hợp (pairwise) và làm tròn tiền: script sinh bộ tổ hợp vùng × cách giao × thanh toán × mã giảm giá × ngưỡng, so với công thức tính tay và kiểm tra tổng các đơn khớp từng đồng.
+
+```bash
+node scripts/race/pairwise-shipping.mjs             # khi bug mode tắt: mọi tổ hợp phải "ĐÚNG"
+node scripts/race/pairwise-shipping.mjs --all       # chạy toàn bộ tổ hợp thay vì pairwise
+```
+
+Bật từng lỗi (B51 đến B56) bằng `PUT /api/v1/test/bugs` để thấy dòng tương ứng báo lệch.
+
 ## Flash sale và race condition
 
 Admin tạo chương trình ở `/admin/flash-sales` (một sản phẩm, giá flash, số suất, giới hạn mỗi khách, khung giờ tối đa 7 ngày). Khách xem `/flash-sales`, thấy đếm ngược và tiến độ "Đã bán x/y". Trong khung giờ, sản phẩm chỉ bán **giá flash** và chỉ trong số suất còn lại; hết suất thì đơn mới nhận lỗi 409 `FLASH_QUOTA_EXCEEDED`. Đặc tả: [SPEC mục 21](docs/SPEC.md).
@@ -191,7 +212,7 @@ Cách luyện: chạy bộ test case khi lỗi tắt (mọi case Đạt) → b�
 | [postman/](postman/) | Collection, environment, dữ liệu CSV cho data-driven test |
 | [docs/POSTMAN_GUIDE.md](docs/POSTMAN_GUIDE.md) | Hướng dẫn và bài tập Postman / newman |
 | [docs/sql/](docs/sql/) | Bài tập SQL từ dễ tới khó, đáp án, script kiểm tra sức khỏe dữ liệu |
-| [docs/BUGS_ANSWER_KEY.md](docs/BUGS_ANSWER_KEY.md) | Đáp án 50 lỗi cố ý (đừng mở sớm) |
+| [docs/BUGS_ANSWER_KEY.md](docs/BUGS_ANSWER_KEY.md) | Đáp án 56 lỗi cố ý (đừng mở sớm) |
 
 Sửa test case: chỉnh `testcases/data/*.json` rồi sinh lại file Excel:
 

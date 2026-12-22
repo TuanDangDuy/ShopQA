@@ -4,6 +4,7 @@ import { pool, query, withTx } from '../db/pool.js';
 import { AppError, E } from '../utils/errors.js';
 import { STATUS_LABELS, formatVnd, sleep, vnDateCode } from '../utils/helpers.js';
 import { summarize } from './pricing.js';
+import { computeVat, shippingFor, validateDeliveryMethod, zoneOf, ZONE_LABELS, METHOD_LABELS, vatRateForSlugs } from './shipping.js';
 import { validateCoupon } from './coupons.js';
 import { getOrCreateCart } from '../routes/cart.js';
 import { mails } from './mailer.js';
@@ -11,6 +12,15 @@ import { notifyOrderPlaced, notifyOrderStatus, notifyRefund } from './notify.js'
 import { sendToStaff, sendToUser } from './ws.js';
 import { returnInfoForOrder } from './returns.js';
 import { assertFlashAllowance, windowFlashByProduct, releaseFlashForOrder, reserveFlash } from './flash.js';
+
+/** Map categoryId -> slug của danh mục gốc (để chọn thuế suất, REQ-SHP-04). */
+export async function rootSlugs(db, categoryIds) {
+  const { rows } = await db.query(
+    'SELECT c.id, COALESCE(p.slug, c.slug) AS root_slug FROM categories c LEFT JOIN categories p ON p.id=c.parent_id WHERE c.id = ANY($1::int[])',
+    [[...new Set(categoryIds)]]
+  );
+  return new Map(rows.map((r) => [r.id, r.root_slug]));
+}
 
 // REQ-ORD-10
 export const TRANSITIONS = {
@@ -33,6 +43,9 @@ export const toOrderSummaryDto = (o) => ({
   discount: o.discount,
   shippingFee: o.shipping_fee,
   total: o.total,
+  vatAmount: o.vat_amount ?? null,
+  deliveryMethod: o.delivery_method,
+  groupCode: o.group_code ?? null,
   couponCode: o.coupon_code,
   itemCount: o.item_count,
   firstItemName: o.first_item_name,
@@ -56,12 +69,22 @@ export async function loadOrderDetail(db, code) {
     db.query('SELECT * FROM payments WHERE order_id=$1 ORDER BY created_at', [o.id]),
   ]);
   const ret = await returnInfoForOrder(db, o, items.rows);
+  const groupCodes = o.group_code ? (await db.query('SELECT code FROM orders WHERE group_code=$1 ORDER BY group_index', [o.group_code])).rows.map((r) => r.code) : [];
   return {
     ...toOrderSummaryDto({ ...o, item_count: items.rows.length, first_item_name: items.rows[0]?.product_name }),
     userId: o.user_id,
     note: o.note,
     cancelReason: o.cancel_reason,
     shippingAddress: o.shipping_address,
+    shipment: {
+      zone: o.shipping_zone,
+      zoneLabel: ZONE_LABELS[o.shipping_zone],
+      deliveryMethod: o.delivery_method,
+      deliveryMethodLabel: METHOD_LABELS[o.delivery_method],
+      baseFee: o.base_shipping_fee ?? o.shipping_fee,
+      expressFee: o.express_fee,
+    },
+    group: o.group_code ? { code: o.group_code, index: o.group_index, orderCodes: groupCodes } : null,
     paidAt: o.paid_at,
     deliveredAt: o.delivered_at,
     cancelledAt: o.cancelled_at,
@@ -72,7 +95,7 @@ export async function loadOrderDetail(db, code) {
     canCancel: ['PENDING_PAYMENT', 'CONFIRMED'].includes(o.status),
     canPay: o.status === 'PENDING_PAYMENT',
     paymentDeadline: o.status === 'PENDING_PAYMENT' ? new Date(new Date(o.created_at).getTime() + config.paymentTimeoutMinutes * 60000) : null,
-    items: items.rows.map((i) => ({ id: i.id, returnableQty: ret.returnable.get(i.id) ?? 0, productId: i.product_id, sku: i.sku, name: i.product_name, unitPrice: i.unit_price, quantity: i.quantity, lineTotal: i.line_total })),
+    items: items.rows.map((i) => ({ id: i.id, returnableQty: ret.returnable.get(i.id) ?? 0, productId: i.product_id, sku: i.sku, name: i.product_name, unitPrice: i.unit_price, quantity: i.quantity, lineTotal: i.line_total, vatRate: i.vat_rate ?? null, vatAmount: i.vat_amount ?? null, discountShare: i.discount_share ?? null })),
     history: history.rows.map((h) => ({
       fromStatus: h.from_status,
       toStatus: h.to_status,
@@ -88,7 +111,7 @@ export async function loadOrderDetail(db, code) {
 // ------------------------------------------------------------------
 // Đặt hàng (REQ-ORD-01..07)
 // ------------------------------------------------------------------
-export async function placeOrder(user, { addressId, paymentMethod, note }) {
+export async function placeOrder(user, { addressId, paymentMethod, note, deliveryMethod = 'STANDARD' }) {
   if (!user.email_verified_at) throw new AppError(403, 'EMAIL_NOT_VERIFIED', 'Vui lòng xác thực email trước khi đặt hàng');
 
   const result = await withTx(async (db) => {
@@ -120,7 +143,14 @@ export async function placeOrder(user, { addressId, paymentMethod, note }) {
     const subtotal = lines.reduce((s, l) => s + l.unitPrice * l.quantity, 0);
     let coupon = null;
     if (cart.coupon_code) coupon = await validateCoupon(db, cart.coupon_code, user.id, subtotal, { lock: true });
+    const zone = zoneOf(address.city);
+    if (!validateDeliveryMethod(zone, deliveryMethod)) throw E.rule('EXPRESS_NOT_AVAILABLE', 'Giao nhanh không hỗ trợ khu vực vùng xa');
     const sum = summarize(lines, coupon, { noCap: bug('B09'), beforeDiscount: bug('B10'), round: bug('B25') });
+    const ship = shippingFor({ zone, deliveryMethod, subtotal: sum.subtotal, discount: sum.discount, coupon, beforeDiscount: bug('B10') });
+    sum.shippingFee = ship.shippingFee;
+    sum.total = sum.subtotal - sum.discount + ship.shippingFee;
+    const roots = await rootSlugs(db, lines.map((l) => l.p.category_id));
+    const vat = computeVat(lines.map((l) => ({ lineTotal: l.unitPrice * l.quantity, rate: vatRateForSlugs(roots.get(l.p.category_id)) })), sum.discount, sum.shippingFee);
 
     if (paymentMethod === 'COD' && sum.total > config.business.codLimit) {
       throw E.rule('COD_LIMIT', `Đơn hàng trên ${formatVnd(config.business.codLimit)} không hỗ trợ thanh toán khi nhận hàng`);
@@ -139,18 +169,21 @@ export async function placeOrder(user, { addressId, paymentMethod, note }) {
     };
     const order = (
       await db.query(
-        `INSERT INTO orders(code,user_id,status,payment_method,subtotal,discount,shipping_fee,total,coupon_code,shipping_address,note)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) RETURNING *`,
-        [code, user.id, status, paymentMethod, sum.subtotal, sum.discount, sum.shippingFee, sum.total, coupon?.code ?? null, JSON.stringify(snapshot), note || null]
+        `INSERT INTO orders(code,user_id,status,payment_method,subtotal,discount,shipping_fee,total,coupon_code,shipping_address,note,
+                            delivery_method,shipping_zone,base_shipping_fee,express_fee,vat_amount)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16) RETURNING *`,
+        [code, user.id, status, paymentMethod, sum.subtotal, sum.discount, sum.shippingFee, sum.total, coupon?.code ?? null, JSON.stringify(snapshot), note || null,
+         deliveryMethod, zone, ship.baseFee, ship.expressFee, vat.vatAmount]
       )
     ).rows[0];
 
     const items = [];
-    for (const l of lines) {
+    for (const [idx, l] of lines.entries()) {
       const it = (
         await db.query(
-          'INSERT INTO order_items(order_id,product_id,product_name,sku,unit_price,quantity,line_total,flash_sale_id) VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING *',
-          [order.id, l.p.id, l.p.name, l.p.sku, l.unitPrice, l.quantity, l.unitPrice * l.quantity, l.flash?.id ?? null]
+          `INSERT INTO order_items(order_id,product_id,product_name,sku,unit_price,quantity,line_total,flash_sale_id,vat_rate,vat_amount,discount_share)
+           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) RETURNING *`,
+          [order.id, l.p.id, l.p.name, l.p.sku, l.unitPrice, l.quantity, l.unitPrice * l.quantity, l.flash?.id ?? null, vat.lines[idx].vatRate, vat.lines[idx].vatAmount, vat.lines[idx].discountShare]
         )
       ).rows[0];
       items.push(it);
@@ -202,7 +235,17 @@ export async function cancelOrder(code, actor, reason) {
     }
     await releaseFlashForOrder(db, o.id); // REQ-FLS-07
     // trả lượt dùng mã
-    const usages = (await db.query('DELETE FROM coupon_usages WHERE order_id=$1 RETURNING coupon_id', [o.id])).rows;
+    // Đơn tách (REQ-SHP-12): lượt dùng mã gắn với cả nhóm, chỉ trả khi mọi đơn trong nhóm đã hủy (B55: trả ngay khi hủy một đơn)
+    let giveBack = true;
+    if (o.group_code && !bug('B55')) {
+      const active = (await db.query("SELECT count(*) AS n FROM orders WHERE group_code=$1 AND id<>$2 AND status<>'CANCELLED'", [o.group_code, o.id])).rows[0].n;
+      giveBack = Number(active) === 0;
+    }
+    const usages = !giveBack
+      ? []
+      : o.group_code
+        ? (await db.query('DELETE FROM coupon_usages WHERE order_id IN (SELECT id FROM orders WHERE group_code=$1) RETURNING coupon_id', [o.group_code])).rows
+        : (await db.query('DELETE FROM coupon_usages WHERE order_id=$1 RETURNING coupon_id', [o.id])).rows;
     for (const u of usages) await db.query('UPDATE coupons SET used_count = GREATEST(used_count - 1, 0) WHERE id=$1', [u.coupon_id]);
     // hoàn tiền nếu đã thanh toán thẻ
     const refunded = (await db.query("UPDATE payments SET status='REFUNDED', updated_at=now() WHERE order_id=$1 AND status='SUCCEEDED' RETURNING amount", [o.id])).rows;

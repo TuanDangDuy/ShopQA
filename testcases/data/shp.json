@@ -1,0 +1,1991 @@
+[
+  {
+    "module": "Phí ship, VAT, giao nhiều địa chỉ",
+    "platform": "API",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Use case",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Smoke, Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Junior",
+    "skills": "Đọc đặc tả vùng giao hàng, gọi API công khai",
+    "catchesBugs": [],
+    "title": "Khách chưa đăng nhập - Hỏi báo giá giao hàng cho TP. Hồ Chí Minh - Vùng nội thành, phí 30.000 ₫, giao nhanh có sẵn phụ phí 25.000 ₫",
+    "req": "REQ-SHP-01, REQ-SHP-04",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case"
+    ],
+    "steps": [
+      "Gọi GET http://localhost:4000/api/v1/shipping/options?city=TP.%20H%E1%BB%93%20Ch%C3%AD%20Minh không kèm header Authorization"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "HTTP 200; zone là INNER; freeShippingThreshold là 500000; options có 2 phần tử: STANDARD (baseFee 30000, surcharge 0, available true) và EXPRESS (baseFee 30000, surcharge 25000, available true)"
+      }
+    ],
+    "id": "TC-SHP-001"
+  },
+  {
+    "module": "Phí ship, VAT, giao nhiều địa chỉ",
+    "platform": "API",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Phân vùng tương đương",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Junior",
+    "skills": "Phân vùng tương đương cho tỉnh/thành",
+    "catchesBugs": [],
+    "title": "Khách chưa đăng nhập - Hỏi báo giá cho tỉnh không thuộc danh sách đặc biệt (Bình Dương) - Vùng tỉnh, phí cơ bản 40.000 ₫",
+    "req": "REQ-SHP-01",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case"
+    ],
+    "steps": [
+      "Gọi GET http://localhost:4000/api/v1/shipping/options?city=B%C3%ACnh%20D%C6%B0%C6%A1ng"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "HTTP 200; zone là PROVINCE; mọi phần tử trong options có baseFee 40000; EXPRESS available true"
+      }
+    ],
+    "id": "TC-SHP-002"
+  },
+  {
+    "module": "Phí ship, VAT, giao nhiều địa chỉ",
+    "platform": "API",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Phân vùng tương đương",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Junior",
+    "skills": "Phân vùng tương đương cho vùng xa",
+    "catchesBugs": [],
+    "title": "Khách chưa đăng nhập - Hỏi báo giá cho Cà Mau - Vùng xa, phí 60.000 ₫, giao nhanh không khả dụng",
+    "req": "REQ-SHP-01, REQ-SHP-02",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case"
+    ],
+    "steps": [
+      "Gọi GET http://localhost:4000/api/v1/shipping/options?city=C%C3%A0%20Mau"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "HTTP 200; zone là REMOTE; STANDARD baseFee 60000 available true; EXPRESS available false"
+      }
+    ],
+    "id": "TC-SHP-003"
+  },
+  {
+    "module": "Phí ship, VAT, giao nhiều địa chỉ",
+    "platform": "API",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Negative",
+    "technique": "Phân vùng tương đương",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Junior",
+    "skills": "Kiểm tra dữ liệu bắt buộc",
+    "catchesBugs": [],
+    "title": "Khách chưa đăng nhập - Hỏi báo giá không truyền tên tỉnh/thành - Bị từ chối với lỗi dữ liệu",
+    "req": "REQ-SHP-04",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case"
+    ],
+    "steps": [
+      "Gọi GET http://localhost:4000/api/v1/shipping/options không có tham số city",
+      "Gọi GET http://localhost:4000/api/v1/shipping/options?city= (chuỗi rỗng)"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "HTTP 400, mã VALIDATION_ERROR, details chỉ ra trường city với thông báo \"city là bắt buộc\""
+      },
+      {
+        "step": 2,
+        "text": "HTTP 400, mã VALIDATION_ERROR (chuỗi rỗng bị coi như thiếu)"
+      }
+    ],
+    "id": "TC-SHP-004"
+  },
+  {
+    "module": "Phí ship, VAT, giao nhiều địa chỉ",
+    "platform": "API",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Use case",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Smoke, Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Junior",
+    "skills": "Tính tay phí ship và VAT rồi đối chiếu",
+    "catchesBugs": [],
+    "title": "Khách có 1 sản phẩm 99.000 ₫ - Xem trước thanh toán giao tiêu chuẩn nội thành - Phí 30.000 ₫, VAT tách đúng từng phần, tổng 129.000 ₫",
+    "req": "REQ-SHP-03, REQ-SHP-05, REQ-SHP-06, REQ-SHP-08",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Tạo khách mới: POST http://localhost:4000/api/v1/test/users (header X-Test-Key: qa-secret-key) body {\"email\":\"shp01@shopqa.test\",\"fullName\":\"Khách Giao Hàng\"}; lưu accessToken vào {{tok}}; mật khẩu mặc định Customer@123",
+      "Tạo 4 địa chỉ bằng POST http://localhost:4000/api/v1/addresses (Authorization: Bearer {{tok}}), cùng receiverName \"Người Nhận\", phone 0912345678, street \"12 Lê Lợi\", ward \"Phường 1\", district \"Quận 1\", chỉ khác city: \"TP. Hồ Chí Minh\" (lưu id vào {{hcm}}), \"Bình Dương\" ({{bd}}), \"Cà Mau\" ({{cm}}), \"Hà Nội\" ({{hn}})",
+      "Thêm vào giỏ bằng POST http://localhost:4000/api/v1/cart/items (Bearer {{tok}}): body {\"productId\":14,\"quantity\":1} (AC-003)"
+    ],
+    "steps": [
+      "Gọi POST http://localhost:4000/api/v1/checkout/preview (Bearer {{tok}}) body {\"addressId\":{{hcm}}}"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "HTTP 200; orders có 1 phần tử: zone INNER, deliveryMethod STANDARD, subtotal 99000, discount 0, baseShippingFee 30000, expressFee 0, shippingFee 30000, total 129000; items[0] có vatRate 10 và vatAmount 9000; shippingVat 2727; vatAmount 11727; totals.total 129000"
+      }
+    ],
+    "id": "TC-SHP-005"
+  },
+  {
+    "module": "Phí ship, VAT, giao nhiều địa chỉ",
+    "platform": "API",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Bảng quyết định",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Junior",
+    "skills": "Bảng quyết định vùng × cách giao",
+    "catchesBugs": [],
+    "title": "Khách chọn giao nhanh - Xem trước thanh toán nội thành - Phí cơ bản 30.000 ₫ cộng phụ phí 25.000 ₫ thành 55.000 ₫",
+    "req": "REQ-SHP-02, REQ-SHP-03",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Tạo khách mới: POST http://localhost:4000/api/v1/test/users (header X-Test-Key: qa-secret-key) body {\"email\":\"shp01@shopqa.test\",\"fullName\":\"Khách Giao Hàng\"}; lưu accessToken vào {{tok}}; mật khẩu mặc định Customer@123",
+      "Tạo 4 địa chỉ bằng POST http://localhost:4000/api/v1/addresses (Authorization: Bearer {{tok}}), cùng receiverName \"Người Nhận\", phone 0912345678, street \"12 Lê Lợi\", ward \"Phường 1\", district \"Quận 1\", chỉ khác city: \"TP. Hồ Chí Minh\" (lưu id vào {{hcm}}), \"Bình Dương\" ({{bd}}), \"Cà Mau\" ({{cm}}), \"Hà Nội\" ({{hn}})",
+      "Thêm vào giỏ bằng POST http://localhost:4000/api/v1/cart/items (Bearer {{tok}}): body {\"productId\":14,\"quantity\":1} (AC-003)"
+    ],
+    "steps": [
+      "Gọi POST http://localhost:4000/api/v1/checkout/preview (Bearer {{tok}}) body {\"addressId\":{{hcm}},\"deliveryMethod\":\"EXPRESS\"}"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "HTTP 200; baseShippingFee 30000, expressFee 25000, shippingFee 55000, total 154000; shippingVat 5000 (VAT tính trên cả 55.000 ₫)"
+      }
+    ],
+    "id": "TC-SHP-006"
+  },
+  {
+    "module": "Phí ship, VAT, giao nhiều địa chỉ",
+    "platform": "API",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Negative",
+    "technique": "Bảng quyết định",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Junior",
+    "skills": "Tổ hợp không hợp lệ trong bảng quyết định",
+    "catchesBugs": [],
+    "title": "Khách chọn giao nhanh đến Cà Mau - Xem trước thanh toán - Bị từ chối vì giao nhanh không hỗ trợ vùng xa",
+    "req": "REQ-SHP-02",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Tạo khách mới: POST http://localhost:4000/api/v1/test/users (header X-Test-Key: qa-secret-key) body {\"email\":\"shp01@shopqa.test\",\"fullName\":\"Khách Giao Hàng\"}; lưu accessToken vào {{tok}}; mật khẩu mặc định Customer@123",
+      "Tạo 4 địa chỉ bằng POST http://localhost:4000/api/v1/addresses (Authorization: Bearer {{tok}}), cùng receiverName \"Người Nhận\", phone 0912345678, street \"12 Lê Lợi\", ward \"Phường 1\", district \"Quận 1\", chỉ khác city: \"TP. Hồ Chí Minh\" (lưu id vào {{hcm}}), \"Bình Dương\" ({{bd}}), \"Cà Mau\" ({{cm}}), \"Hà Nội\" ({{hn}})",
+      "Thêm vào giỏ bằng POST http://localhost:4000/api/v1/cart/items (Bearer {{tok}}): body {\"productId\":14,\"quantity\":1} (AC-003)"
+    ],
+    "steps": [
+      "Gọi POST http://localhost:4000/api/v1/checkout/preview (Bearer {{tok}}) body {\"addressId\":{{cm}},\"deliveryMethod\":\"EXPRESS\"}",
+      "Gọi lại với deliveryMethod là STANDARD (hoặc bỏ trường này)"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "HTTP 422, mã EXPRESS_NOT_AVAILABLE, thông báo \"Giao nhanh không hỗ trợ khu vực vùng xa\""
+      },
+      {
+        "step": 2,
+        "text": "HTTP 200; zone REMOTE, shippingFee 60000, total 159000"
+      }
+    ],
+    "id": "TC-SHP-007"
+  },
+  {
+    "module": "Phí ship, VAT, giao nhiều địa chỉ",
+    "platform": "API",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Negative",
+    "technique": "Phân vùng tương đương",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Junior",
+    "skills": "Giá trị enum ngoài danh sách",
+    "catchesBugs": [],
+    "title": "Khách gửi cách giao không có trong danh sách - Xem trước thanh toán với deliveryMethod FAST - Bị từ chối với thông báo nêu rõ hai giá trị hợp lệ",
+    "req": "REQ-SHP-02",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Tạo khách mới: POST http://localhost:4000/api/v1/test/users (header X-Test-Key: qa-secret-key) body {\"email\":\"shp01@shopqa.test\",\"fullName\":\"Khách Giao Hàng\"}; lưu accessToken vào {{tok}}; mật khẩu mặc định Customer@123",
+      "Tạo 4 địa chỉ bằng POST http://localhost:4000/api/v1/addresses (Authorization: Bearer {{tok}}), cùng receiverName \"Người Nhận\", phone 0912345678, street \"12 Lê Lợi\", ward \"Phường 1\", district \"Quận 1\", chỉ khác city: \"TP. Hồ Chí Minh\" (lưu id vào {{hcm}}), \"Bình Dương\" ({{bd}}), \"Cà Mau\" ({{cm}}), \"Hà Nội\" ({{hn}})",
+      "Thêm vào giỏ bằng POST http://localhost:4000/api/v1/cart/items (Bearer {{tok}}): body {\"productId\":14,\"quantity\":1} (AC-003)"
+    ],
+    "steps": [
+      "Gọi POST http://localhost:4000/api/v1/checkout/preview (Bearer {{tok}}) body {\"addressId\":{{hcm}},\"deliveryMethod\":\"FAST\"}",
+      "Gọi lại với deliveryMethod là \"express\" (chữ thường)"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "HTTP 400, VALIDATION_ERROR, thông báo \"Phương thức giao hàng chỉ nhận STANDARD hoặc EXPRESS\""
+      },
+      {
+        "step": 2,
+        "text": "HTTP 400 giống bước 1 (giá trị phân biệt hoa thường)"
+      }
+    ],
+    "id": "TC-SHP-008"
+  },
+  {
+    "module": "Phí ship, VAT, giao nhiều địa chỉ",
+    "platform": "API",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Use case",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Smoke, Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Junior",
+    "skills": "Đối chiếu dữ liệu đơn với xem trước",
+    "catchesBugs": [],
+    "title": "Khách đặt đơn giao nhanh đến Bình Dương trả COD - Đặt hàng thành công - Đơn lưu vùng, phí cơ bản, phụ phí và VAT đúng",
+    "req": "REQ-SHP-15, REQ-SHP-05, REQ-SHP-06",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Tạo khách mới: POST http://localhost:4000/api/v1/test/users (header X-Test-Key: qa-secret-key) body {\"email\":\"shp01@shopqa.test\",\"fullName\":\"Khách Giao Hàng\"}; lưu accessToken vào {{tok}}; mật khẩu mặc định Customer@123",
+      "Tạo 4 địa chỉ bằng POST http://localhost:4000/api/v1/addresses (Authorization: Bearer {{tok}}), cùng receiverName \"Người Nhận\", phone 0912345678, street \"12 Lê Lợi\", ward \"Phường 1\", district \"Quận 1\", chỉ khác city: \"TP. Hồ Chí Minh\" (lưu id vào {{hcm}}), \"Bình Dương\" ({{bd}}), \"Cà Mau\" ({{cm}}), \"Hà Nội\" ({{hn}})",
+      "Thêm vào giỏ bằng POST http://localhost:4000/api/v1/cart/items (Bearer {{tok}}): body {\"productId\":14,\"quantity\":2} (AC-003); body {\"productId\":44,\"quantity\":1} (BK-003)"
+    ],
+    "steps": [
+      "Gọi POST http://localhost:4000/api/v1/orders (Bearer {{tok}}) body {\"addressId\":{{bd}},\"paymentMethod\":\"COD\",\"deliveryMethod\":\"EXPRESS\"}",
+      "Gọi GET http://localhost:4000/api/v1/orders/<code vừa nhận> với cùng token"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "HTTP 201; subtotal 287000; shippingFee 65000; total 352000; vatAmount 28147; shipment gồm zone PROVINCE, deliveryMethod EXPRESS, baseFee 40000, expressFee 25000; group là null"
+      },
+      {
+        "step": 2,
+        "text": "Dữ liệu trùng bước 1; mỗi dòng có vatRate (5 cho BK-003, 10 cho AC-003), vatAmount lần lượt 4238 (BK-003) và 18000 (AC-003)"
+      }
+    ],
+    "id": "TC-SHP-009"
+  },
+  {
+    "module": "Phí ship, VAT, giao nhiều địa chỉ",
+    "platform": "API",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Phân vùng tương đương",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Junior",
+    "skills": "Giá trị mặc định",
+    "catchesBugs": [],
+    "title": "Khách đặt đơn không chọn cách giao - Gọi POST /orders không có deliveryMethod - Đơn mặc định giao tiêu chuẩn",
+    "req": "REQ-SHP-02, REQ-SHP-15",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Tạo khách mới: POST http://localhost:4000/api/v1/test/users (header X-Test-Key: qa-secret-key) body {\"email\":\"shp01@shopqa.test\",\"fullName\":\"Khách Giao Hàng\"}; lưu accessToken vào {{tok}}; mật khẩu mặc định Customer@123",
+      "Tạo 4 địa chỉ bằng POST http://localhost:4000/api/v1/addresses (Authorization: Bearer {{tok}}), cùng receiverName \"Người Nhận\", phone 0912345678, street \"12 Lê Lợi\", ward \"Phường 1\", district \"Quận 1\", chỉ khác city: \"TP. Hồ Chí Minh\" (lưu id vào {{hcm}}), \"Bình Dương\" ({{bd}}), \"Cà Mau\" ({{cm}}), \"Hà Nội\" ({{hn}})",
+      "Thêm vào giỏ bằng POST http://localhost:4000/api/v1/cart/items (Bearer {{tok}}): body {\"productId\":14,\"quantity\":1} (AC-003)"
+    ],
+    "steps": [
+      "Gọi POST http://localhost:4000/api/v1/orders (Bearer {{tok}}) body {\"addressId\":{{hcm}},\"paymentMethod\":\"COD\"}"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "HTTP 201; shipment.deliveryMethod là STANDARD, expressFee 0, shippingFee 30000, total 129000"
+      }
+    ],
+    "id": "TC-SHP-010"
+  },
+  {
+    "module": "Phí ship, VAT, giao nhiều địa chỉ",
+    "platform": "API",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Giá trị biên",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Mid",
+    "skills": "Phân tích giá trị biên ngưỡng 500.000 ₫",
+    "catchesBugs": [],
+    "title": "Khách có đơn tạm tính đúng 500.000 ₫ - Xem trước giao tiêu chuẩn nội thành - Phí cơ bản được miễn (0 ₫)",
+    "req": "REQ-SHP-03",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Tạo khách mới: POST http://localhost:4000/api/v1/test/users (header X-Test-Key: qa-secret-key) body {\"email\":\"shp01@shopqa.test\",\"fullName\":\"Khách Giao Hàng\"}; lưu accessToken vào {{tok}}; mật khẩu mặc định Customer@123",
+      "Tạo 4 địa chỉ bằng POST http://localhost:4000/api/v1/addresses (Authorization: Bearer {{tok}}), cùng receiverName \"Người Nhận\", phone 0912345678, street \"12 Lê Lợi\", ward \"Phường 1\", district \"Quận 1\", chỉ khác city: \"TP. Hồ Chí Minh\" (lưu id vào {{hcm}}), \"Bình Dương\" ({{bd}}), \"Cà Mau\" ({{cm}}), \"Hà Nội\" ({{hn}})",
+      "Thêm vào giỏ bằng POST http://localhost:4000/api/v1/cart/items (Bearer {{tok}}): body {\"productId\":12,\"quantity\":1} (AC-001)"
+    ],
+    "steps": [
+      "Gọi POST http://localhost:4000/api/v1/checkout/preview (Bearer {{tok}}) body {\"addressId\":{{hcm}}}"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "HTTP 200; subtotal 500000, baseShippingFee 0, shippingFee 0, total 500000"
+      }
+    ],
+    "id": "TC-SHP-011"
+  },
+  {
+    "module": "Phí ship, VAT, giao nhiều địa chỉ",
+    "platform": "API",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Giá trị biên",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Mid",
+    "skills": "Phân tích giá trị biên ngưỡng 500.000 ₫",
+    "catchesBugs": [],
+    "title": "Khách có đơn tạm tính 499.000 ₫ - Xem trước giao tiêu chuẩn nội thành - Phí cơ bản vẫn tính 30.000 ₫",
+    "req": "REQ-SHP-03",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Tạo khách mới: POST http://localhost:4000/api/v1/test/users (header X-Test-Key: qa-secret-key) body {\"email\":\"shp01@shopqa.test\",\"fullName\":\"Khách Giao Hàng\"}; lưu accessToken vào {{tok}}; mật khẩu mặc định Customer@123",
+      "Tạo 4 địa chỉ bằng POST http://localhost:4000/api/v1/addresses (Authorization: Bearer {{tok}}), cùng receiverName \"Người Nhận\", phone 0912345678, street \"12 Lê Lợi\", ward \"Phường 1\", district \"Quận 1\", chỉ khác city: \"TP. Hồ Chí Minh\" (lưu id vào {{hcm}}), \"Bình Dương\" ({{bd}}), \"Cà Mau\" ({{cm}}), \"Hà Nội\" ({{hn}})",
+      "Thêm vào giỏ bằng POST http://localhost:4000/api/v1/cart/items (Bearer {{tok}}): body {\"productId\":13,\"quantity\":1} (AC-002)"
+    ],
+    "steps": [
+      "Gọi POST http://localhost:4000/api/v1/checkout/preview (Bearer {{tok}}) body {\"addressId\":{{hcm}}}"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "HTTP 200; subtotal 499000, baseShippingFee 30000, shippingFee 30000, total 529000"
+      }
+    ],
+    "id": "TC-SHP-012"
+  },
+  {
+    "module": "Phí ship, VAT, giao nhiều địa chỉ",
+    "platform": "API",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Bảng quyết định",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Mid",
+    "skills": "Phụ phí không được miễn",
+    "catchesBugs": [],
+    "title": "Khách có đơn đạt ngưỡng miễn phí và chọn giao nhanh - Xem trước nội thành - Phí cơ bản 0 nhưng phụ phí giao nhanh 25.000 ₫ vẫn tính",
+    "req": "REQ-SHP-03",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Tạo khách mới: POST http://localhost:4000/api/v1/test/users (header X-Test-Key: qa-secret-key) body {\"email\":\"shp01@shopqa.test\",\"fullName\":\"Khách Giao Hàng\"}; lưu accessToken vào {{tok}}; mật khẩu mặc định Customer@123",
+      "Tạo 4 địa chỉ bằng POST http://localhost:4000/api/v1/addresses (Authorization: Bearer {{tok}}), cùng receiverName \"Người Nhận\", phone 0912345678, street \"12 Lê Lợi\", ward \"Phường 1\", district \"Quận 1\", chỉ khác city: \"TP. Hồ Chí Minh\" (lưu id vào {{hcm}}), \"Bình Dương\" ({{bd}}), \"Cà Mau\" ({{cm}}), \"Hà Nội\" ({{hn}})",
+      "Thêm vào giỏ bằng POST http://localhost:4000/api/v1/cart/items (Bearer {{tok}}): body {\"productId\":12,\"quantity\":1} (AC-001)"
+    ],
+    "steps": [
+      "Gọi POST http://localhost:4000/api/v1/checkout/preview (Bearer {{tok}}) body {\"addressId\":{{hcm}},\"deliveryMethod\":\"EXPRESS\"}"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "HTTP 200; baseShippingFee 0, expressFee 25000, shippingFee 25000, total 525000"
+      }
+    ],
+    "id": "TC-SHP-013"
+  },
+  {
+    "module": "Phí ship, VAT, giao nhiều địa chỉ",
+    "platform": "API",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Giá trị biên",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Mid",
+    "skills": "Thứ tự tính: giảm giá trước, ngưỡng miễn phí sau",
+    "catchesBugs": [],
+    "title": "Khách có đơn 500.000 ₫ dùng mã WELCOME10 - Xem trước giao tiêu chuẩn nội thành - Ngưỡng miễn phí xét sau giảm giá nên vẫn tính phí 30.000 ₫",
+    "req": "REQ-SHP-03",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Tạo khách mới: POST http://localhost:4000/api/v1/test/users (header X-Test-Key: qa-secret-key) body {\"email\":\"shp01@shopqa.test\",\"fullName\":\"Khách Giao Hàng\"}; lưu accessToken vào {{tok}}; mật khẩu mặc định Customer@123",
+      "Tạo 4 địa chỉ bằng POST http://localhost:4000/api/v1/addresses (Authorization: Bearer {{tok}}), cùng receiverName \"Người Nhận\", phone 0912345678, street \"12 Lê Lợi\", ward \"Phường 1\", district \"Quận 1\", chỉ khác city: \"TP. Hồ Chí Minh\" (lưu id vào {{hcm}}), \"Bình Dương\" ({{bd}}), \"Cà Mau\" ({{cm}}), \"Hà Nội\" ({{hn}})",
+      "Thêm vào giỏ bằng POST http://localhost:4000/api/v1/cart/items (Bearer {{tok}}): body {\"productId\":12,\"quantity\":1} (AC-001)",
+      "Áp mã: POST http://localhost:4000/api/v1/cart/coupon (Bearer {{tok}}) body {\"code\":\"WELCOME10\"}"
+    ],
+    "steps": [
+      "Gọi POST http://localhost:4000/api/v1/checkout/preview (Bearer {{tok}}) body {\"addressId\":{{hcm}}}"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "HTTP 200; subtotal 500000, discount 50000, subtotal trừ giảm giá là 450000 (dưới ngưỡng) nên baseShippingFee 30000; total 480000"
+      }
+    ],
+    "id": "TC-SHP-014"
+  },
+  {
+    "module": "Phí ship, VAT, giao nhiều địa chỉ",
+    "platform": "API",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Bảng quyết định",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Mid",
+    "skills": "Quy tắc phụ phí không bao giờ được miễn",
+    "catchesBugs": [
+      "B54"
+    ],
+    "title": "Khách dùng mã FREESHIP và chọn giao nhanh - Xem trước nội thành - Chỉ phí cơ bản được miễn, phụ phí giao nhanh 25.000 ₫ vẫn tính",
+    "req": "REQ-SHP-03",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Tạo khách mới: POST http://localhost:4000/api/v1/test/users (header X-Test-Key: qa-secret-key) body {\"email\":\"shp01@shopqa.test\",\"fullName\":\"Khách Giao Hàng\"}; lưu accessToken vào {{tok}}; mật khẩu mặc định Customer@123",
+      "Tạo 4 địa chỉ bằng POST http://localhost:4000/api/v1/addresses (Authorization: Bearer {{tok}}), cùng receiverName \"Người Nhận\", phone 0912345678, street \"12 Lê Lợi\", ward \"Phường 1\", district \"Quận 1\", chỉ khác city: \"TP. Hồ Chí Minh\" (lưu id vào {{hcm}}), \"Bình Dương\" ({{bd}}), \"Cà Mau\" ({{cm}}), \"Hà Nội\" ({{hn}})",
+      "Thêm vào giỏ bằng POST http://localhost:4000/api/v1/cart/items (Bearer {{tok}}): body {\"productId\":14,\"quantity\":2} (AC-003); body {\"productId\":44,\"quantity\":1} (BK-003)",
+      "Áp mã: POST http://localhost:4000/api/v1/cart/coupon (Bearer {{tok}}) body {\"code\":\"FREESHIP\"}"
+    ],
+    "steps": [
+      "Gọi POST http://localhost:4000/api/v1/checkout/preview (Bearer {{tok}}) body {\"addressId\":{{hcm}},\"deliveryMethod\":\"EXPRESS\"}"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "HTTP 200; subtotal 287000, baseShippingFee 0, expressFee 25000, shippingFee 25000, total 312000"
+      }
+    ],
+    "id": "TC-SHP-015"
+  },
+  {
+    "module": "Phí ship, VAT, giao nhiều địa chỉ",
+    "platform": "API",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Giá trị biên",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Mid",
+    "skills": "Làm tròn tiền: phần thập phân .857 phải làm tròn lên",
+    "catchesBugs": [
+      "B52"
+    ],
+    "title": "Khách mua một cuốn sách 129.000 ₫ - Xem trước thanh toán - VAT sách 5% là 6.143 ₫ (làm tròn nửa lên từ 6.142,857)",
+    "req": "REQ-SHP-05, REQ-SHP-06",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Tạo khách mới: POST http://localhost:4000/api/v1/test/users (header X-Test-Key: qa-secret-key) body {\"email\":\"shp01@shopqa.test\",\"fullName\":\"Khách Giao Hàng\"}; lưu accessToken vào {{tok}}; mật khẩu mặc định Customer@123",
+      "Tạo 4 địa chỉ bằng POST http://localhost:4000/api/v1/addresses (Authorization: Bearer {{tok}}), cùng receiverName \"Người Nhận\", phone 0912345678, street \"12 Lê Lợi\", ward \"Phường 1\", district \"Quận 1\", chỉ khác city: \"TP. Hồ Chí Minh\" (lưu id vào {{hcm}}), \"Bình Dương\" ({{bd}}), \"Cà Mau\" ({{cm}}), \"Hà Nội\" ({{hn}})",
+      "Thêm vào giỏ bằng POST http://localhost:4000/api/v1/cart/items (Bearer {{tok}}): body {\"productId\":42,\"quantity\":1} (BK-001)"
+    ],
+    "steps": [
+      "Gọi POST http://localhost:4000/api/v1/checkout/preview (Bearer {{tok}}) body {\"addressId\":{{hcm}}}"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "HTTP 200; items[0].vatRate 5 và vatAmount 6143; shippingVat 2727; vatAmount 8870; total 159000 (VAT không làm tăng tổng)"
+      }
+    ],
+    "id": "TC-SHP-016"
+  },
+  {
+    "module": "Phí ship, VAT, giao nhiều địa chỉ",
+    "platform": "API",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Phân vùng tương đương",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Mid",
+    "skills": "Thuế suất theo danh mục gốc; đối soát tổng",
+    "catchesBugs": [],
+    "title": "Khách mua một cuốn sách và hai sản phẩm phụ kiện - Xem trước thanh toán - Mỗi dòng dùng đúng thuế suất của danh mục gốc, tổng VAT bằng tổng các phần",
+    "req": "REQ-SHP-05, REQ-SHP-06",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Tạo khách mới: POST http://localhost:4000/api/v1/test/users (header X-Test-Key: qa-secret-key) body {\"email\":\"shp01@shopqa.test\",\"fullName\":\"Khách Giao Hàng\"}; lưu accessToken vào {{tok}}; mật khẩu mặc định Customer@123",
+      "Tạo 4 địa chỉ bằng POST http://localhost:4000/api/v1/addresses (Authorization: Bearer {{tok}}), cùng receiverName \"Người Nhận\", phone 0912345678, street \"12 Lê Lợi\", ward \"Phường 1\", district \"Quận 1\", chỉ khác city: \"TP. Hồ Chí Minh\" (lưu id vào {{hcm}}), \"Bình Dương\" ({{bd}}), \"Cà Mau\" ({{cm}}), \"Hà Nội\" ({{hn}})",
+      "Thêm vào giỏ bằng POST http://localhost:4000/api/v1/cart/items (Bearer {{tok}}): body {\"productId\":44,\"quantity\":1} (BK-003); body {\"productId\":14,\"quantity\":2} (AC-003)"
+    ],
+    "steps": [
+      "Gọi POST http://localhost:4000/api/v1/checkout/preview (Bearer {{tok}}) body {\"addressId\":{{hcm}}}",
+      "Cộng vatAmount các dòng và shippingVat rồi so với vatAmount của đơn"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "dòng BK-003 (89.000 ₫, sách) vatRate 5 vatAmount 4238; dòng AC-003 (198.000 ₫) vatRate 10 vatAmount 18000; shippingVat 2727; total 317000"
+      },
+      {
+        "step": 2,
+        "text": "4238 + 18000 + 2727 = 24965 đúng bằng vatAmount của đơn"
+      }
+    ],
+    "id": "TC-SHP-017"
+  },
+  {
+    "module": "Phí ship, VAT, giao nhiều địa chỉ",
+    "platform": "API",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Bảng quyết định",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Mid",
+    "skills": "Phân bổ giảm giá theo dòng, VAT sau giảm",
+    "catchesBugs": [],
+    "title": "Khách dùng mã WELCOME10 cho giỏ có hai dòng thuế suất khác nhau - Xem trước thanh toán - Giảm giá chia cho từng dòng theo tỷ lệ và VAT tính trên số tiền sau giảm",
+    "req": "REQ-SHP-06, REQ-SHP-07",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Tạo khách mới: POST http://localhost:4000/api/v1/test/users (header X-Test-Key: qa-secret-key) body {\"email\":\"shp01@shopqa.test\",\"fullName\":\"Khách Giao Hàng\"}; lưu accessToken vào {{tok}}; mật khẩu mặc định Customer@123",
+      "Tạo 4 địa chỉ bằng POST http://localhost:4000/api/v1/addresses (Authorization: Bearer {{tok}}), cùng receiverName \"Người Nhận\", phone 0912345678, street \"12 Lê Lợi\", ward \"Phường 1\", district \"Quận 1\", chỉ khác city: \"TP. Hồ Chí Minh\" (lưu id vào {{hcm}}), \"Bình Dương\" ({{bd}}), \"Cà Mau\" ({{cm}}), \"Hà Nội\" ({{hn}})",
+      "Thêm vào giỏ bằng POST http://localhost:4000/api/v1/cart/items (Bearer {{tok}}): body {\"productId\":44,\"quantity\":1} (BK-003); body {\"productId\":14,\"quantity\":2} (AC-003)",
+      "Áp mã: POST http://localhost:4000/api/v1/cart/coupon (Bearer {{tok}}) body {\"code\":\"WELCOME10\"}"
+    ],
+    "steps": [
+      "Gọi POST http://localhost:4000/api/v1/checkout/preview (Bearer {{tok}}) body {\"addressId\":{{hcm}}}"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "discount 28700; discountShare của BK-003 là 8900 và của AC-003 là 19800 (tổng bằng discount); vatAmount của BK-003 là 3814 và của AC-003 là 16200; shippingVat 2727; vatAmount 22741; total 288300"
+      }
+    ],
+    "id": "TC-SHP-018"
+  },
+  {
+    "module": "Phí ship, VAT, giao nhiều địa chỉ",
+    "platform": "API",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Use case",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Smoke, Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Mid",
+    "skills": "Đối chiếu tổng với từng đơn",
+    "catchesBugs": [],
+    "title": "Khách có giỏ 3 sản phẩm muốn giao hai nơi - Xem trước tách thành đơn nội thành và đơn Bình Dương - Mỗi đơn tính phí theo vùng riêng, tổng đúng",
+    "req": "REQ-SHP-08, REQ-SHP-09, REQ-SHP-13",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Tạo khách mới: POST http://localhost:4000/api/v1/test/users (header X-Test-Key: qa-secret-key) body {\"email\":\"shp01@shopqa.test\",\"fullName\":\"Khách Giao Hàng\"}; lưu accessToken vào {{tok}}; mật khẩu mặc định Customer@123",
+      "Tạo 4 địa chỉ bằng POST http://localhost:4000/api/v1/addresses (Authorization: Bearer {{tok}}), cùng receiverName \"Người Nhận\", phone 0912345678, street \"12 Lê Lợi\", ward \"Phường 1\", district \"Quận 1\", chỉ khác city: \"TP. Hồ Chí Minh\" (lưu id vào {{hcm}}), \"Bình Dương\" ({{bd}}), \"Cà Mau\" ({{cm}}), \"Hà Nội\" ({{hn}})",
+      "Thêm vào giỏ bằng POST http://localhost:4000/api/v1/cart/items (Bearer {{tok}}): body {\"productId\":14,\"quantity\":2} (AC-003); body {\"productId\":44,\"quantity\":1} (BK-003)"
+    ],
+    "steps": [
+      "Gọi POST http://localhost:4000/api/v1/checkout/split/preview (Bearer {{tok}}) body {\"shipments\":[{\"addressId\":{{hcm}},\"items\":[{\"productId\":14,\"quantity\":1},{\"productId\":44,\"quantity\":1}]},{\"addressId\":{{bd}},\"items\":[{\"productId\":14,\"quantity\":1}]}]}"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "HTTP 200; orders có 2 phần tử; đơn 1 (INNER) subtotal 188000, shippingFee 30000, total 218000; đơn 2 (PROVINCE) subtotal 99000, shippingFee 40000, total 139000; totals.total 357000; totals.vatAmount bằng tổng vatAmount hai đơn"
+      }
+    ],
+    "id": "TC-SHP-019"
+  },
+  {
+    "module": "Phí ship, VAT, giao nhiều địa chỉ",
+    "platform": "API",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Negative",
+    "technique": "Phân vùng tương đương",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Mid",
+    "skills": "Đối chiếu số lượng phân bổ với giỏ",
+    "catchesBugs": [
+      "B56"
+    ],
+    "title": "Khách chia thiếu số lượng một sản phẩm - Xem trước tách đơn - Bị từ chối với thông báo nêu rõ số đã chia và số trong giỏ",
+    "req": "REQ-SHP-10",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Tạo khách mới: POST http://localhost:4000/api/v1/test/users (header X-Test-Key: qa-secret-key) body {\"email\":\"shp01@shopqa.test\",\"fullName\":\"Khách Giao Hàng\"}; lưu accessToken vào {{tok}}; mật khẩu mặc định Customer@123",
+      "Tạo 4 địa chỉ bằng POST http://localhost:4000/api/v1/addresses (Authorization: Bearer {{tok}}), cùng receiverName \"Người Nhận\", phone 0912345678, street \"12 Lê Lợi\", ward \"Phường 1\", district \"Quận 1\", chỉ khác city: \"TP. Hồ Chí Minh\" (lưu id vào {{hcm}}), \"Bình Dương\" ({{bd}}), \"Cà Mau\" ({{cm}}), \"Hà Nội\" ({{hn}})",
+      "Thêm vào giỏ bằng POST http://localhost:4000/api/v1/cart/items (Bearer {{tok}}): body {\"productId\":14,\"quantity\":2} (AC-003); body {\"productId\":44,\"quantity\":1} (BK-003)"
+    ],
+    "steps": [
+      "Gọi POST http://localhost:4000/api/v1/checkout/split/preview (Bearer {{tok}}) body {\"shipments\":[{\"addressId\":{{hcm}},\"items\":[{\"productId\":14,\"quantity\":1},{\"productId\":44,\"quantity\":1}]},{\"addressId\":{{bd}},\"items\":[{\"productId\":44,\"quantity\":1}]}}]} (AC-003 chỉ chia 1 trên 2, BK-003 chia 2 trên 1)"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "HTTP 422, mã SPLIT_QUANTITY_MISMATCH, thông báo dạng \"Số lượng phân bổ của \"<tên>\" (<đã chia>) không khớp giỏ hàng (<trong giỏ>)\"; không có dữ liệu nào bị ghi"
+      }
+    ],
+    "id": "TC-SHP-020"
+  },
+  {
+    "module": "Phí ship, VAT, giao nhiều địa chỉ",
+    "platform": "API",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Negative",
+    "technique": "Đoán lỗi",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Mid",
+    "skills": "Kiểm tra không mất hàng khi đặt lỗi",
+    "catchesBugs": [
+      "B56"
+    ],
+    "title": "Khách đặt tách đơn nhưng chia thiếu hàng - Gọi đặt hàng thật rồi xem giỏ - Đặt bị từ chối và giỏ hàng giữ nguyên",
+    "req": "REQ-SHP-10, REQ-SHP-11",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Tạo khách mới: POST http://localhost:4000/api/v1/test/users (header X-Test-Key: qa-secret-key) body {\"email\":\"shp01@shopqa.test\",\"fullName\":\"Khách Giao Hàng\"}; lưu accessToken vào {{tok}}; mật khẩu mặc định Customer@123",
+      "Tạo 4 địa chỉ bằng POST http://localhost:4000/api/v1/addresses (Authorization: Bearer {{tok}}), cùng receiverName \"Người Nhận\", phone 0912345678, street \"12 Lê Lợi\", ward \"Phường 1\", district \"Quận 1\", chỉ khác city: \"TP. Hồ Chí Minh\" (lưu id vào {{hcm}}), \"Bình Dương\" ({{bd}}), \"Cà Mau\" ({{cm}}), \"Hà Nội\" ({{hn}})",
+      "Thêm vào giỏ bằng POST http://localhost:4000/api/v1/cart/items (Bearer {{tok}}): body {\"productId\":14,\"quantity\":2} (AC-003); body {\"productId\":44,\"quantity\":1} (BK-003)"
+    ],
+    "steps": [
+      "Gọi POST http://localhost:4000/api/v1/checkout/split (Bearer {{tok}}) body {\"paymentMethod\":\"COD\",\"shipments\":[{\"addressId\":{{hcm}},\"items\":[{\"productId\":14,\"quantity\":1},{\"productId\":44,\"quantity\":1}]},{\"addressId\":{{bd}},\"items\":[{\"productId\":44,\"quantity\":1}]}}]} nhưng bỏ 1 AC-003 ra khỏi phân bổ (tổng AC-003 là 1 trên 2)",
+      "Gọi GET http://localhost:4000/api/v1/cart",
+      "Gọi GET http://localhost:4000/api/v1/orders"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "HTTP 422, mã SPLIT_QUANTITY_MISMATCH"
+      },
+      {
+        "step": 2,
+        "text": "Giỏ còn nguyên AC-003 số lượng 2 và BK-003 số lượng 1"
+      },
+      {
+        "step": 3,
+        "text": "Không có đơn mới nào được tạo"
+      }
+    ],
+    "id": "TC-SHP-021"
+  },
+  {
+    "module": "Phí ship, VAT, giao nhiều địa chỉ",
+    "platform": "API",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Negative",
+    "technique": "Phân vùng tương đương",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Mid",
+    "skills": "Giá trị biên hai phía của số lượng phân bổ",
+    "catchesBugs": [],
+    "title": "Khách chia thừa số lượng hoặc chia sản phẩm không có trong giỏ - Xem trước tách đơn - Cả hai trường hợp đều bị từ chối",
+    "req": "REQ-SHP-10",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Tạo khách mới: POST http://localhost:4000/api/v1/test/users (header X-Test-Key: qa-secret-key) body {\"email\":\"shp01@shopqa.test\",\"fullName\":\"Khách Giao Hàng\"}; lưu accessToken vào {{tok}}; mật khẩu mặc định Customer@123",
+      "Tạo 4 địa chỉ bằng POST http://localhost:4000/api/v1/addresses (Authorization: Bearer {{tok}}), cùng receiverName \"Người Nhận\", phone 0912345678, street \"12 Lê Lợi\", ward \"Phường 1\", district \"Quận 1\", chỉ khác city: \"TP. Hồ Chí Minh\" (lưu id vào {{hcm}}), \"Bình Dương\" ({{bd}}), \"Cà Mau\" ({{cm}}), \"Hà Nội\" ({{hn}})",
+      "Thêm vào giỏ bằng POST http://localhost:4000/api/v1/cart/items (Bearer {{tok}}): body {\"productId\":14,\"quantity\":2} (AC-003); body {\"productId\":44,\"quantity\":1} (BK-003)"
+    ],
+    "steps": [
+      "Gọi POST http://localhost:4000/api/v1/checkout/split/preview với AC-003 chia 2 cho đơn 1 và 1 cho đơn 2 (tổng 3 trên 2), BK-003 chia 1",
+      "Gọi lại với đơn 2 chứa sản phẩm DC-001 (productId 37) không có trong giỏ"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "HTTP 422, SPLIT_QUANTITY_MISMATCH (thừa cũng bị từ chối)"
+      },
+      {
+        "step": 2,
+        "text": "HTTP 422, SPLIT_QUANTITY_MISMATCH"
+      }
+    ],
+    "id": "TC-SHP-022"
+  },
+  {
+    "module": "Phí ship, VAT, giao nhiều địa chỉ",
+    "platform": "API",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Negative",
+    "technique": "Giá trị biên",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Mid",
+    "skills": "Giá trị biên 2 và 5",
+    "catchesBugs": [],
+    "title": "Khách gửi quá ít hoặc quá nhiều đơn giao - Xem trước tách đơn với 1 và 6 đơn giao - Cả hai bị từ chối",
+    "req": "REQ-SHP-09",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Tạo khách mới: POST http://localhost:4000/api/v1/test/users (header X-Test-Key: qa-secret-key) body {\"email\":\"shp01@shopqa.test\",\"fullName\":\"Khách Giao Hàng\"}; lưu accessToken vào {{tok}}; mật khẩu mặc định Customer@123",
+      "Tạo 4 địa chỉ bằng POST http://localhost:4000/api/v1/addresses (Authorization: Bearer {{tok}}), cùng receiverName \"Người Nhận\", phone 0912345678, street \"12 Lê Lợi\", ward \"Phường 1\", district \"Quận 1\", chỉ khác city: \"TP. Hồ Chí Minh\" (lưu id vào {{hcm}}), \"Bình Dương\" ({{bd}}), \"Cà Mau\" ({{cm}}), \"Hà Nội\" ({{hn}})",
+      "Thêm vào giỏ bằng POST http://localhost:4000/api/v1/cart/items (Bearer {{tok}}): body {\"productId\":14,\"quantity\":6} (AC-003)"
+    ],
+    "steps": [
+      "Gọi POST http://localhost:4000/api/v1/checkout/split/preview với đúng 1 phần tử trong shipments",
+      "Gọi lại với 6 phần tử, mỗi phần tử 1 AC-003 tới {{hcm}}",
+      "Gọi lại với 5 phần tử (4 phần tử 1 AC-003 và 1 phần tử 2 AC-003)",
+      "Gọi lại với 2 phần tử, mỗi phần tử 3 AC-003"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "HTTP 400, VALIDATION_ERROR (tối thiểu 2 đơn giao)"
+      },
+      {
+        "step": 2,
+        "text": "HTTP 400, VALIDATION_ERROR (tối đa 5 đơn giao)"
+      },
+      {
+        "step": 3,
+        "text": "HTTP 200 (đúng biên trên)"
+      },
+      {
+        "step": 4,
+        "text": "HTTP 200 (đúng biên dưới)"
+      }
+    ],
+    "id": "TC-SHP-023"
+  },
+  {
+    "module": "Phí ship, VAT, giao nhiều địa chỉ",
+    "platform": "API",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Negative",
+    "technique": "Phân vùng tương đương",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Mid",
+    "skills": "Phân vùng dữ liệu đầu vào",
+    "catchesBugs": [],
+    "title": "Khách gửi sai dữ liệu đơn giao - Trùng sản phẩm trong một đơn giao, địa chỉ của người khác, số lượng 0 - Mỗi lỗi bị từ chối đúng mã",
+    "req": "REQ-SHP-09",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Tạo khách mới: POST http://localhost:4000/api/v1/test/users (header X-Test-Key: qa-secret-key) body {\"email\":\"shp01@shopqa.test\",\"fullName\":\"Khách Giao Hàng\"}; lưu accessToken vào {{tok}}; mật khẩu mặc định Customer@123",
+      "Tạo 4 địa chỉ bằng POST http://localhost:4000/api/v1/addresses (Authorization: Bearer {{tok}}), cùng receiverName \"Người Nhận\", phone 0912345678, street \"12 Lê Lợi\", ward \"Phường 1\", district \"Quận 1\", chỉ khác city: \"TP. Hồ Chí Minh\" (lưu id vào {{hcm}}), \"Bình Dương\" ({{bd}}), \"Cà Mau\" ({{cm}}), \"Hà Nội\" ({{hn}})",
+      "Thêm vào giỏ bằng POST http://localhost:4000/api/v1/cart/items (Bearer {{tok}}): body {\"productId\":14,\"quantity\":2} (AC-003); body {\"productId\":44,\"quantity\":1} (BK-003)"
+    ],
+    "steps": [
+      "Gọi split/preview với đơn 1 chứa AC-003 hai lần (mỗi lần 1)",
+      "Gọi split/preview với addressId 999999 ở đơn 2",
+      "Gọi split/preview với quantity 0 ở một dòng"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "HTTP 400, VALIDATION_ERROR"
+      },
+      {
+        "step": 2,
+        "text": "HTTP 404, thông báo \"Không tìm thấy địa chỉ\""
+      },
+      {
+        "step": 3,
+        "text": "HTTP 400, thông báo \"Số lượng tối thiểu là 1\""
+      }
+    ],
+    "id": "TC-SHP-024"
+  },
+  {
+    "module": "Phí ship, VAT, giao nhiều địa chỉ",
+    "platform": "API",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Negative",
+    "technique": "Bảng quyết định",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Mid",
+    "skills": "Ràng buộc vùng × cách giao trong tách đơn",
+    "catchesBugs": [],
+    "title": "Khách chia giao nhanh cho một đơn đến Cà Mau - Xem trước tách đơn - Bị từ chối vì vùng xa không có giao nhanh",
+    "req": "REQ-SHP-02, REQ-SHP-09",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Tạo khách mới: POST http://localhost:4000/api/v1/test/users (header X-Test-Key: qa-secret-key) body {\"email\":\"shp01@shopqa.test\",\"fullName\":\"Khách Giao Hàng\"}; lưu accessToken vào {{tok}}; mật khẩu mặc định Customer@123",
+      "Tạo 4 địa chỉ bằng POST http://localhost:4000/api/v1/addresses (Authorization: Bearer {{tok}}), cùng receiverName \"Người Nhận\", phone 0912345678, street \"12 Lê Lợi\", ward \"Phường 1\", district \"Quận 1\", chỉ khác city: \"TP. Hồ Chí Minh\" (lưu id vào {{hcm}}), \"Bình Dương\" ({{bd}}), \"Cà Mau\" ({{cm}}), \"Hà Nội\" ({{hn}})",
+      "Thêm vào giỏ bằng POST http://localhost:4000/api/v1/cart/items (Bearer {{tok}}): body {\"productId\":14,\"quantity\":2} (AC-003)"
+    ],
+    "steps": [
+      "Gọi split/preview với đơn 1 tới {{hcm}} (1 AC-003), đơn 2 tới {{cm}} deliveryMethod EXPRESS (1 AC-003)"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "HTTP 422, mã EXPRESS_NOT_AVAILABLE"
+      }
+    ],
+    "id": "TC-SHP-025"
+  },
+  {
+    "module": "Phí ship, VAT, giao nhiều địa chỉ",
+    "platform": "API",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Use case",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Smoke, Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Mid",
+    "skills": "Đối chiếu nhóm đơn",
+    "catchesBugs": [],
+    "title": "Khách đặt tách đơn trả COD - Đặt 2 đơn giao hai nơi - Nhận nhóm đơn có hai đơn CONFIRMED cùng mã nhóm, giỏ được dọn",
+    "req": "REQ-SHP-11",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Tạo khách mới: POST http://localhost:4000/api/v1/test/users (header X-Test-Key: qa-secret-key) body {\"email\":\"shp01@shopqa.test\",\"fullName\":\"Khách Giao Hàng\"}; lưu accessToken vào {{tok}}; mật khẩu mặc định Customer@123",
+      "Tạo 4 địa chỉ bằng POST http://localhost:4000/api/v1/addresses (Authorization: Bearer {{tok}}), cùng receiverName \"Người Nhận\", phone 0912345678, street \"12 Lê Lợi\", ward \"Phường 1\", district \"Quận 1\", chỉ khác city: \"TP. Hồ Chí Minh\" (lưu id vào {{hcm}}), \"Bình Dương\" ({{bd}}), \"Cà Mau\" ({{cm}}), \"Hà Nội\" ({{hn}})",
+      "Thêm vào giỏ bằng POST http://localhost:4000/api/v1/cart/items (Bearer {{tok}}): body {\"productId\":14,\"quantity\":2} (AC-003); body {\"productId\":44,\"quantity\":1} (BK-003)"
+    ],
+    "steps": [
+      "Gọi POST http://localhost:4000/api/v1/checkout/split (Bearer {{tok}}) body {\"paymentMethod\":\"COD\",\"shipments\":[{\"addressId\":{{hcm}},\"items\":[{\"productId\":14,\"quantity\":1},{\"productId\":44,\"quantity\":1}]},{\"addressId\":{{bd}},\"items\":[{\"productId\":14,\"quantity\":1}]}]}",
+      "Gọi GET http://localhost:4000/api/v1/cart",
+      "Gọi GET http://localhost:4000/api/v1/orders/<code đơn 1>"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "HTTP 201; groupCode khớp ^GR\\d{11}$; orders có 2 phần tử, mỗi đơn status CONFIRMED và groupCode giống nhau; mã đơn khác nhau, đúng định dạng SQ + 11 chữ số; totals.total 357000"
+      },
+      {
+        "step": 2,
+        "text": "Giỏ trống, không còn mã giảm giá"
+      },
+      {
+        "step": 3,
+        "text": "group.index là 0; group.orderCodes có đủ 2 mã của nhóm"
+      }
+    ],
+    "id": "TC-SHP-026"
+  },
+  {
+    "module": "Phí ship, VAT, giao nhiều địa chỉ",
+    "platform": "API",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Giá trị biên",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Mid",
+    "skills": "Làm tròn tiền, phương pháp phần dư lớn nhất",
+    "catchesBugs": [
+      "B53"
+    ],
+    "title": "Khách dùng mã giảm 50.000 ₫ cho giỏ 3 cuốn giống nhau và tách thành 3 đơn - Xem trước - Phần giảm chia 16.667, 16.667, 16.666 và tổng đúng 50.000 ₫",
+    "req": "REQ-SHP-07, REQ-SHP-12",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Tạo khách mới: POST http://localhost:4000/api/v1/test/users (header X-Test-Key: qa-secret-key) body {\"email\":\"shp01@shopqa.test\",\"fullName\":\"Khách Giao Hàng\"}; lưu accessToken vào {{tok}}; mật khẩu mặc định Customer@123",
+      "Tạo 4 địa chỉ bằng POST http://localhost:4000/api/v1/addresses (Authorization: Bearer {{tok}}), cùng receiverName \"Người Nhận\", phone 0912345678, street \"12 Lê Lợi\", ward \"Phường 1\", district \"Quận 1\", chỉ khác city: \"TP. Hồ Chí Minh\" (lưu id vào {{hcm}}), \"Bình Dương\" ({{bd}}), \"Cà Mau\" ({{cm}}), \"Hà Nội\" ({{hn}})",
+      "Thêm vào giỏ bằng POST http://localhost:4000/api/v1/cart/items (Bearer {{tok}}): body {\"productId\":42,\"quantity\":3} (BK-001)",
+      "Áp mã: POST http://localhost:4000/api/v1/cart/coupon (Bearer {{tok}}) body {\"code\":\"GIAM50K\"}"
+    ],
+    "steps": [
+      "Gọi POST http://localhost:4000/api/v1/checkout/split/preview (Bearer {{tok}}) với 3 đơn giao tới {{hcm}}, {{hn}}, {{bd}}, mỗi đơn 1 BK-001",
+      "Cộng discount của 3 đơn"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "HTTP 200; discount của ba đơn lần lượt 16667, 16667, 16666 (phần dư 2 đồng cộng cho hai đơn đầu); totals.discount 50000"
+      },
+      {
+        "step": 2,
+        "text": "16667 + 16667 + 16666 = 50000, không lệch đồng nào"
+      }
+    ],
+    "id": "TC-SHP-027"
+  },
+  {
+    "module": "Phí ship, VAT, giao nhiều địa chỉ",
+    "platform": "API",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Giá trị biên",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Mid",
+    "skills": "Phân bổ giảm giá theo tỷ lệ, tính tay đối chiếu",
+    "catchesBugs": [],
+    "title": "Khách dùng WELCOME10 cho giỏ 717.000 ₫ và tách thành đơn 450.000 ₫ và 267.000 ₫ - Xem trước - Giảm giá chia 31.381 ₫ và 18.619 ₫, tổng 50.000 ₫",
+    "req": "REQ-SHP-12",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Tạo khách mới: POST http://localhost:4000/api/v1/test/users (header X-Test-Key: qa-secret-key) body {\"email\":\"shp01@shopqa.test\",\"fullName\":\"Khách Giao Hàng\"}; lưu accessToken vào {{tok}}; mật khẩu mặc định Customer@123",
+      "Tạo 4 địa chỉ bằng POST http://localhost:4000/api/v1/addresses (Authorization: Bearer {{tok}}), cùng receiverName \"Người Nhận\", phone 0912345678, street \"12 Lê Lợi\", ward \"Phường 1\", district \"Quận 1\", chỉ khác city: \"TP. Hồ Chí Minh\" (lưu id vào {{hcm}}), \"Bình Dương\" ({{bd}}), \"Cà Mau\" ({{cm}}), \"Hà Nội\" ({{hn}})",
+      "Thêm vào giỏ bằng POST http://localhost:4000/api/v1/cart/items (Bearer {{tok}}): body {\"productId\":49,\"quantity\":1} (BK-105); body {\"productId\":44,\"quantity\":3} (BK-003)",
+      "Áp mã: POST http://localhost:4000/api/v1/cart/coupon (Bearer {{tok}}) body {\"code\":\"WELCOME10\"}"
+    ],
+    "steps": [
+      "Gọi POST http://localhost:4000/api/v1/checkout/split/preview với đơn 1 tới {{hn}} (1 BK-105) và đơn 2 tới {{bd}} (3 BK-003)"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "HTTP 200; discount đơn 1 là 31381, đơn 2 là 18619 (50000 × 450000/717000 = 31380,75 nên phần dư 1 đồng thuộc đơn có phần thập phân lớn hơn); totals.discount 50000; totals.total 737000"
+      }
+    ],
+    "id": "TC-SHP-028"
+  },
+  {
+    "module": "Phí ship, VAT, giao nhiều địa chỉ",
+    "platform": "Web",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Use case",
+    "automation": "Cần tự động hóa",
+    "layer": "E2E",
+    "suite": "Smoke, Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Mid",
+    "skills": "Kiểm tra cập nhật tính tiền theo lựa chọn",
+    "catchesBugs": [],
+    "title": "Khách vào trang Thanh toán với địa chỉ nội thành - Chuyển giữa giao tiêu chuẩn và giao nhanh - Phí và tổng tiền đổi theo, hiện dòng VAT",
+    "req": "REQ-SHP-16",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Tạo khách mới: POST http://localhost:4000/api/v1/test/users (header X-Test-Key: qa-secret-key) body {\"email\":\"shp01@shopqa.test\",\"fullName\":\"Khách Giao Hàng\"}; lưu accessToken vào {{tok}}; mật khẩu mặc định Customer@123",
+      "Tạo 4 địa chỉ bằng POST http://localhost:4000/api/v1/addresses (Authorization: Bearer {{tok}}), cùng receiverName \"Người Nhận\", phone 0912345678, street \"12 Lê Lợi\", ward \"Phường 1\", district \"Quận 1\", chỉ khác city: \"TP. Hồ Chí Minh\" (lưu id vào {{hcm}}), \"Bình Dương\" ({{bd}}), \"Cà Mau\" ({{cm}}), \"Hà Nội\" ({{hn}})",
+      "Mở http://localhost:3000, đăng nhập shp01@shopqa.test / Customer@123 (đã tạo bằng API hỗ trợ test)",
+      "Thêm vào giỏ bằng POST http://localhost:4000/api/v1/cart/items (Bearer {{tok}}): body {\"productId\":14,\"quantity\":2} (AC-003); body {\"productId\":44,\"quantity\":1} (BK-003)",
+      "Đặt địa chỉ TP. Hồ Chí Minh làm mặc định"
+    ],
+    "steps": [
+      "Vào trang Giỏ hàng rồi nhấn Thanh toán",
+      "Quan sát khối cách giao hàng và khối tính tiền với Giao tiêu chuẩn",
+      "Chọn Giao nhanh"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "Trang Thanh toán mở; có hai lựa chọn Giao tiêu chuẩn và Giao nhanh (+25.000 ₫); khu vực hiển thị nội thành"
+      },
+      {
+        "step": 2,
+        "text": "Phí vận chuyển cơ bản 30.000 ₫, tổng 317.000 ₫, dòng \"Trong đó VAT đã gồm\" 24.965 ₫"
+      },
+      {
+        "step": 3,
+        "text": "Hiện thêm dòng Phụ phí giao nhanh 25.000 ₫; tổng 342.000 ₫; VAT đã gồm cập nhật theo (27.238 ₫)"
+      }
+    ],
+    "id": "TC-SHP-029"
+  },
+  {
+    "module": "Phí ship, VAT, giao nhiều địa chỉ",
+    "platform": "Web",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Bảng quyết định",
+    "automation": "Cần tự động hóa",
+    "layer": "E2E",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Mid",
+    "skills": "Ràng buộc giữa các lựa chọn trên giao diện",
+    "catchesBugs": [],
+    "title": "Khách chọn địa chỉ ở Cà Mau - Mở lựa chọn cách giao - Giao nhanh bị vô hiệu kèm lời giải thích, phí 60.000 ₫",
+    "req": "REQ-SHP-16, REQ-SHP-02",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Tạo khách mới: POST http://localhost:4000/api/v1/test/users (header X-Test-Key: qa-secret-key) body {\"email\":\"shp01@shopqa.test\",\"fullName\":\"Khách Giao Hàng\"}; lưu accessToken vào {{tok}}; mật khẩu mặc định Customer@123",
+      "Tạo 4 địa chỉ bằng POST http://localhost:4000/api/v1/addresses (Authorization: Bearer {{tok}}), cùng receiverName \"Người Nhận\", phone 0912345678, street \"12 Lê Lợi\", ward \"Phường 1\", district \"Quận 1\", chỉ khác city: \"TP. Hồ Chí Minh\" (lưu id vào {{hcm}}), \"Bình Dương\" ({{bd}}), \"Cà Mau\" ({{cm}}), \"Hà Nội\" ({{hn}})",
+      "Mở http://localhost:3000, đăng nhập shp01@shopqa.test / Customer@123 (đã tạo bằng API hỗ trợ test)",
+      "Thêm vào giỏ bằng POST http://localhost:4000/api/v1/cart/items (Bearer {{tok}}): body {\"productId\":14,\"quantity\":1} (AC-003)"
+    ],
+    "steps": [
+      "Vào trang Thanh toán, chọn địa chỉ Cà Mau",
+      "Thử chọn Giao nhanh",
+      "Chọn lại địa chỉ TP. Hồ Chí Minh rồi chọn Giao nhanh, sau đó đổi sang địa chỉ Cà Mau"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "Hiện khu vực vùng xa, phí vận chuyển 60.000 ₫, tổng 159.000 ₫"
+      },
+      {
+        "step": 2,
+        "text": "Tùy chọn Giao nhanh bị vô hiệu (không chọn được); hiện câu \"Giao nhanh không hỗ trợ khu vực vùng xa.\""
+      },
+      {
+        "step": 3,
+        "text": "Khi đổi sang địa chỉ vùng xa lúc đang chọn Giao nhanh: hệ thống không cho đặt hàng với tổ hợp không hợp lệ (hiện thông báo lỗi hoặc tự về giao tiêu chuẩn), không tạo đơn sai"
+      }
+    ],
+    "id": "TC-SHP-030"
+  },
+  {
+    "module": "Phí ship, VAT, giao nhiều địa chỉ",
+    "platform": "Web",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Use case",
+    "automation": "Manual",
+    "layer": "",
+    "suite": "Regression",
+    "noAutoReason": "Phải mở hộp thư Mailpit và đọc nội dung thư để đối chiếu",
+    "notes": "",
+    "level": "Mid",
+    "skills": "Kiểm tra thông báo email",
+    "catchesBugs": [],
+    "title": "Khách đặt đơn rồi mở email xác nhận - Xem dòng VAT trong thư - Số VAT đã gồm trùng với chi tiết đơn",
+    "req": "REQ-SHP-17",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Tạo khách mới: POST http://localhost:4000/api/v1/test/users (header X-Test-Key: qa-secret-key) body {\"email\":\"shp01@shopqa.test\",\"fullName\":\"Khách Giao Hàng\"}; lưu accessToken vào {{tok}}; mật khẩu mặc định Customer@123",
+      "Tạo 4 địa chỉ bằng POST http://localhost:4000/api/v1/addresses (Authorization: Bearer {{tok}}), cùng receiverName \"Người Nhận\", phone 0912345678, street \"12 Lê Lợi\", ward \"Phường 1\", district \"Quận 1\", chỉ khác city: \"TP. Hồ Chí Minh\" (lưu id vào {{hcm}}), \"Bình Dương\" ({{bd}}), \"Cà Mau\" ({{cm}}), \"Hà Nội\" ({{hn}})",
+      "Mở hộp thư Mailpit http://localhost:8025",
+      "Thêm vào giỏ bằng POST http://localhost:4000/api/v1/cart/items (Bearer {{tok}}): body {\"productId\":42,\"quantity\":1} (BK-001)"
+    ],
+    "steps": [
+      "Đặt đơn COD qua API (POST /orders) tới {{hcm}}, lưu vatAmount",
+      "Trong Mailpit mở thư [ShopQA] Xác nhận đơn hàng của đơn vừa tạo"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "HTTP 201; vatAmount 8870"
+      },
+      {
+        "step": 2,
+        "text": "Thư có dòng \"Trong đó VAT đã gồm: 8.870 ₫\" trùng chi tiết đơn; tổng thanh toán 159.000 ₫"
+      }
+    ],
+    "id": "TC-SHP-031"
+  },
+  {
+    "module": "Phí ship, VAT, giao nhiều địa chỉ",
+    "platform": "API",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Giá trị biên",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Senior",
+    "skills": "Ngưỡng tính trên từng đơn, không trên tổng",
+    "catchesBugs": [
+      "B51"
+    ],
+    "title": "Khách có giỏ 717.000 ₫ tách thành hai đơn đều dưới 500.000 ₫ - Xem trước tách đơn không dùng mã - Mỗi đơn vẫn tính phí cơ bản vì ngưỡng xét theo từng đơn",
+    "req": "REQ-SHP-13",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Tạo khách mới: POST http://localhost:4000/api/v1/test/users (header X-Test-Key: qa-secret-key) body {\"email\":\"shp01@shopqa.test\",\"fullName\":\"Khách Giao Hàng\"}; lưu accessToken vào {{tok}}; mật khẩu mặc định Customer@123",
+      "Tạo 4 địa chỉ bằng POST http://localhost:4000/api/v1/addresses (Authorization: Bearer {{tok}}), cùng receiverName \"Người Nhận\", phone 0912345678, street \"12 Lê Lợi\", ward \"Phường 1\", district \"Quận 1\", chỉ khác city: \"TP. Hồ Chí Minh\" (lưu id vào {{hcm}}), \"Bình Dương\" ({{bd}}), \"Cà Mau\" ({{cm}}), \"Hà Nội\" ({{hn}})",
+      "Thêm vào giỏ bằng POST http://localhost:4000/api/v1/cart/items (Bearer {{tok}}): body {\"productId\":49,\"quantity\":1} (BK-105); body {\"productId\":44,\"quantity\":3} (BK-003)"
+    ],
+    "steps": [
+      "Gọi POST http://localhost:4000/api/v1/checkout/split/preview với đơn 1 tới {{hn}} (1 BK-105, 450.000 ₫) và đơn 2 tới {{bd}} (3 BK-003, 267.000 ₫)",
+      "Gọi lại preview đơn thường (POST /checkout/preview) với cả giỏ tới {{hn}}"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "HTTP 200; đơn 1 baseShippingFee 30000; đơn 2 baseShippingFee 40000; totals.shippingFee 70000; totals.total 787000 (dù cả giỏ vượt 500.000 ₫, không đơn nào đủ ngưỡng)"
+      },
+      {
+        "step": 2,
+        "text": "Đơn thường cả giỏ 717.000 ₫ có baseShippingFee 0 (đạt ngưỡng), total 717000: tách đơn làm mất ưu đãi miễn phí là đúng quy tắc"
+      }
+    ],
+    "id": "TC-SHP-032"
+  },
+  {
+    "module": "Phí ship, VAT, giao nhiều địa chỉ",
+    "platform": "API",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Giá trị biên",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Senior",
+    "skills": "Hỗn hợp hai nhánh ngưỡng",
+    "catchesBugs": [],
+    "title": "Khách tách đơn trong đó một đơn đạt ngưỡng miễn phí - Xem trước với đơn 890.000 ₫ và đơn 99.000 ₫ - Chỉ đơn đạt ngưỡng được miễn phí cơ bản",
+    "req": "REQ-SHP-13",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Tạo khách mới: POST http://localhost:4000/api/v1/test/users (header X-Test-Key: qa-secret-key) body {\"email\":\"shp01@shopqa.test\",\"fullName\":\"Khách Giao Hàng\"}; lưu accessToken vào {{tok}}; mật khẩu mặc định Customer@123",
+      "Tạo 4 địa chỉ bằng POST http://localhost:4000/api/v1/addresses (Authorization: Bearer {{tok}}), cùng receiverName \"Người Nhận\", phone 0912345678, street \"12 Lê Lợi\", ward \"Phường 1\", district \"Quận 1\", chỉ khác city: \"TP. Hồ Chí Minh\" (lưu id vào {{hcm}}), \"Bình Dương\" ({{bd}}), \"Cà Mau\" ({{cm}}), \"Hà Nội\" ({{hn}})",
+      "Thêm vào giỏ bằng POST http://localhost:4000/api/v1/cart/items (Bearer {{tok}}): body {\"productId\":25,\"quantity\":1} (FM-004); body {\"productId\":14,\"quantity\":1} (AC-003)"
+    ],
+    "steps": [
+      "Gọi POST http://localhost:4000/api/v1/checkout/split/preview với đơn 1 tới {{hcm}} (1 FM-004) và đơn 2 tới {{bd}} (1 AC-003)"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "HTTP 200; đơn 1 baseShippingFee 0, total 890000; đơn 2 baseShippingFee 40000, total 139000; totals.shippingFee 40000; totals.total 1029000"
+      }
+    ],
+    "id": "TC-SHP-033"
+  },
+  {
+    "module": "Phí ship, VAT, giao nhiều địa chỉ",
+    "platform": "API",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Bảng quyết định",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Senior",
+    "skills": "Kết hợp mã miễn phí, vùng và cách giao",
+    "catchesBugs": [
+      "B54"
+    ],
+    "title": "Khách dùng FREESHIP cho giỏ tách hai đơn, một đơn giao nhanh - Xem trước - Phí cơ bản cả hai đơn bằng 0, phụ phí giao nhanh của đơn có chọn vẫn tính",
+    "req": "REQ-SHP-03, REQ-SHP-13",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Tạo khách mới: POST http://localhost:4000/api/v1/test/users (header X-Test-Key: qa-secret-key) body {\"email\":\"shp01@shopqa.test\",\"fullName\":\"Khách Giao Hàng\"}; lưu accessToken vào {{tok}}; mật khẩu mặc định Customer@123",
+      "Tạo 4 địa chỉ bằng POST http://localhost:4000/api/v1/addresses (Authorization: Bearer {{tok}}), cùng receiverName \"Người Nhận\", phone 0912345678, street \"12 Lê Lợi\", ward \"Phường 1\", district \"Quận 1\", chỉ khác city: \"TP. Hồ Chí Minh\" (lưu id vào {{hcm}}), \"Bình Dương\" ({{bd}}), \"Cà Mau\" ({{cm}}), \"Hà Nội\" ({{hn}})",
+      "Thêm vào giỏ bằng POST http://localhost:4000/api/v1/cart/items (Bearer {{tok}}): body {\"productId\":14,\"quantity\":2} (AC-003); body {\"productId\":44,\"quantity\":1} (BK-003)",
+      "Áp mã: POST http://localhost:4000/api/v1/cart/coupon (Bearer {{tok}}) body {\"code\":\"FREESHIP\"}"
+    ],
+    "steps": [
+      "Gọi POST http://localhost:4000/api/v1/checkout/split/preview với đơn 1 tới {{hcm}} deliveryMethod EXPRESS (1 AC-003, 1 BK-003) và đơn 2 tới {{bd}} (1 AC-003)"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "HTTP 200; đơn 1 baseShippingFee 0, expressFee 25000, shippingFee 25000; đơn 2 baseShippingFee 0, expressFee 0, shippingFee 0; discount cả hai 0"
+      }
+    ],
+    "id": "TC-SHP-034"
+  },
+  {
+    "module": "Phí ship, VAT, giao nhiều địa chỉ",
+    "platform": "API",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Use case",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Senior",
+    "skills": "Đối chiếu API với DB",
+    "catchesBugs": [],
+    "title": "Khách đặt tách đơn có mã WELCOME10 rồi xem DB - Lượt dùng mã chỉ tăng 1 cho cả nhóm - Tổng giảm giá các đơn bằng giảm giá tính trên cả giỏ",
+    "req": "REQ-SHP-12, REQ-SHP-18",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Tạo khách mới: POST http://localhost:4000/api/v1/test/users (header X-Test-Key: qa-secret-key) body {\"email\":\"shp01@shopqa.test\",\"fullName\":\"Khách Giao Hàng\"}; lưu accessToken vào {{tok}}; mật khẩu mặc định Customer@123",
+      "Tạo 4 địa chỉ bằng POST http://localhost:4000/api/v1/addresses (Authorization: Bearer {{tok}}), cùng receiverName \"Người Nhận\", phone 0912345678, street \"12 Lê Lợi\", ward \"Phường 1\", district \"Quận 1\", chỉ khác city: \"TP. Hồ Chí Minh\" (lưu id vào {{hcm}}), \"Bình Dương\" ({{bd}}), \"Cà Mau\" ({{cm}}), \"Hà Nội\" ({{hn}})",
+      "Kết nối được DB shopqa (localhost:5432) bằng user chỉ đọc qa_readonly / Readonly@123 (Adminer http://localhost:8080 hoặc DBeaver)",
+      "Thêm vào giỏ bằng POST http://localhost:4000/api/v1/cart/items (Bearer {{tok}}): body {\"productId\":49,\"quantity\":1} (BK-105); body {\"productId\":44,\"quantity\":3} (BK-003)",
+      "Áp mã: POST http://localhost:4000/api/v1/cart/coupon (Bearer {{tok}}) body {\"code\":\"WELCOME10\"}",
+      "Ghi lại used_count hiện tại: SELECT used_count FROM coupons WHERE code='WELCOME10'"
+    ],
+    "steps": [
+      "Gọi POST http://localhost:4000/api/v1/checkout/split (Bearer {{tok}}) body {\"paymentMethod\":\"COD\",\"shipments\":[{\"addressId\":{{hn}},\"items\":[{\"productId\":49,\"quantity\":1}]},{\"addressId\":{{bd}},\"items\":[{\"productId\":44,\"quantity\":3}]}]}",
+      "Truy vấn lại used_count của WELCOME10",
+      "Truy vấn SELECT order_code, discount FROM orders WHERE group_code='<groupCode>' ORDER BY group_index (hoặc lấy discount từ phản hồi)",
+      "Truy vấn SELECT count(*) FROM coupon_usages WHERE order_id IN (SELECT id FROM orders WHERE group_code='<groupCode>')"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "HTTP 201; hai đơn có discount 31381 và 18619"
+      },
+      {
+        "step": 2,
+        "text": "used_count tăng đúng 1 so với trước (một lượt cho cả nhóm, không phải 2)"
+      },
+      {
+        "step": 3,
+        "text": "Hai discount cộng lại bằng 50000"
+      },
+      {
+        "step": 4,
+        "text": "Có đúng 1 dòng coupon_usages cho nhóm"
+      }
+    ],
+    "id": "TC-SHP-035"
+  },
+  {
+    "module": "Phí ship, VAT, giao nhiều địa chỉ",
+    "platform": "API",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Chuyển trạng thái",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Senior",
+    "skills": "Chuyển trạng thái đơn trong nhóm, đối chiếu DB",
+    "catchesBugs": [
+      "B55"
+    ],
+    "title": "Khách hủy lần lượt hai đơn trong một nhóm dùng mã giảm giá - Hủy đơn thứ nhất rồi đơn thứ hai - Lượt dùng mã chỉ được trả lại khi hủy hết đơn trong nhóm",
+    "req": "REQ-SHP-12, REQ-SHP-14",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Tạo khách mới: POST http://localhost:4000/api/v1/test/users (header X-Test-Key: qa-secret-key) body {\"email\":\"shp01@shopqa.test\",\"fullName\":\"Khách Giao Hàng\"}; lưu accessToken vào {{tok}}; mật khẩu mặc định Customer@123",
+      "Tạo 4 địa chỉ bằng POST http://localhost:4000/api/v1/addresses (Authorization: Bearer {{tok}}), cùng receiverName \"Người Nhận\", phone 0912345678, street \"12 Lê Lợi\", ward \"Phường 1\", district \"Quận 1\", chỉ khác city: \"TP. Hồ Chí Minh\" (lưu id vào {{hcm}}), \"Bình Dương\" ({{bd}}), \"Cà Mau\" ({{cm}}), \"Hà Nội\" ({{hn}})",
+      "Kết nối được DB shopqa (localhost:5432) bằng user chỉ đọc qa_readonly / Readonly@123 (Adminer http://localhost:8080 hoặc DBeaver)",
+      "Thêm vào giỏ bằng POST http://localhost:4000/api/v1/cart/items (Bearer {{tok}}): body {\"productId\":49,\"quantity\":1} (BK-105); body {\"productId\":44,\"quantity\":3} (BK-003)",
+      "Áp mã: POST http://localhost:4000/api/v1/cart/coupon (Bearer {{tok}}) body {\"code\":\"WELCOME10\"}",
+      "Đặt tách đơn COD (POST /checkout/split) thành đơn 1 tới {{hn}} (1 BK-105) và đơn 2 tới {{bd}} (3 BK-003); lưu mã hai đơn và groupCode; ghi used_count của WELCOME10 (U)"
+    ],
+    "steps": [
+      "Gọi POST http://localhost:4000/api/v1/orders/<mã đơn 2>/cancel (Bearer {{tok}}) body {\"reason\":\"Đổi ý một đơn\"}",
+      "Truy vấn used_count của WELCOME10",
+      "Gọi POST /orders/<mã đơn 1>/cancel body {\"reason\":\"Đổi ý đơn còn lại\"}",
+      "Truy vấn used_count của WELCOME10",
+      "Gọi GET http://localhost:4000/api/v1/checkout/groups/<groupCode>"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "HTTP 200; đơn 2 trạng thái CANCELLED"
+      },
+      {
+        "step": 2,
+        "text": "used_count vẫn bằng U (đơn 1 còn hiệu lực nên chưa trả mã)"
+      },
+      {
+        "step": 3,
+        "text": "HTTP 200; đơn 1 CANCELLED"
+      },
+      {
+        "step": 4,
+        "text": "used_count bằng U - 1 (mọi đơn trong nhóm đã hủy nên mã được trả)"
+      },
+      {
+        "step": 5,
+        "text": "HTTP 200; cả hai đơn CANCELLED; totals.activeTotal bằng 0; totals.total vẫn là tổng tiền ban đầu"
+      }
+    ],
+    "id": "TC-SHP-036"
+  },
+  {
+    "module": "Phí ship, VAT, giao nhiều địa chỉ",
+    "platform": "API",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Giá trị biên",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Senior",
+    "skills": "Hạn mức tính theo từng đơn",
+    "catchesBugs": [],
+    "title": "Khách có giỏ 2 chiếc LT-001 giá 17.490.000 ₫ - Đặt COD một đơn rồi đặt COD tách thành 2 đơn - Đơn gộp vượt hạn mức COD, hai đơn riêng đều hợp lệ",
+    "req": "REQ-SHP-11",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Tạo khách mới: POST http://localhost:4000/api/v1/test/users (header X-Test-Key: qa-secret-key) body {\"email\":\"shp01@shopqa.test\",\"fullName\":\"Khách Giao Hàng\"}; lưu accessToken vào {{tok}}; mật khẩu mặc định Customer@123",
+      "Tạo 4 địa chỉ bằng POST http://localhost:4000/api/v1/addresses (Authorization: Bearer {{tok}}), cùng receiverName \"Người Nhận\", phone 0912345678, street \"12 Lê Lợi\", ward \"Phường 1\", district \"Quận 1\", chỉ khác city: \"TP. Hồ Chí Minh\" (lưu id vào {{hcm}}), \"Bình Dương\" ({{bd}}), \"Cà Mau\" ({{cm}}), \"Hà Nội\" ({{hn}})",
+      "Thêm vào giỏ bằng POST http://localhost:4000/api/v1/cart/items (Bearer {{tok}}): body {\"productId\":7,\"quantity\":2} (LT-001)"
+    ],
+    "steps": [
+      "Gọi POST http://localhost:4000/api/v1/orders (Bearer {{tok}}) body {\"addressId\":{{hcm}},\"paymentMethod\":\"COD\"}",
+      "Gọi POST /checkout/split body có 2 đơn giao tới {{hcm}} và {{hn}}, mỗi đơn 1 LT-001, paymentMethod COD"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "HTTP 422, mã COD_LIMIT (tổng 34.980.000 ₫ vượt 20.000.000 ₫)"
+      },
+      {
+        "step": 2,
+        "text": "HTTP 201; hai đơn, mỗi đơn total 17490000 (đạt ngưỡng miễn phí cơ bản) và status CONFIRMED (hạn mức COD tính cho từng đơn)"
+      }
+    ],
+    "id": "TC-SHP-037"
+  },
+  {
+    "module": "Phí ship, VAT, giao nhiều địa chỉ",
+    "platform": "API",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Chuyển trạng thái",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Senior",
+    "skills": "Thanh toán độc lập theo từng đơn",
+    "catchesBugs": [],
+    "title": "Khách đặt tách đơn thanh toán thẻ - Đặt 2 đơn - Cả hai ở trạng thái chờ thanh toán, thanh toán riêng từng đơn",
+    "req": "REQ-SHP-11",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Tạo khách mới: POST http://localhost:4000/api/v1/test/users (header X-Test-Key: qa-secret-key) body {\"email\":\"shp01@shopqa.test\",\"fullName\":\"Khách Giao Hàng\"}; lưu accessToken vào {{tok}}; mật khẩu mặc định Customer@123",
+      "Tạo 4 địa chỉ bằng POST http://localhost:4000/api/v1/addresses (Authorization: Bearer {{tok}}), cùng receiverName \"Người Nhận\", phone 0912345678, street \"12 Lê Lợi\", ward \"Phường 1\", district \"Quận 1\", chỉ khác city: \"TP. Hồ Chí Minh\" (lưu id vào {{hcm}}), \"Bình Dương\" ({{bd}}), \"Cà Mau\" ({{cm}}), \"Hà Nội\" ({{hn}})",
+      "Thêm vào giỏ bằng POST http://localhost:4000/api/v1/cart/items (Bearer {{tok}}): body {\"productId\":14,\"quantity\":2} (AC-003); body {\"productId\":44,\"quantity\":1} (BK-003)"
+    ],
+    "steps": [
+      "Gọi POST /checkout/split với paymentMethod CARD, 2 đơn giao",
+      "Gọi POST /orders/<mã đơn 1>/pay rồi thanh toán bằng thẻ test 4111111111111111 qua MockPay",
+      "Gọi GET /checkout/groups/<groupCode>"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "HTTP 201; cả hai đơn PENDING_PAYMENT, mỗi đơn có paymentDeadline riêng"
+      },
+      {
+        "step": 2,
+        "text": "Đơn 1 chuyển CONFIRMED sau khi thanh toán"
+      },
+      {
+        "step": 3,
+        "text": "Đơn 1 CONFIRMED, đơn 2 vẫn PENDING_PAYMENT; totals.activeTotal bằng tổng cả hai đơn"
+      }
+    ],
+    "id": "TC-SHP-038"
+  },
+  {
+    "module": "Phí ship, VAT, giao nhiều địa chỉ",
+    "platform": "API",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Use case",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Senior",
+    "skills": "Tính nhất quán giữa xem trước và đặt thật",
+    "catchesBugs": [],
+    "title": "Khách đã xem trước rồi đặt thật - So sánh số tiền xem trước với đơn đã tạo - Từng khoản (giảm giá, phí ship, VAT, tổng) trùng nhau",
+    "req": "REQ-SHP-08",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Tạo khách mới: POST http://localhost:4000/api/v1/test/users (header X-Test-Key: qa-secret-key) body {\"email\":\"shp01@shopqa.test\",\"fullName\":\"Khách Giao Hàng\"}; lưu accessToken vào {{tok}}; mật khẩu mặc định Customer@123",
+      "Tạo 4 địa chỉ bằng POST http://localhost:4000/api/v1/addresses (Authorization: Bearer {{tok}}), cùng receiverName \"Người Nhận\", phone 0912345678, street \"12 Lê Lợi\", ward \"Phường 1\", district \"Quận 1\", chỉ khác city: \"TP. Hồ Chí Minh\" (lưu id vào {{hcm}}), \"Bình Dương\" ({{bd}}), \"Cà Mau\" ({{cm}}), \"Hà Nội\" ({{hn}})",
+      "Thêm vào giỏ bằng POST http://localhost:4000/api/v1/cart/items (Bearer {{tok}}): body {\"productId\":49,\"quantity\":1} (BK-105); body {\"productId\":44,\"quantity\":3} (BK-003)",
+      "Áp mã: POST http://localhost:4000/api/v1/cart/coupon (Bearer {{tok}}) body {\"code\":\"WELCOME10\"}"
+    ],
+    "steps": [
+      "Gọi POST /checkout/split/preview với 2 đơn giao ({{hn}} giao nhanh: 1 BK-105; {{bd}}: 3 BK-003); lưu kết quả",
+      "Gọi POST /checkout/split cùng nội dung với paymentMethod COD",
+      "So sánh từng đơn và totals giữa hai phản hồi"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "HTTP 200"
+      },
+      {
+        "step": 2,
+        "text": "HTTP 201"
+      },
+      {
+        "step": 3,
+        "text": "Với mỗi đơn: subtotal, discount, shippingFee, vatAmount, total giống hệt; tổng cộng giống hệt; thứ tự đơn giữ nguyên"
+      }
+    ],
+    "id": "TC-SHP-039"
+  },
+  {
+    "module": "Phí ship, VAT, giao nhiều địa chỉ",
+    "platform": "API",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Negative",
+    "technique": "Phân vùng tương đương",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Senior",
+    "skills": "Kiểm tra quyền truy cập theo chủ sở hữu",
+    "catchesBugs": [],
+    "title": "Khách xem nhóm đơn của người khác hoặc dùng mã nhóm sai định dạng - Gọi GET nhóm đơn - Cả hai trả 404",
+    "req": "REQ-SHP-14",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Tạo khách mới: POST http://localhost:4000/api/v1/test/users (header X-Test-Key: qa-secret-key) body {\"email\":\"shp01@shopqa.test\",\"fullName\":\"Khách Giao Hàng\"}; lưu accessToken vào {{tok}}; mật khẩu mặc định Customer@123",
+      "Tạo 4 địa chỉ bằng POST http://localhost:4000/api/v1/addresses (Authorization: Bearer {{tok}}), cùng receiverName \"Người Nhận\", phone 0912345678, street \"12 Lê Lợi\", ward \"Phường 1\", district \"Quận 1\", chỉ khác city: \"TP. Hồ Chí Minh\" (lưu id vào {{hcm}}), \"Bình Dương\" ({{bd}}), \"Cà Mau\" ({{cm}}), \"Hà Nội\" ({{hn}})",
+      "Thêm vào giỏ bằng POST http://localhost:4000/api/v1/cart/items (Bearer {{tok}}): body {\"productId\":14,\"quantity\":2} (AC-003)",
+      "Đặt tách đơn COD thành 2 đơn; lưu groupCode. Tạo thêm khách thứ hai shp02@shopqa.test bằng POST /test/users; lưu accessToken vào {{tok2}}"
+    ],
+    "steps": [
+      "Gọi GET /checkout/groups/<groupCode> với Bearer {{tok2}}",
+      "Gọi GET /checkout/groups/abc với Bearer {{tok}}",
+      "Gọi GET /checkout/groups/<groupCode> với Bearer {{tok}}",
+      "Gọi GET /checkout/groups/<groupCode> không có Authorization"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "HTTP 404, thông báo \"Không tìm thấy nhóm đơn hàng\" (không lộ sự tồn tại)"
+      },
+      {
+        "step": 2,
+        "text": "HTTP 404"
+      },
+      {
+        "step": 3,
+        "text": "HTTP 200"
+      },
+      {
+        "step": 4,
+        "text": "HTTP 401"
+      }
+    ],
+    "id": "TC-SHP-040"
+  },
+  {
+    "module": "Phí ship, VAT, giao nhiều địa chỉ",
+    "platform": "DB",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Kinh nghiệm",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "Bổ sung: tổng vat_amount của dòng cộng với VAT phí ship phải bằng vat_amount đơn.",
+    "level": "Senior",
+    "skills": "Truy vấn đối soát tổng, ràng buộc toàn vẹn",
+    "catchesBugs": [],
+    "title": "Quản trị đối soát dữ liệu tiền của các đơn mới - Chạy truy vấn kiểm tra ràng buộc cộng tổng - Không có dòng vi phạm",
+    "req": "REQ-SHP-18",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Tạo khách mới: POST http://localhost:4000/api/v1/test/users (header X-Test-Key: qa-secret-key) body {\"email\":\"shp01@shopqa.test\",\"fullName\":\"Khách Giao Hàng\"}; lưu accessToken vào {{tok}}; mật khẩu mặc định Customer@123",
+      "Tạo 4 địa chỉ bằng POST http://localhost:4000/api/v1/addresses (Authorization: Bearer {{tok}}), cùng receiverName \"Người Nhận\", phone 0912345678, street \"12 Lê Lợi\", ward \"Phường 1\", district \"Quận 1\", chỉ khác city: \"TP. Hồ Chí Minh\" (lưu id vào {{hcm}}), \"Bình Dương\" ({{bd}}), \"Cà Mau\" ({{cm}}), \"Hà Nội\" ({{hn}})",
+      "Kết nối được DB shopqa (localhost:5432) bằng user chỉ đọc qa_readonly / Readonly@123 (Adminer http://localhost:8080 hoặc DBeaver)",
+      "Đã đặt: 1 đơn thường giao nhanh đến Bình Dương có mã WELCOME10 và 1 nhóm tách 3 đơn có mã GIAM50K (3 BK-001)"
+    ],
+    "steps": [
+      "Chạy SELECT code FROM orders WHERE base_shipping_fee IS NOT NULL AND (shipping_fee <> base_shipping_fee + express_fee OR total <> subtotal - discount + shipping_fee)",
+      "Chạy SELECT o.code FROM orders o JOIN order_items i ON i.order_id=o.id WHERE o.vat_amount IS NOT NULL GROUP BY o.id, o.discount HAVING SUM(i.discount_share) <> o.discount",
+      "Chạy SELECT group_code, count(*) FROM orders WHERE group_code IS NOT NULL GROUP BY group_code HAVING count(*) < 2"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "Không có dòng nào (phí ship và tổng khớp công thức)"
+      },
+      {
+        "step": 2,
+        "text": "Không có dòng nào (tổng discount_share các dòng bằng discount của đơn)"
+      },
+      {
+        "step": 3,
+        "text": "Không có dòng nào (mỗi nhóm có ít nhất 2 đơn)"
+      }
+    ],
+    "id": "TC-SHP-041"
+  },
+  {
+    "module": "Phí ship, VAT, giao nhiều địa chỉ",
+    "platform": "API",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Pairwise",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "Năm yếu tố: vùng (3) × cách giao (2) × thanh toán (2) × mã giảm giá (3) × cỡ giỏ (2) = 72 tổ hợp; loại tổ hợp vùng xa + giao nhanh (không hợp lệ, có case riêng); pairwise rút còn 9 hàng phủ mọi cặp giá trị hợp lệ. Cỡ giỏ S dưới ngưỡng miễn phí, L trên ngưỡng. Script scripts/race/pairwise-shipping.mjs sinh và chạy bộ này tự động.",
+    "level": "Senior",
+    "skills": "Thiết kế pairwise có ràng buộc, rút gọn từ 72 tổ hợp",
+    "catchesBugs": [],
+    "title": "Khách thử nhiều tổ hợp vùng, cách giao, thanh toán, mã giảm giá và cỡ giỏ - Chạy bộ pairwise 9 hàng - Mọi hàng khớp công thức phí ship và VAT",
+    "req": "REQ-SHP-01, REQ-SHP-02, REQ-SHP-03, REQ-SHP-05, REQ-SHP-06",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Tạo khách mới: POST http://localhost:4000/api/v1/test/users (header X-Test-Key: qa-secret-key) body {\"email\":\"shp01@shopqa.test\",\"fullName\":\"Khách Giao Hàng\"}; lưu accessToken vào {{tok}}; mật khẩu mặc định Customer@123",
+      "Tạo 4 địa chỉ bằng POST http://localhost:4000/api/v1/addresses (Authorization: Bearer {{tok}}), cùng receiverName \"Người Nhận\", phone 0912345678, street \"12 Lê Lợi\", ward \"Phường 1\", district \"Quận 1\", chỉ khác city: \"TP. Hồ Chí Minh\" (lưu id vào {{hcm}}), \"Bình Dương\" ({{bd}}), \"Cà Mau\" ({{cm}}), \"Hà Nội\" ({{hn}})",
+      "Với mỗi hàng bảng bên dưới: làm trống giỏ (DELETE /cart), thêm hàng theo cỡ giỏ (S: AC-003 ×3; L: FM-004 ×1), áp mã nếu có. Lưu ý WELCOME10 chỉ dùng được 1 lần cho mỗi khách: mỗi hàng dùng mã này cần một khách mới (POST /test/users)"
+    ],
+    "steps": [
+      "Bộ dữ liệu: 9 hàng (vùng, cách giao, thanh toán, mã, cỡ giỏ) theo bảng trong cột Kết quả mong đợi",
+      "Với mỗi hàng: gọi POST /checkout/preview với địa chỉ của vùng ({{hcm}} nội thành, {{bd}} tỉnh, {{cm}} vùng xa) và deliveryMethod của hàng",
+      "Với mỗi hàng: đặt hàng thật bằng POST /orders với paymentMethod của hàng và so với phản hồi xem trước"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "Bảng hàng: Hàng 1: vùng INNER, STANDARD, COD, không mã, giỏ 297.000 ₫ (AC-003 ×3) → giảm 0, phí cơ bản 30.000, phụ phí 0, tổng 327.000, VAT 29.727 | Hàng 2: vùng INNER, EXPRESS, CARD, FREESHIP, giỏ 890.000 ₫ (FM-004 ×1) → giảm 0, phí cơ bản 0, phụ phí 25.000, tổng 915.000, VAT 83.182 | Hàng 3: vùng PROVINCE, STANDARD, COD, WELCOME10, giỏ 890.000 ₫ (FM-004 ×1) → giảm 50.000, phí cơ bản 0, phụ phí 0, tổng 840.000, VAT 76.364 | Hàng 4: vùng PROVINCE, EXPRESS, CARD, không mã, giỏ 297.000 ₫ (AC-003 ×3) → giảm 0, phí cơ bản 40.000, phụ phí 25.000, tổng 362.000, VAT 32.909 | Hàng 5: vùng REMOTE, STANDARD, COD, FREESHIP, giỏ 297.000 ₫ (AC-003 ×3) → giảm 0, phí cơ bản 0, phụ phí 0, tổng 297.000, VAT 27.000 | Hàng 6: vùng REMOTE, STANDARD, CARD, không mã, giỏ 890.000 ₫ (FM-004 ×1) → giảm 0, phí cơ bản 0, phụ phí 0, tổng 890.000, VAT 80.909 | Hàng 7: vùng INNER, EXPRESS, COD, WELCOME10, giỏ 297.000 ₫ (AC-003 ×3) → giảm 29.700, phí cơ bản 30.000, phụ phí 25.000, tổng 322.300, VAT 29.300 | Hàng 8: vùng REMOTE, STANDARD, CARD, WELCOME10, giỏ 297.000 ₫ (AC-003 ×3) → giảm 29.700, phí cơ bản 60.000, phụ phí 0, tổng 327.300, VAT 29.755 | Hàng 9: vùng PROVINCE, STANDARD, COD, FREESHIP, giỏ 297.000 ₫ (AC-003 ×3) → giảm 0, phí cơ bản 0, phụ phí 0, tổng 297.000, VAT 27.000"
+      },
+      {
+        "step": 2,
+        "text": "Mỗi hàng: baseShippingFee, expressFee, discount, total, vatAmount đúng theo bảng ở bước 1"
+      },
+      {
+        "step": 3,
+        "text": "Số tiền đơn thật trùng xem trước; phương thức thanh toán không làm đổi phí ship hay VAT; đơn COD CONFIRMED, đơn CARD PENDING_PAYMENT"
+      }
+    ],
+    "id": "TC-SHP-042"
+  },
+  {
+    "module": "Phí ship, VAT, giao nhiều địa chỉ",
+    "platform": "API",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Giá trị biên",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Senior",
+    "skills": "Bất biến tổng khi chia nhỏ dần",
+    "catchesBugs": [
+      "B53"
+    ],
+    "title": "Khách đặt cùng một giỏ với tổng cộng nhiều đơn tách - Tách đơn vào 2, 3, 4 rồi 5 đơn giao - Tổng giảm giá, tổng phí ship, tổng VAT luôn khớp tính tay",
+    "req": "REQ-SHP-07, REQ-SHP-12, REQ-SHP-18",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Tạo khách mới: POST http://localhost:4000/api/v1/test/users (header X-Test-Key: qa-secret-key) body {\"email\":\"shp01@shopqa.test\",\"fullName\":\"Khách Giao Hàng\"}; lưu accessToken vào {{tok}}; mật khẩu mặc định Customer@123",
+      "Tạo 4 địa chỉ bằng POST http://localhost:4000/api/v1/addresses (Authorization: Bearer {{tok}}), cùng receiverName \"Người Nhận\", phone 0912345678, street \"12 Lê Lợi\", ward \"Phường 1\", district \"Quận 1\", chỉ khác city: \"TP. Hồ Chí Minh\" (lưu id vào {{hcm}}), \"Bình Dương\" ({{bd}}), \"Cà Mau\" ({{cm}}), \"Hà Nội\" ({{hn}})",
+      "Thêm vào giỏ bằng POST http://localhost:4000/api/v1/cart/items (Bearer {{tok}}): body {\"productId\":42,\"quantity\":5} (BK-001); body {\"productId\":14,\"quantity\":4} (AC-003)",
+      "Áp mã: POST http://localhost:4000/api/v1/cart/coupon (Bearer {{tok}}) body {\"code\":\"WELCOME10\"}"
+    ],
+    "steps": [
+      "Gọi split/preview chia giỏ (5 BK-001 và 4 AC-003, tổng 1.041.000 ₫, giảm giá 50.000 ₫) vào 2 đơn giao, ghi tổng discount",
+      "Lặp lại với 3, 4, 5 đơn giao (chia số lượng gần đều, dùng 2 địa chỉ luân phiên)",
+      "Với mỗi lần: cộng discount các đơn, cộng vatAmount các đơn, so với totals"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "totals.discount đúng 50000"
+      },
+      {
+        "step": 2,
+        "text": "Cả bốn lần totals.discount đúng 50000 (dù chia thành bao nhiêu phần, tổng vẫn không lệch đồng nào)"
+      },
+      {
+        "step": 3,
+        "text": "Σ discount các đơn bằng totals.discount; Σ vatAmount các đơn bằng totals.vatAmount; Σ total các đơn bằng totals.total"
+      }
+    ],
+    "id": "TC-SHP-043"
+  },
+  {
+    "module": "Phí ship, VAT, giao nhiều địa chỉ",
+    "platform": "Web",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Use case",
+    "automation": "Cần tự động hóa",
+    "layer": "E2E",
+    "suite": "Smoke, Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Senior",
+    "skills": "Luồng giao diện phức tạp: cân đối số lượng, xem trước, đặt",
+    "catchesBugs": [],
+    "title": "Khách bật Giao đến nhiều địa chỉ trên trang Thanh toán - Chia hàng cho hai địa chỉ và đặt - Chuyển sang trang kết quả liệt kê các đơn của nhóm",
+    "req": "REQ-SHP-16, REQ-SHP-11",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Tạo khách mới: POST http://localhost:4000/api/v1/test/users (header X-Test-Key: qa-secret-key) body {\"email\":\"shp01@shopqa.test\",\"fullName\":\"Khách Giao Hàng\"}; lưu accessToken vào {{tok}}; mật khẩu mặc định Customer@123",
+      "Tạo 4 địa chỉ bằng POST http://localhost:4000/api/v1/addresses (Authorization: Bearer {{tok}}), cùng receiverName \"Người Nhận\", phone 0912345678, street \"12 Lê Lợi\", ward \"Phường 1\", district \"Quận 1\", chỉ khác city: \"TP. Hồ Chí Minh\" (lưu id vào {{hcm}}), \"Bình Dương\" ({{bd}}), \"Cà Mau\" ({{cm}}), \"Hà Nội\" ({{hn}})",
+      "Mở http://localhost:3000, đăng nhập shp01@shopqa.test / Customer@123 (đã tạo bằng API hỗ trợ test)",
+      "Thêm vào giỏ bằng POST http://localhost:4000/api/v1/cart/items (Bearer {{tok}}): body {\"productId\":14,\"quantity\":2} (AC-003); body {\"productId\":44,\"quantity\":1} (BK-003)"
+    ],
+    "steps": [
+      "Vào trang Thanh toán, bật \"Giao đến nhiều địa chỉ\"",
+      "Với Đơn giao 1 chọn địa chỉ TP. Hồ Chí Minh, số lượng AC-003 là 1, BK-003 là 1; Đơn giao 2 chọn địa chỉ Bình Dương, AC-003 là 1, BK-003 là 0",
+      "Quan sát phần cân đối số lượng và nút Đặt hàng khi AC-003 mới chia 1 trên 2 (sửa Đơn giao 2 về 0 để thử)",
+      "Trả lại 1 cho AC-003 ở đơn 2, chọn COD, nhấn Đặt hàng (tách đơn)"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "Hiện hai khối Đơn giao, nút Thêm đơn giao (tối đa 5), bản xem trước từng đơn"
+      },
+      {
+        "step": 2,
+        "text": "Bản xem trước có 2 đơn: 188.000 ₫ + 30.000 ₫ và 99.000 ₫ + 40.000 ₫; tổng cả 2 đơn 357.000 ₫"
+      },
+      {
+        "step": 3,
+        "text": "Dòng cân đối AC-003 báo 1/2 màu cảnh báo, nút Đặt hàng bị vô hiệu"
+      },
+      {
+        "step": 4,
+        "text": "Chuyển tới trang /checkout/result/<mã nhóm> hiện mã nhóm, 2 đơn có trạng thái Đã xác nhận, tổng 357.000 ₫; giỏ hàng trống"
+      }
+    ],
+    "id": "TC-SHP-044"
+  },
+  {
+    "module": "Phí ship, VAT, giao nhiều địa chỉ",
+    "platform": "Web",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Use case",
+    "automation": "Cần tự động hóa",
+    "layer": "E2E",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Senior",
+    "skills": "Đối chiếu giao diện với API",
+    "catchesBugs": [],
+    "title": "Khách mở chi tiết một đơn tách - Xem vùng, cách giao, VAT và nhóm đơn - Có liên kết tới đơn cùng nhóm và số tiền khớp bản xem trước",
+    "req": "REQ-SHP-17",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Tạo khách mới: POST http://localhost:4000/api/v1/test/users (header X-Test-Key: qa-secret-key) body {\"email\":\"shp01@shopqa.test\",\"fullName\":\"Khách Giao Hàng\"}; lưu accessToken vào {{tok}}; mật khẩu mặc định Customer@123",
+      "Tạo 4 địa chỉ bằng POST http://localhost:4000/api/v1/addresses (Authorization: Bearer {{tok}}), cùng receiverName \"Người Nhận\", phone 0912345678, street \"12 Lê Lợi\", ward \"Phường 1\", district \"Quận 1\", chỉ khác city: \"TP. Hồ Chí Minh\" (lưu id vào {{hcm}}), \"Bình Dương\" ({{bd}}), \"Cà Mau\" ({{cm}}), \"Hà Nội\" ({{hn}})",
+      "Mở http://localhost:3000, đăng nhập shp01@shopqa.test / Customer@123 (đã tạo bằng API hỗ trợ test)",
+      "Thêm vào giỏ bằng POST http://localhost:4000/api/v1/cart/items (Bearer {{tok}}): body {\"productId\":14,\"quantity\":2} (AC-003); body {\"productId\":44,\"quantity\":1} (BK-003)",
+      "Đặt tách đơn COD thành 2 đơn như case tách đơn trên giao diện"
+    ],
+    "steps": [
+      "Vào Đơn hàng của tôi, mở đơn đầu tiên của nhóm",
+      "Nhấn vào mã đơn còn lại ở khối Nhóm đơn"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "Chi tiết hiện Vận chuyển: vùng nội thành, Giao tiêu chuẩn, phí cơ bản 30.000 ₫; dòng \"Trong đó VAT đã gồm\" khớp xem trước; khối Nhóm đơn có mã nhóm và liên kết tới đơn kia"
+      },
+      {
+        "step": 2,
+        "text": "Mở chi tiết đơn thứ hai (Bình Dương, phí cơ bản 40.000 ₫)"
+      }
+    ],
+    "id": "TC-SHP-045"
+  },
+  {
+    "module": "Phí ship, VAT, giao nhiều địa chỉ",
+    "platform": "API",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Kinh nghiệm",
+    "automation": "Manual",
+    "layer": "",
+    "suite": "Regression",
+    "noAutoReason": "Bài tập thiết kế chiến lược kiểm thử, kết quả là tài liệu kế hoạch, không có pass hoặc fail để tự động hóa",
+    "notes": "",
+    "level": "Lead",
+    "skills": "Chiến lược kiểm thử cho nghiệp vụ tiền",
+    "catchesBugs": [],
+    "title": "Nhóm QA lập kế hoạch kiểm thử cho tính năng tiền - Phân tích rủi ro làm tròn, phân bổ và hạn mức - Chọn kỹ thuật, dữ liệu biên và thứ tự ưu tiên",
+    "req": "REQ-SHP-06, REQ-SHP-07, REQ-SHP-12, REQ-SHP-13, REQ-SHP-18",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Đã đọc SPEC mục 23"
+    ],
+    "steps": [
+      "Liệt kê các điểm làm tròn và phân bổ trong tính năng (VAT từng dòng, VAT phí ship, chia giảm giá theo dòng, chia giảm giá theo đơn)",
+      "Với mỗi điểm, chọn dữ liệu gây phần dư lớn nhất và nhỏ nhất (ví dụ số lẻ .5, .333, .667)",
+      "Quyết định phần nào kiểm bằng pairwise, phần nào bằng giá trị biên, phần nào bằng bất biến tổng",
+      "Đề xuất bộ kiểm tra tự động chạy mỗi lần phát hành (script pairwise, truy vấn đối soát)"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "Có đủ 4 điểm; ghi rõ công thức làm tròn nửa lên và phương pháp phần dư lớn nhất"
+      },
+      {
+        "step": 2,
+        "text": "Có ít nhất một giá trị cho mỗi loại phần dư; chỉ ra ví dụ 129.000 ₫ sách 5% và chia 50.000 ₫ cho 3 phần"
+      },
+      {
+        "step": 3,
+        "text": "Nêu được vì sao pairwise không thay thế được kiểm biên, và vì sao bất biến tổng bắt được lỗi lệch đồng"
+      },
+      {
+        "step": 4,
+        "text": "Có danh sách kiểm tra tự động và tiêu chí dừng"
+      }
+    ],
+    "id": "TC-SHP-046"
+  },
+  {
+    "module": "Phí ship, VAT, giao nhiều địa chỉ",
+    "platform": "API",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Negative",
+    "technique": "Đoán lỗi",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Lead",
+    "skills": "Kiểm thử đồng thời trên giỏ hàng",
+    "catchesBugs": [],
+    "title": "Khách đồng thời đặt hai nhóm tách đơn dùng cùng một giỏ và cùng mã giới hạn lượt - Bắn song song hai yêu cầu - Chỉ một yêu cầu thành công, không đơn nào bị tạo dở",
+    "req": "REQ-SHP-11, REQ-SHP-12",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Tạo khách mới: POST http://localhost:4000/api/v1/test/users (header X-Test-Key: qa-secret-key) body {\"email\":\"shp01@shopqa.test\",\"fullName\":\"Khách Giao Hàng\"}; lưu accessToken vào {{tok}}; mật khẩu mặc định Customer@123",
+      "Tạo 4 địa chỉ bằng POST http://localhost:4000/api/v1/addresses (Authorization: Bearer {{tok}}), cùng receiverName \"Người Nhận\", phone 0912345678, street \"12 Lê Lợi\", ward \"Phường 1\", district \"Quận 1\", chỉ khác city: \"TP. Hồ Chí Minh\" (lưu id vào {{hcm}}), \"Bình Dương\" ({{bd}}), \"Cà Mau\" ({{cm}}), \"Hà Nội\" ({{hn}})",
+      "Kết nối được DB shopqa (localhost:5432) bằng user chỉ đọc qa_readonly / Readonly@123 (Adminer http://localhost:8080 hoặc DBeaver)",
+      "Thêm vào giỏ bằng POST http://localhost:4000/api/v1/cart/items (Bearer {{tok}}): body {\"productId\":14,\"quantity\":2} (AC-003); body {\"productId\":44,\"quantity\":1} (BK-003)",
+      "Công cụ gửi song song (k6, Postman Runner hoặc script Node với Promise.all)"
+    ],
+    "steps": [
+      "Gửi đồng thời 5 yêu cầu POST /checkout/split giống hệt nhau (cùng token, cùng phân bổ, paymentMethod COD)",
+      "Đếm số phản hồi theo mã trạng thái",
+      "Truy vấn SELECT count(*), count(DISTINCT group_code) FROM orders WHERE user_id=(SELECT id FROM users WHERE email='shp01@shopqa.test')",
+      "Truy vấn tồn kho AC-003 và BK-003 so với ban đầu"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "Các yêu cầu được xử lý tuần tự trên giỏ"
+      },
+      {
+        "step": 2,
+        "text": "Đúng 1 yêu cầu 201; các yêu cầu còn lại 422 (CART_EMPTY) hoặc 409, không có 500"
+      },
+      {
+        "step": 3,
+        "text": "Đúng 2 đơn thuộc 1 nhóm (không có đơn mồ côi, không nhóm thứ hai)"
+      },
+      {
+        "step": 4,
+        "text": "Tồn kho giảm đúng 2 (AC-003) và 1 (BK-003)"
+      }
+    ],
+    "id": "TC-SHP-047"
+  },
+  {
+    "module": "Phí ship, VAT, giao nhiều địa chỉ",
+    "platform": "API",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Negative",
+    "technique": "Kinh nghiệm",
+    "automation": "Manual",
+    "layer": "",
+    "suite": "Regression",
+    "noAutoReason": "Bài tập phân tích và viết báo cáo, không có kết quả pass hoặc fail để tự động hóa",
+    "notes": "",
+    "level": "Lead",
+    "skills": "Tư duy kiểm thử tiền, viết báo cáo nhiều lỗi",
+    "catchesBugs": [],
+    "title": "Hệ thống bật toàn bộ lỗi và khách đặt đơn tách có mã giảm giá - Soát tiền từng đơn - Tester chỉ ra các điểm lệch đồng, mất ưu đãi và mất hàng",
+    "req": "REQ-SHP-03, REQ-SHP-06, REQ-SHP-07, REQ-SHP-10, REQ-SHP-12, REQ-SHP-13",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Bật toàn bộ chế độ lỗi: PUT /test/bugs body {\"mode\":\"on\"}",
+      "Tạo khách mới: POST http://localhost:4000/api/v1/test/users (header X-Test-Key: qa-secret-key) body {\"email\":\"shp01@shopqa.test\",\"fullName\":\"Khách Giao Hàng\"}; lưu accessToken vào {{tok}}; mật khẩu mặc định Customer@123",
+      "Tạo 4 địa chỉ bằng POST http://localhost:4000/api/v1/addresses (Authorization: Bearer {{tok}}), cùng receiverName \"Người Nhận\", phone 0912345678, street \"12 Lê Lợi\", ward \"Phường 1\", district \"Quận 1\", chỉ khác city: \"TP. Hồ Chí Minh\" (lưu id vào {{hcm}}), \"Bình Dương\" ({{bd}}), \"Cà Mau\" ({{cm}}), \"Hà Nội\" ({{hn}})"
+    ],
+    "steps": [
+      "Chạy script scripts/race/pairwise-shipping.mjs và đọc các hàng báo lệch",
+      "Tự đặt đơn tách có mã giảm giá và so từng đồng với tính tay",
+      "Thử phân bổ thiếu số lượng rồi xem giỏ",
+      "Viết báo cáo: lỗi, Severity và Priority, nguyên nhân gốc, đề xuất sửa"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "Script báo lệch ở các hàng có VAT sách, hàng dùng FREESHIP với giao nhanh và hàng tách đơn quanh ngưỡng"
+      },
+      {
+        "step": 2,
+        "text": "Tester phát hiện tổng giảm giá lệch 1 đồng và phí ship tính theo cả giỏ"
+      },
+      {
+        "step": 3,
+        "text": "Tester phát hiện đơn tách được tạo khi phân bổ thiếu và giỏ bị xóa mất hàng"
+      },
+      {
+        "step": 4,
+        "text": "Báo cáo nêu rõ mỗi lỗi liên quan tiền hoặc dữ liệu khách mất nên mức nghiêm trọng cao, kèm cách sửa"
+      }
+    ],
+    "id": "TC-SHP-048"
+  }
+]

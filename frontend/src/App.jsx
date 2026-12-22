@@ -3,7 +3,7 @@ import { Route, Routes, useLocation } from 'react-router-dom';
 import { Footer, Header } from './components/Layout.jsx';
 import { NotFoundPage, RequireAuth, Toasts } from './components/ui.jsx';
 import { HomePage, ProductDetailPage, ProductsPage } from './pages/Catalog.jsx';
-import { CartPage, CheckoutPage, OrderDetailPage, OrdersPage } from './pages/Shopping.jsx';
+import { CartPage, CheckoutPage, CheckoutResultPage, OrderDetailPage, OrdersPage } from './pages/Shopping.jsx';
 import { ForgotPasswordPage, LoginPage, OAuthCallbackPage, RegisterPage, ResetPasswordPage, VerifyEmailPage } from './pages/Auth.jsx';
 import { AccountPage } from './pages/Account.jsx';
 import { AdminAuditLogs, AdminCoupons, AdminDashboard, AdminLayout, AdminOnly, AdminOrders, AdminProducts, AdminReturns, AdminUsers } from './pages/Admin.jsx';
@@ -39,6 +39,7 @@ export default function App() {
           <Route path="/flash-sales" element={<FlashSalesPage />} />
           <Route path="/cart" element={<RequireAuth><CartPage /></RequireAuth>} />
           <Route path="/checkout" element={<RequireAuth><CheckoutPage /></RequireAuth>} />
+          <Route path="/checkout/result/:code" element={<RequireAuth><CheckoutResultPage /></RequireAuth>} />
           <Route path="/orders" element={<RequireAuth><OrdersPage /></RequireAuth>} />
           <Route path="/orders/:code" element={<RequireAuth><OrderDetailPage /></RequireAuth>} />
           <Route path="/returns" element={<RequireAuth><ReturnsPage /></RequireAuth>} />

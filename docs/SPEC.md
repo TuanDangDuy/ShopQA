@@ -22,7 +22,7 @@ Quy ước chung:
 - Tiền tệ: VND, số nguyên. Hiển thị trên giao diện dạng `1.250.000 ₫` (dấu chấm phân cách hàng nghìn, khoảng trắng, ký hiệu ₫).
 - Thời gian lưu trong DB theo UTC (`timestamptz`), hiển thị trên giao diện theo giờ Việt Nam (Asia/Ho_Chi_Minh) dạng `dd/MM/yyyy HH:mm`.
 - Mọi API trả JSON dạng camelCase. Lỗi trả theo định dạng ở mục 13.
-- Mã module: AUTH, ACC, CAT, CART, CPN, PRC, ORD, PAY, RET, FLS, MFA, REV, NTF, ADM, RBAC, SEC, PG, TST, DATA, NFR.
+- Mã module: AUTH, ACC, CAT, CART, CPN, PRC, ORD, PAY, RET, FLS, MFA, SHP, REV, NTF, ADM, RBAC, SEC, PG, TST, DATA, NFR.
 
 ## 1. Vai trò và tài khoản mẫu
 
@@ -157,7 +157,7 @@ Mã mẫu có sẵn (thời gian tính tương đối theo lúc seed dữ liệu
   - PERCENT: `floor(subtotal × value / 100)`, sau đó giới hạn bởi mức giảm tối đa (nếu có).
   - FIXED: `min(value, subtotal)`.
   - FREESHIP: discount = 0.
-- **REQ-PRC-03 – Phí vận chuyển:** 30.000 ₫. Miễn phí (0 ₫) khi dùng mã FREESHIP **hoặc** khi `subtotal − discount ≥ 500.000 ₫`.
+- **REQ-PRC-03 – Phí vận chuyển:** phí giao tiêu chuẩn **30.000 ₫** (nội thành, xem vùng khác và giao nhanh ở REQ-SHP-01..03). Miễn phí phần phí cơ bản (0 ₫) khi dùng mã FREESHIP **hoặc** khi `subtotal − discount ≥ 500.000 ₫`. Giỏ hàng chưa biết địa chỉ nên luôn hiện mức nội thành; phí chính xác hiện ở bước thanh toán.
 - **REQ-PRC-04 – Tổng thanh toán** = subtotal − discount + phí vận chuyển.
 - **REQ-PRC-05:** Số tiền hiển thị ở giỏ hàng, trang thanh toán, đơn hàng, email và trong DB phải trùng khớp nhau đến từng đồng.
 
@@ -367,7 +367,7 @@ Trang `/playground` gồm các khu vực luyện tự động hóa giao diện: 
 
 ## 19. Chế độ lỗi cố ý (Bug mode)
 
-Ứng dụng có khoảng 50 lỗi cố ý ở UI, API, DB, bảo mật, hiệu năng. Mặc định **tắt** (ứng dụng chạy đúng tài liệu này). Bật bằng biến môi trường `BUG_MODE=on` (hoặc `BUGS=B01,B07` để bật một số lỗi), hoặc lúc đang chạy qua `PUT /api/v1/test/bugs`. Khi bật, chân trang hiện nhãn `Chế độ lỗi: BẬT`. Đáp án nằm ở `docs/BUGS_ANSWER_KEY.md` — hãy tự tìm trước khi xem.
+Ứng dụng có khoảng 56 lỗi cố ý ở UI, API, DB, bảo mật, hiệu năng. Mặc định **tắt** (ứng dụng chạy đúng tài liệu này). Bật bằng biến môi trường `BUG_MODE=on` (hoặc `BUGS=B01,B07` để bật một số lỗi), hoặc lúc đang chạy qua `PUT /api/v1/test/bugs`. Khi bật, chân trang hiện nhãn `Chế độ lỗi: BẬT`. Đáp án nằm ở `docs/BUGS_ANSWER_KEY.md` — hãy tự tìm trước khi xem.
 
 ## 20. Trả hàng và hoàn tiền (RET)
 
@@ -539,3 +539,45 @@ Admin mở một chương trình **flash sale** cho một sản phẩm: giá th�
 - **REQ-MFA-18 – Giao diện bảo mật:** Trang "Tài khoản" có thêm tab "Bảo mật": trạng thái 2FA; nút "Bật xác thực hai bước" hiện khóa bí mật (nhập thủ công) và ô nhập mã để xác nhận, sau đó hiện 10 mã khôi phục một lần kèm cảnh báo lưu lại; khi đã bật có số mã khôi phục còn lại, nút "Tạo lại mã khôi phục" và "Tắt xác thực hai bước" (hỏi mật khẩu và mã); danh sách tài khoản Google đã liên kết; danh sách phiên (đánh dấu "Phiên hiện tại") với nút "Đăng xuất phiên này" và "Đăng xuất mọi thiết bị".
 - **REQ-MFA-19 – Email thông báo:** Bật hoặc tắt 2FA gửi email tiêu đề `[ShopQA] Đã bật xác thực hai bước` hoặc `[ShopQA] Đã tắt xác thực hai bước` tới email tài khoản.
 - **REQ-MFA-20 – Dữ liệu nhạy cảm:** Khóa bí mật chỉ xuất hiện trong phản hồi của `setup`. Mã khôi phục lưu dạng băm SHA-256, chỉ hiện một lần. Các bảng `user_two_factor`, `recovery_codes`, `auth_challenges`, `oauth_states`, `oauth_codes` không đọc được bằng tài khoản DB chỉ đọc `qa_readonly`; `oauth_identities` đọc được. Không phản hồi nào (kể cả `GET /users/me`, danh sách người dùng của admin) chứa khóa bí mật, mã khôi phục hoặc `challengeToken` của người khác. Mỗi `oauth_identities` là duy nhất theo (`provider`, `subject`).
+
+
+## 23. Phí vận chuyển theo vùng, VAT, giao nhiều địa chỉ và tách đơn (SHP)
+
+**Bối cảnh (PO):** phí ship cố định 30.000 ₫ không phản ánh chi phí thật, khách ở tỉnh xa và khách cần giao gấp đều phải trả đúng mức; hóa đơn cần tách rõ VAT; khách hay mua quà tặng nhiều người nên cần giao một lần thanh toán tới nhiều địa chỉ. Tính năng đụng tới tiền nên **mọi số liệu phải cộng khớp đến từng đồng** (REQ-PRC-05).
+
+**Mục tiêu:** (1) phí vận chuyển đúng theo vùng và cách giao; (2) hiện VAT đã gồm trong giá, đúng thuế suất từng nhóm hàng, làm tròn nhất quán; (3) giao nhiều địa chỉ trong một lần thanh toán, tự tách thành nhiều đơn mà không lệch tiền.
+
+**Ngoài phạm vi:** tính theo cân nặng hoặc kích thước, đơn vị vận chuyển bên ngoài, VAT cộng thêm ngoài giá, xuất hóa đơn đỏ, giao một dòng hàng cho nhiều người **trong cùng một đơn**, gộp lại các đơn đã tách, hoàn VAT khi trả hàng (hoàn tiền trả hàng vẫn theo REQ-RET).
+
+### 23.1 Phí vận chuyển (người mua, mọi vai trò)
+
+- **REQ-SHP-01 – Vùng giao hàng:** Vùng được xác định từ trường **Tỉnh/Thành phố** của địa chỉ, so khớp không phân biệt hoa thường, bỏ dấu và bỏ tiền tố `TP.`, `Thành phố`, `Tỉnh` (ví dụ `TP. Hồ Chí Minh`, `tp.hcm`, `HÀ NỘI` và `Thành phố Hà Nội` đều là nội thành). Ba vùng:
+  - **INNER – Nội thành:** TP. Hồ Chí Minh, Hà Nội, Đà Nẵng, Cần Thơ, Hải Phòng. Phí cơ bản **30.000 ₫**.
+  - **REMOTE – Vùng xa:** Cao Bằng, Hà Giang, Lai Châu, Điện Biên, Sơn La, Cà Mau, Bạc Liêu, Kiên Giang, Lào Cai. Phí cơ bản **60.000 ₫**.
+  - **PROVINCE – Tỉnh/thành khác:** mọi giá trị còn lại. Phí cơ bản **40.000 ₫**.
+- **REQ-SHP-02 – Cách giao:** `deliveryMethod` là `STANDARD` (mặc định) hoặc `EXPRESS` (giao nhanh, phụ phí cố định **25.000 ₫**). Giá trị khác → 400 `VALIDATION_ERROR`, `Phương thức giao hàng chỉ nhận STANDARD hoặc EXPRESS`. `EXPRESS` đến vùng REMOTE → 422 `EXPRESS_NOT_AVAILABLE`, `Giao nhanh không hỗ trợ khu vực vùng xa`.
+- **REQ-SHP-03 – Phí và miễn phí:** `shippingFee = baseFee + expressFee`. `baseFee` về 0 khi dùng mã **FREESHIP** hoặc khi `subtotal − discount ≥ 500.000 ₫` (tính trên từng đơn, REQ-SHP-13). **Phụ phí giao nhanh không bao giờ được miễn**, kể cả khi dùng FREESHIP. Tổng thanh toán của đơn: `total = subtotal − discount + shippingFee`.
+- **REQ-SHP-04 – Báo giá công khai:** `GET /shipping/options?city=<tên>` (không cần đăng nhập) trả `{ city, zone, zoneLabel, freeShippingThreshold, options: [{ method, label, baseFee, surcharge, available }] }` cho `STANDARD` và `EXPRESS`. Thiếu `city` → 400.
+
+### 23.2 VAT đã gồm trong giá
+
+- **REQ-SHP-05 – Thuế suất:** Giá niêm yết **đã gồm VAT**; VAT không làm tăng tổng thanh toán, chỉ hiển thị để đối soát. Thuế suất theo **danh mục gốc** của sản phẩm: **Sách 5%**, mọi danh mục khác **10%**. Phí vận chuyển chịu VAT 10%.
+- **REQ-SHP-06 – Cách tính và làm tròn:** Với số tiền đã gồm thuế `G` và thuế suất `r`: `VAT = G × r / (100 + r)`, **làm tròn nửa lên về đồng** (ví dụ 129.000 ₫ sách 5% → 6.142,857 → **6.143**). Giảm giá của đơn được **phân bổ cho từng dòng theo tỷ lệ thành tiền**, VAT của dòng tính trên số tiền sau giảm. Phí vận chuyển tính VAT riêng. `vatAmount` của đơn = tổng VAT các dòng + VAT phí vận chuyển. Đơn được tạo trước khi có tính năng này có `vatAmount` = null.
+- **REQ-SHP-07 – Chia đều không lệch đồng:** Mọi phép chia một số tiền cho nhiều phần theo tỷ lệ (giảm giá cho các dòng, giảm giá cho các đơn tách) dùng **phương pháp phần dư lớn nhất**: mỗi phần lấy phần nguyên, số đồng còn thiếu được cộng lần lượt cho phần có phần thập phân lớn nhất (bằng nhau thì phần đứng trước). **Tổng các phần luôn đúng bằng số tiền gốc.**
+
+### 23.3 Giao nhiều địa chỉ và tách đơn (khách đã đăng nhập)
+
+- **REQ-SHP-08 – Xem trước:** `POST /checkout/preview` body `{ addressId, deliveryMethod? }` tính cho cả giỏ giao một địa chỉ; `POST /checkout/split/preview` body `{ shipments: [{ addressId, deliveryMethod?, items: [{ productId, quantity }] }] }` tính cho giao nhiều địa chỉ. Không ghi dữ liệu. Phản hồi `{ orders: [...], totals }`: mỗi phần tử gồm `address`, `zone`, `deliveryMethod`, `items` (kèm `discountShare`, `vatRate`, `vatAmount`), `subtotal`, `discount`, `baseShippingFee`, `expressFee`, `shippingFee`, `shippingVat`, `vatAmount`, `total`; `totals` gồm `subtotal`, `discount`, `shippingFee`, `vatAmount`, `total`, `couponCode`. Số tiền xem trước **phải trùng** số tiền khi đặt ngay sau đó.
+- **REQ-SHP-09 – Quy tắc đầu vào của giao nhiều địa chỉ:** Từ **2 đến 5** đơn giao (`shipments`): ít hơn hoặc nhiều hơn → 400. Mỗi đơn giao có ít nhất 1 sản phẩm, số lượng nguyên từ 1 đến 10, một sản phẩm chỉ xuất hiện một lần trong cùng một đơn giao (lặp → 400). Một sản phẩm được chia số lượng cho nhiều đơn giao. Địa chỉ phải thuộc user (không → 404 `Không tìm thấy địa chỉ`); được dùng một địa chỉ cho nhiều đơn giao.
+- **REQ-SHP-10 – Đối chiếu số lượng với giỏ:** Với **mọi** sản phẩm trong giỏ, tổng số lượng qua các đơn giao phải **đúng bằng** số lượng trong giỏ; sản phẩm không có trong giỏ cũng bị từ chối. Sai → 422 `SPLIT_QUANTITY_MISMATCH`, `Số lượng phân bổ của "<tên>" (<đã chia>) không khớp giỏ hàng (<trong giỏ>)`. Đặt thành công thì giỏ trống hoàn toàn nên không được phép mất hàng.
+- **REQ-SHP-11 – Mỗi đơn giao thành một đơn:** `POST /checkout/split` (body như xem trước, thêm `paymentMethod` `COD` hoặc `CARD`, `note` tùy chọn) trả 201 `{ groupCode, orders: [...], totals }`. Mỗi đơn giao thành **một đơn riêng** với mã đơn riêng (REQ-ORD-06), tính tiền, giao hàng, thanh toán, hủy, trả hàng **độc lập**; có chung `groupCode` dạng `GR` + `yyMMdd` + 5 chữ số và `group.index` (0, 1, ...) theo thứ tự gửi. Tất cả trong **một transaction**: lỗi ở bất kỳ đơn nào thì không đơn nào được tạo. Quy tắc từng đơn như đơn thường: tồn kho (REQ-ORD-03), hạn mức flash sale tính trên số lượng cả giỏ (REQ-FLS-05), COD tối đa 20.000.000 ₫ **cho từng đơn** (REQ-ORD-04), thanh toán thẻ tạo đơn `PENDING_PAYMENT` có đường thanh toán riêng. Phương thức thanh toán và ghi chú dùng chung cho cả nhóm.
+- **REQ-SHP-12 – Mã giảm giá cho nhóm đơn:** Mã được kiểm tra (đủ giá trị tối thiểu, lượt dùng...) và tính giảm giá **một lần trên tổng tạm tính của cả lần thanh toán**, rồi chia cho các đơn theo tỷ lệ tạm tính của từng đơn (REQ-SHP-07); tổng `discount` các đơn đúng bằng mức giảm tính trên tổng. Lượt dùng mã tính **một lần cho cả nhóm** (không phải mỗi đơn một lượt) và chỉ được **trả lại khi mọi đơn trong nhóm đã hủy**; hủy một đơn thì phần giảm giá của đơn đó không được trả lại.
+- **REQ-SHP-13 – Phí ship từng đơn:** Phí tính **riêng cho từng đơn** theo vùng và cách giao của đơn đó; ngưỡng miễn phí (`subtotal − discount ≥ 500.000 ₫`) xét trên **số tiền của chính đơn đó** sau khi nhận phần giảm giá được chia, không phải trên cả lần thanh toán. FREESHIP miễn phần phí cơ bản của mọi đơn trong nhóm.
+- **REQ-SHP-14 – Nhóm đơn:** `GET /checkout/groups/{groupCode}` trả `{ groupCode, orders, totals }` (kèm `totals.activeTotal` = tổng các đơn chưa hủy). Chỉ chủ nhóm xem được; người khác hoặc mã sai định dạng → 404 `Không tìm thấy nhóm đơn hàng`.
+
+### 23.4 Đơn thường, giao diện, email
+
+- **REQ-SHP-15 – Đơn giao một địa chỉ:** `POST /orders` nhận thêm `deliveryMethod` tùy chọn (mặc định `STANDARD`), áp dụng REQ-SHP-01..03, 05, 06. Phí vận chuyển và VAT được **chụp lại** vào đơn: chi tiết đơn có `shipment { zone, zoneLabel, deliveryMethod, deliveryMethodLabel, baseFee, expressFee }`, `vatAmount`, mỗi dòng có `vatRate`, `vatAmount`, `discountShare`, và `group { code, index, orderCodes }` khi là đơn tách (ngược lại `null`).
+- **REQ-SHP-16 – Giao diện thanh toán:** Trang "Thanh toán" cho chọn cách giao (`Giao tiêu chuẩn`, `Giao nhanh`; giao nhanh bị vô hiệu kèm lời giải thích với vùng xa), hiện phí cơ bản, phụ phí giao nhanh, "Trong đó VAT đã gồm", tổng, theo địa chỉ đang chọn. Công tắc "Giao đến nhiều địa chỉ" cho chia số lượng từng sản phẩm vào 2 đến 5 đơn giao, mỗi đơn có địa chỉ và cách giao riêng, hiện tổng cộng và từng đơn theo bản xem trước, nút đặt hàng bị vô hiệu khi số lượng chưa khớp giỏ. Sau khi đặt, trang kết quả liệt kê các đơn của nhóm.
+- **REQ-SHP-17 – Chi tiết đơn và email:** Chi tiết đơn hiện vùng và cách giao, tách phí cơ bản và phụ phí giao nhanh, dòng "Trong đó VAT đã gồm" (khi `vatAmount` khác null) và, với đơn tách, liên kết tới các đơn cùng nhóm. Email xác nhận có dòng `Trong đó VAT đã gồm: <số tiền>` (`data-testid="mail-vat"`), số trùng với chi tiết đơn.
+- **REQ-SHP-18 – Toàn vẹn dữ liệu:** Với mỗi đơn có VAT: `shipping_fee = base_shipping_fee + express_fee`; `total = subtotal − discount + shipping_fee`; `vat_amount` = Σ `order_items.vat_amount` + VAT của `shipping_fee`; Σ `order_items.discount_share` = `discount`. Với mỗi nhóm đơn: Σ `discount` các đơn = giảm giá tính trên tổng tạm tính lúc đặt.

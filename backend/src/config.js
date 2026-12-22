@@ -49,5 +49,14 @@ export const config = {
     maxCartLines: 20,
     maxAddresses: 5,
     returnWindowDays: 7,
+    expressFee: 25000,
+    maxShipments: 5,
+    // Phí giao tiêu chuẩn theo vùng (REQ-SHP-01). Tên tỉnh/thành so khớp sau khi bỏ dấu, bỏ "TP."/"Tỉnh".
+    zoneFees: { INNER: 30000, PROVINCE: 40000, REMOTE: 60000 },
+    innerCities: ['ho chi minh', 'ha noi', 'da nang', 'can tho', 'hai phong'],
+    remoteCities: ['cao bang', 'ha giang', 'lai chau', 'dien bien', 'son la', 'ca mau', 'bac lieu', 'kien giang', 'lai cai'],
+    vatRateDefault: 10,
+    vatRateBooks: 5,
+    vatRateShipping: 10,
   },
 };

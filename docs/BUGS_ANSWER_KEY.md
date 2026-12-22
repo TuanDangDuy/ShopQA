@@ -1,4 +1,4 @@
-# Đáp án: 50 lỗi cố ý của ShopQA
+# Đáp án: 56 lỗi cố ý của ShopQA
 
 > **Dừng lại!** Chỉ mở file này sau khi bạn đã bật chế độ lỗi, chạy lại bộ test case và tự viết bug report. Mục tiêu là luyện khả năng phát hiện lỗi chứ không phải đọc đáp án.
 
@@ -73,6 +73,12 @@ Cột "Mức độ" là đề xuất Severity / Priority. Cột "Case phát hi�
 | B48 | API | Hai yêu cầu refresh đồng thời với cùng một token đều thành công | Bắn song song nhiều `POST /auth/refresh` với cùng refresh token (script `scripts/race/auth-attacks.mjs --only refresh`) | Đúng 1 yêu cầu 200, còn lại 401 | Nhiều yêu cầu 200, mỗi yêu cầu nhận cặp token mới còn hiệu lực: một token bị trộm vẫn song song với token của người thật, không bị phát hiện | REQ-MFA-15 | Cao / Trung bình | TC-MFA-038, TC-MFA-040 |
 | B49 | API | MockGoogle so khớp `redirect_uri` theo tiền tố | Mở `/mock-google/authorize` với `redirect_uri=http://localhost:3000.evil.test/oauth/callback` | 400 trang lỗi, không có biểu mẫu | 200 có biểu mẫu; sau khi "Cho phép", `code` bị chuyển hướng tới tên miền của kẻ tấn công (open redirect) | REQ-MFA-10 | Cao / Trung bình | TC-MFA-032, TC-MFA-040 |
 | B50 | API | Dùng lại refresh token đã thu hồi không thu hồi các phiên còn lại | Refresh bằng token A (nhận B), refresh lại bằng A (kẻ trộm), rồi refresh bằng B | Lần dùng lại A thu hồi mọi phiên; refresh bằng B trả 401 | Refresh bằng B vẫn 200: phát hiện dùng lại token cũ chỉ báo lỗi chứ không chặn kẻ trộm | REQ-MFA-15, REQ-AUTH-17 | Cao / Trung bình | TC-MFA-033, TC-MFA-040 |
+| B51 | API | Tách đơn: ngưỡng miễn phí ship xét trên cả lần thanh toán thay vì từng đơn | Giỏ 717.000 ₫ (BK-105 ×1 + BK-003 ×3), tách 2 đơn giao: 450.000 ₫ và 267.000 ₫, gọi `POST /checkout/split/preview` | Cả hai đơn dưới 500.000 ₫ nên đều tính phí cơ bản (30.000 ₫ và 40.000 ₫) | Cả hai đơn đều `baseShippingFee` 0 vì tổng cả giỏ vượt 500.000 ₫ | REQ-SHP-13 | Cao / Cao | TC-SHP-032 |
+| B52 | API | VAT làm tròn xuống thay vì làm tròn nửa lên | Mua BK-001 (129.000 ₫, sách 5%), `POST /checkout/preview` | VAT dòng = 6.143 (6.142,857 làm tròn lên) | VAT dòng = 6.142 (cắt phần thập phân); tổng VAT của đơn lệch 1 đồng so với tính tay | REQ-SHP-06 | Trung bình / Trung bình | TC-SHP-016 |
+| B53 | API/DB | Chia giảm giá cho các đơn/dòng bằng `round` từng phần nên tổng lệch | Giỏ BK-001 ×3 (129.000 ₫ một cái) dùng `GIAM50K`, tách 3 đơn giao mỗi đơn 1 sản phẩm | Giảm giá các đơn cộng đúng 50.000 ₫ (16.667 + 16.667 + 16.666) | Mỗi đơn 16.667, tổng 50.001 ₫ (lệch 1 đồng); tương tự với `discountShare` các dòng | REQ-SHP-07, REQ-SHP-12 | Cao / Trung bình | TC-SHP-027, TC-SHP-043 |
+| B54 | API | Mã FREESHIP miễn luôn phụ phí giao nhanh | Giỏ 287.000 ₫, mã `FREESHIP`, giao nhanh nội thành, `POST /checkout/preview` | `baseShippingFee` 0, `expressFee` 25.000, `shippingFee` 25.000 | `expressFee` 0, `shippingFee` 0: khách được giao nhanh miễn phí | REQ-SHP-03 | Cao / Trung bình | TC-SHP-015, TC-SHP-034 |
+| B55 | DB | Hủy một đơn trong nhóm tách vẫn trả lại lượt dùng mã giảm giá | Đặt tách 2 đơn dùng `WELCOME10`, hủy một đơn, xem `coupons.used_count` | `used_count` giữ nguyên cho tới khi hủy hết đơn trong nhóm | `used_count` giảm 1 ngay: khách còn đơn đang hoạt động vẫn dùng lại được mã | REQ-SHP-12 | Cao / Trung bình | TC-SHP-036 |
+| B56 | API | Tách đơn chấp nhận phân bổ thiếu số lượng và vẫn dọn sạch giỏ | Giỏ có AC-003 ×2, BK-003 ×1; `POST /checkout/split` chỉ chia AC-003 ×1 và BK-003 ×1 | 422 `SPLIT_QUANTITY_MISMATCH`, giỏ giữ nguyên | 201, một AC-003 biến mất khỏi giỏ mà không thuộc đơn nào | REQ-SHP-10 | Cao / Cao | TC-SHP-020, TC-SHP-021 |
 
 ## Gợi ý phân tích nguyên nhân (để luyện đọc code)
 
@@ -104,5 +110,8 @@ Cột "Mức độ" là đề xuất Severity / Priority. Cột "Case phát hi�
 | B46, B47 | `backend/src/routes/security.js` (callback OAuth) |
 | B48, B50 | `backend/src/routes/auth.js` (refresh) |
 | B49 | `backend/src/mockgoogle/router.js` (checkParams) |
+| B51, B56 | `backend/src/services/checkout.js` (buildPlan) |
+| B52, B53, B54 | `backend/src/services/shipping.js` (vatIncluded, allocate, shippingFor) |
+| B55 | `backend/src/services/orders.js` (cancelOrder) |
 
 Mỗi lỗi được bật/tắt bằng hàm `bug('Bxx')` (backend) hoặc `flag('Bxx')` (frontend): tìm chuỗi này để thấy đúng dòng gây lỗi.

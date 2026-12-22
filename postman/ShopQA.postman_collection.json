@@ -103,8 +103,8 @@
 									"  pm.expect(b.bugMode).to.be.false;",
 									"  pm.expect(b.enabled).to.eql([]);",
 									"});",
-									"pm.test('Có 50 lỗi cố ý có thể bật (B01..B50)', function () {",
-									"  pm.expect(b.available).to.have.lengthOf(50);",
+									"pm.test('Có 56 lỗi cố ý có thể bật (B01..B56)', function () {",
+									"  pm.expect(b.available).to.have.lengthOf(56);",
 									"  pm.expect(b.available[0]).to.eql('B01');",
 									"});"
 								]
@@ -24590,6 +24590,5924 @@
 								"body": {
 									"mode": "raw",
 									"raw": "{\"code\":\"{{mg_code}}\",\"state\":\"{{mg_state}}\"}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						}
+					]
+				}
+			]
+		},
+		{
+			"id": "897039a2-2c96-4a9a-b07f-dc5a13238d3c",
+			"name": "16 Phí ship, VAT, giao nhiều địa chỉ, tách đơn",
+			"description": "**Phí vận chuyển theo vùng, VAT đã gồm trong giá, giao nhiều địa chỉ và tách đơn (REQ-SHP-01..18, SPEC mục 23).**\n\nCác folder chạy theo thứ tự; mỗi folder tự tạo khách mới (mã WELCOME10 chỉ dùng 1 lần cho mỗi khách) nên chạy lại nhiều lần không bị trùng. Cần đăng nhập admin (`token_admin`) cho các request đọc `used_count`.",
+			"item": [
+				{
+					"id": "c38d7773-0110-42d4-b449-9582b526f720",
+					"name": "Báo giá vận chuyển (công khai)",
+					"description": "REQ-SHP-01..04",
+					"item": [
+						{
+							"id": "85ace225-2a21-4d5b-a0b8-5303b718373e",
+							"name": "TP. Hồ Chí Minh → INNER 30.000",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 200', function () { pm.response.to.have.status(200); });",
+											"pm.test(\"zone = INNER, phí cơ bản 30000\", function () { var b = pm.response.json(); pm.expect(b.zone).to.eql('INNER'); pm.expect(b.options[0].baseFee).to.eql(30000); pm.expect(b.options[0].method).to.eql('STANDARD'); pm.expect(b.options[1].method).to.eql('EXPRESS'); pm.expect(b.options[1].surcharge).to.eql(25000); pm.expect(b.options[1].available).to.eql(true); pm.expect(b.freeShippingThreshold).to.eql(500000); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "noauth"
+								},
+								"method": "GET",
+								"header": [],
+								"url": "{{baseUrl}}/shipping/options?city=TP.%20H%E1%BB%93%20Ch%C3%AD%20Minh",
+								"description": "REQ-SHP-01, REQ-SHP-04"
+							}
+						},
+						{
+							"id": "b4446890-6bc0-42c5-95ff-181a68291b74",
+							"name": "Viết thường, không dấu, viết tắt \"tp.hcm\" → INNER",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 200', function () { pm.response.to.have.status(200); });",
+											"pm.test(\"zone = INNER, phí cơ bản 30000\", function () { var b = pm.response.json(); pm.expect(b.zone).to.eql('INNER'); pm.expect(b.options[0].baseFee).to.eql(30000); pm.expect(b.options[0].method).to.eql('STANDARD'); pm.expect(b.options[1].method).to.eql('EXPRESS'); pm.expect(b.options[1].surcharge).to.eql(25000); pm.expect(b.options[1].available).to.eql(true); pm.expect(b.freeShippingThreshold).to.eql(500000); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "noauth"
+								},
+								"method": "GET",
+								"header": [],
+								"url": "{{baseUrl}}/shipping/options?city=tp.hcm",
+								"description": "REQ-SHP-01: so khớp bỏ dấu, không phân biệt hoa thường"
+							}
+						},
+						{
+							"id": "4f999b8c-0290-4df7-aa67-c483c4700fdc",
+							"name": "\"HÀ NỘI\" viết hoa → INNER",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 200', function () { pm.response.to.have.status(200); });",
+											"pm.test(\"zone = INNER, phí cơ bản 30000\", function () { var b = pm.response.json(); pm.expect(b.zone).to.eql('INNER'); pm.expect(b.options[0].baseFee).to.eql(30000); pm.expect(b.options[0].method).to.eql('STANDARD'); pm.expect(b.options[1].method).to.eql('EXPRESS'); pm.expect(b.options[1].surcharge).to.eql(25000); pm.expect(b.options[1].available).to.eql(true); pm.expect(b.freeShippingThreshold).to.eql(500000); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "noauth"
+								},
+								"method": "GET",
+								"header": [],
+								"url": "{{baseUrl}}/shipping/options?city=H%C3%80%20N%E1%BB%98I",
+								"description": "REQ-SHP-01"
+							}
+						},
+						{
+							"id": "f227d9ff-1233-4242-92fe-bb188fc2d371",
+							"name": "\"Thành phố Đà Nẵng\" có tiền tố → INNER",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 200', function () { pm.response.to.have.status(200); });",
+											"pm.test(\"zone = INNER, phí cơ bản 30000\", function () { var b = pm.response.json(); pm.expect(b.zone).to.eql('INNER'); pm.expect(b.options[0].baseFee).to.eql(30000); pm.expect(b.options[0].method).to.eql('STANDARD'); pm.expect(b.options[1].method).to.eql('EXPRESS'); pm.expect(b.options[1].surcharge).to.eql(25000); pm.expect(b.options[1].available).to.eql(true); pm.expect(b.freeShippingThreshold).to.eql(500000); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "noauth"
+								},
+								"method": "GET",
+								"header": [],
+								"url": "{{baseUrl}}/shipping/options?city=Th%C3%A0nh%20ph%E1%BB%91%20%C4%90%C3%A0%20N%E1%BA%B5ng",
+								"description": "REQ-SHP-01: bỏ tiền tố Thành phố"
+							}
+						},
+						{
+							"id": "1eb78d7d-2b0b-442c-a065-fe0fba3a4382",
+							"name": "Bình Dương → PROVINCE 40.000",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 200', function () { pm.response.to.have.status(200); });",
+											"pm.test(\"zone = PROVINCE, phí cơ bản 40000\", function () { var b = pm.response.json(); pm.expect(b.zone).to.eql('PROVINCE'); pm.expect(b.options[0].baseFee).to.eql(40000); pm.expect(b.options[0].method).to.eql('STANDARD'); pm.expect(b.options[1].method).to.eql('EXPRESS'); pm.expect(b.options[1].surcharge).to.eql(25000); pm.expect(b.options[1].available).to.eql(true); pm.expect(b.freeShippingThreshold).to.eql(500000); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "noauth"
+								},
+								"method": "GET",
+								"header": [],
+								"url": "{{baseUrl}}/shipping/options?city=B%C3%ACnh%20D%C6%B0%C6%A1ng",
+								"description": "REQ-SHP-01"
+							}
+						},
+						{
+							"id": "566dcb71-32af-4abc-b7eb-78c3b80505f5",
+							"name": "Giá trị lạ → PROVINCE (mặc định)",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 200', function () { pm.response.to.have.status(200); });",
+											"pm.test(\"zone = PROVINCE, phí cơ bản 40000\", function () { var b = pm.response.json(); pm.expect(b.zone).to.eql('PROVINCE'); pm.expect(b.options[0].baseFee).to.eql(40000); pm.expect(b.options[0].method).to.eql('STANDARD'); pm.expect(b.options[1].method).to.eql('EXPRESS'); pm.expect(b.options[1].surcharge).to.eql(25000); pm.expect(b.options[1].available).to.eql(true); pm.expect(b.freeShippingThreshold).to.eql(500000); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "noauth"
+								},
+								"method": "GET",
+								"header": [],
+								"url": "{{baseUrl}}/shipping/options?city=Xyz",
+								"description": "REQ-SHP-01: mọi giá trị còn lại là tỉnh/thành khác"
+							}
+						},
+						{
+							"id": "06da691e-0daa-4ddf-8b91-1230c373ef50",
+							"name": "Cà Mau → REMOTE 60.000, giao nhanh không khả dụng",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 200', function () { pm.response.to.have.status(200); });",
+											"pm.test(\"zone = REMOTE, phí cơ bản 60000\", function () { var b = pm.response.json(); pm.expect(b.zone).to.eql('REMOTE'); pm.expect(b.options[0].baseFee).to.eql(60000); pm.expect(b.options[0].method).to.eql('STANDARD'); pm.expect(b.options[1].method).to.eql('EXPRESS'); pm.expect(b.options[1].surcharge).to.eql(25000); pm.expect(b.options[1].available).to.eql(false); pm.expect(b.freeShippingThreshold).to.eql(500000); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "noauth"
+								},
+								"method": "GET",
+								"header": [],
+								"url": "{{baseUrl}}/shipping/options?city=C%C3%A0%20Mau",
+								"description": "REQ-SHP-01, 02"
+							}
+						},
+						{
+							"id": "fab0275d-5e14-478b-aa14-cd5838675700",
+							"name": "\"Tỉnh Điện Biên\" có tiền tố → REMOTE",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 200', function () { pm.response.to.have.status(200); });",
+											"pm.test(\"zone = REMOTE, phí cơ bản 60000\", function () { var b = pm.response.json(); pm.expect(b.zone).to.eql('REMOTE'); pm.expect(b.options[0].baseFee).to.eql(60000); pm.expect(b.options[0].method).to.eql('STANDARD'); pm.expect(b.options[1].method).to.eql('EXPRESS'); pm.expect(b.options[1].surcharge).to.eql(25000); pm.expect(b.options[1].available).to.eql(false); pm.expect(b.freeShippingThreshold).to.eql(500000); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "noauth"
+								},
+								"method": "GET",
+								"header": [],
+								"url": "{{baseUrl}}/shipping/options?city=T%E1%BB%89nh%20%C4%90i%E1%BB%87n%20Bi%C3%AAn",
+								"description": "REQ-SHP-01"
+							}
+						},
+						{
+							"id": "c3b0203a-bf9a-4718-bd5d-7f1a75b00f3d",
+							"name": "Thiếu city → 400",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 400', function () { pm.response.to.have.status(400); });",
+											"pm.test('error.code = VALIDATION_ERROR', function () { pm.expect(pm.response.json().error.code).to.eql('VALIDATION_ERROR'); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "noauth"
+								},
+								"method": "GET",
+								"header": [],
+								"url": "{{baseUrl}}/shipping/options",
+								"description": "REQ-SHP-04"
+							}
+						},
+						{
+							"id": "7eb09816-7b27-479c-94bc-448b0aa010e6",
+							"name": "city rỗng → 400",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 400', function () { pm.response.to.have.status(400); });",
+											"pm.test('error.code = VALIDATION_ERROR', function () { pm.expect(pm.response.json().error.code).to.eql('VALIDATION_ERROR'); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "noauth"
+								},
+								"method": "GET",
+								"header": [],
+								"url": "{{baseUrl}}/shipping/options?city=",
+								"description": "REQ-SHP-04"
+							}
+						}
+					]
+				},
+				{
+					"id": "127100c3-28e2-45db-ae04-2ef0c01d73ef",
+					"name": "Xem trước đơn thường: phí, ngưỡng, VAT",
+					"description": "REQ-SHP-02, 03, 05, 06, 07, 08",
+					"item": [
+						{
+							"id": "de796ac6-ae7e-4d81-a8c2-8fb75458ab0d",
+							"name": "Chuẩn bị (B): tạo khách mới bằng Test API",
+							"event": [
+								{
+									"listen": "prerequest",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"var lib = eval(pm.collectionVariables.get('shopqaLib'))(pm); // thư viện chung (Scripts của collection)",
+											"var api = lib.api, tok = lib.tok, chain = lib.chain;",
+											"pm.collectionVariables.set('shp_email', 'pm.shp.' + Date.now() + '.' + Math.floor(Math.random() * 1e6) + '@shopqa.test');"
+										]
+									}
+								},
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 201', function () { pm.response.to.have.status(201); });",
+											"var b = pm.response.json();",
+											"pm.collectionVariables.set('token_shp', b.accessToken); pm.collectionVariables.set('token_shp_exp', String(Date.now() + 800000));"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "noauth"
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": "{{baseUrl}}/test/users",
+								"description": "Mỗi lần dùng email mới (mã WELCOME10 chỉ dùng được 1 lần cho mỗi khách). Token lưu vào `token_shp`.",
+								"body": {
+									"mode": "raw",
+									"raw": "{\"email\":\"{{shp_email}}\",\"fullName\":\"Khách Postman Ship\"}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"id": "41966efe-b02b-4cfd-9a9c-21ff3263886e",
+							"name": "Chuẩn bị: thêm địa chỉ TP. Hồ Chí Minh",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 201', function () { pm.response.to.have.status(201); });",
+											"pm.collectionVariables.set('shp_hcm', pm.response.json().id);"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_shp}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": "{{baseUrl}}/addresses",
+								"description": "",
+								"body": {
+									"mode": "raw",
+									"raw": "{\"receiverName\": \"Người Nhận\", \"phone\": \"0912345678\", \"street\": \"12 Lê Lợi\", \"ward\": \"Phường 1\", \"district\": \"Quận 1\", \"city\": \"TP. Hồ Chí Minh\"}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"id": "99540d19-5c99-47e5-abae-3473f52a3b3f",
+							"name": "Chuẩn bị: thêm địa chỉ Bình Dương",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 201', function () { pm.response.to.have.status(201); });",
+											"pm.collectionVariables.set('shp_bd', pm.response.json().id);"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_shp}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": "{{baseUrl}}/addresses",
+								"description": "",
+								"body": {
+									"mode": "raw",
+									"raw": "{\"receiverName\": \"Người Nhận\", \"phone\": \"0912345678\", \"street\": \"12 Lê Lợi\", \"ward\": \"Phường 1\", \"district\": \"Quận 1\", \"city\": \"Bình Dương\"}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"id": "1b3cacea-588c-4b13-a930-943f1bd6ecdd",
+							"name": "Chuẩn bị: thêm địa chỉ Cà Mau",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 201', function () { pm.response.to.have.status(201); });",
+											"pm.collectionVariables.set('shp_cm', pm.response.json().id);"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_shp}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": "{{baseUrl}}/addresses",
+								"description": "",
+								"body": {
+									"mode": "raw",
+									"raw": "{\"receiverName\": \"Người Nhận\", \"phone\": \"0912345678\", \"street\": \"12 Lê Lợi\", \"ward\": \"Phường 1\", \"district\": \"Quận 1\", \"city\": \"Cà Mau\"}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"id": "74739b92-b17b-4860-be2a-e06bab33bd9c",
+							"name": "Chuẩn bị: thêm địa chỉ Hà Nội",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 201', function () { pm.response.to.have.status(201); });",
+											"pm.collectionVariables.set('shp_hn', pm.response.json().id);"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_shp}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": "{{baseUrl}}/addresses",
+								"description": "",
+								"body": {
+									"mode": "raw",
+									"raw": "{\"receiverName\": \"Người Nhận\", \"phone\": \"0912345678\", \"street\": \"12 Lê Lợi\", \"ward\": \"Phường 1\", \"district\": \"Quận 1\", \"city\": \"Hà Nội\"}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"id": "c6e0fc48-abd3-41d3-8321-92765122ec88",
+							"name": "Chuẩn bị: làm trống giỏ",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 200', function () { pm.response.to.have.status(200); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_shp}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "DELETE",
+								"header": [],
+								"url": "{{baseUrl}}/cart",
+								"description": ""
+							}
+						},
+						{
+							"id": "240a6b1a-6d06-4a67-b449-3535ab540753",
+							"name": "Chuẩn bị: thêm AC-003 × 1 vào giỏ",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Thêm vào giỏ thành công', function () { pm.expect(pm.response.code).to.be.oneOf([200, 201]); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_shp}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": "{{baseUrl}}/cart/items",
+								"description": "",
+								"body": {
+									"mode": "raw",
+									"raw": "{\"productId\": 14, \"quantity\": 1}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"id": "ee270847-97f9-4e73-9523-49c6c5436a19",
+							"name": "Nội thành, giao tiêu chuẩn: 30.000, VAT 9.000 + 2.727",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 200', function () { pm.response.to.have.status(200); });",
+											"pm.test(\"Tiền: tạm tính, giảm giá, phí cơ bản, phụ phí, tổng\", function () { var o = pm.response.json().orders[0]; pm.expect(o.subtotal).to.eql(99000); pm.expect(o.discount).to.eql(0); pm.expect(o.baseShippingFee).to.eql(30000); pm.expect(o.expressFee).to.eql(0); pm.expect(o.shippingFee).to.eql(30000); pm.expect(o.total).to.eql(129000); });",
+											"pm.test(\"Vùng INNER\", function () { pm.expect(pm.response.json().orders[0].zone).to.eql('INNER'); });",
+											"pm.test(\"Tổng VAT đã gồm = 11727; bằng Σ VAT dòng + VAT phí ship\", function () { var o = pm.response.json().orders[0]; pm.expect(o.vatAmount).to.eql(11727); var s = o.shippingVat; o.items.forEach(function (i) { s += i.vatAmount; }); pm.expect(s).to.eql(o.vatAmount); });",
+											"pm.test(\"VAT từng dòng đúng công thức làm tròn nửa lên\", function () { var o = pm.response.json().orders[0]; var want = [9000]; o.items.forEach(function (i, k) { pm.expect(i.vatAmount).to.eql(want[k]); }); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_shp}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": "{{baseUrl}}/checkout/preview",
+								"description": "REQ-SHP-03, 05, 06, 08",
+								"body": {
+									"mode": "raw",
+									"raw": "{\"addressId\":{{shp_hcm}}}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"id": "368e83dd-1e69-4471-bb04-bab85130f85a",
+							"name": "Tỉnh (Bình Dương): 40.000",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 200', function () { pm.response.to.have.status(200); });",
+											"pm.test(\"Tiền: tạm tính, giảm giá, phí cơ bản, phụ phí, tổng\", function () { var o = pm.response.json().orders[0]; pm.expect(o.subtotal).to.eql(99000); pm.expect(o.discount).to.eql(0); pm.expect(o.baseShippingFee).to.eql(40000); pm.expect(o.expressFee).to.eql(0); pm.expect(o.shippingFee).to.eql(40000); pm.expect(o.total).to.eql(139000); });",
+											"pm.test(\"Vùng PROVINCE\", function () { pm.expect(pm.response.json().orders[0].zone).to.eql('PROVINCE'); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_shp}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": "{{baseUrl}}/checkout/preview",
+								"description": "REQ-SHP-01",
+								"body": {
+									"mode": "raw",
+									"raw": "{\"addressId\":{{shp_bd}},\"deliveryMethod\":\"STANDARD\"}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"id": "fda04064-3895-4df5-9a99-961f088b9da5",
+							"name": "Vùng xa (Cà Mau): 60.000",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 200', function () { pm.response.to.have.status(200); });",
+											"pm.test(\"Tiền: tạm tính, giảm giá, phí cơ bản, phụ phí, tổng\", function () { var o = pm.response.json().orders[0]; pm.expect(o.subtotal).to.eql(99000); pm.expect(o.discount).to.eql(0); pm.expect(o.baseShippingFee).to.eql(60000); pm.expect(o.expressFee).to.eql(0); pm.expect(o.shippingFee).to.eql(60000); pm.expect(o.total).to.eql(159000); });",
+											"pm.test(\"Vùng REMOTE\", function () { pm.expect(pm.response.json().orders[0].zone).to.eql('REMOTE'); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_shp}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": "{{baseUrl}}/checkout/preview",
+								"description": "REQ-SHP-01",
+								"body": {
+									"mode": "raw",
+									"raw": "{\"addressId\":{{shp_cm}},\"deliveryMethod\":\"STANDARD\"}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"id": "d0958c0f-4044-4c08-a7e2-e871da5178ce",
+							"name": "Giao nhanh nội thành: 30.000 + 25.000, VAT phí ship 5.000",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 200', function () { pm.response.to.have.status(200); });",
+											"pm.test(\"Tiền: tạm tính, giảm giá, phí cơ bản, phụ phí, tổng\", function () { var o = pm.response.json().orders[0]; pm.expect(o.subtotal).to.eql(99000); pm.expect(o.discount).to.eql(0); pm.expect(o.baseShippingFee).to.eql(30000); pm.expect(o.expressFee).to.eql(25000); pm.expect(o.shippingFee).to.eql(55000); pm.expect(o.total).to.eql(154000); });",
+											"pm.test(\"Tổng VAT đã gồm = 14000; bằng Σ VAT dòng + VAT phí ship\", function () { var o = pm.response.json().orders[0]; pm.expect(o.vatAmount).to.eql(14000); var s = o.shippingVat; o.items.forEach(function (i) { s += i.vatAmount; }); pm.expect(s).to.eql(o.vatAmount); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_shp}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": "{{baseUrl}}/checkout/preview",
+								"description": "REQ-SHP-02, 03: VAT 9.000 + 5.000 (55.000 × 10/110)",
+								"body": {
+									"mode": "raw",
+									"raw": "{\"addressId\":{{shp_hcm}},\"deliveryMethod\":\"EXPRESS\"}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"id": "384c2fde-c6cd-4a8a-9c94-f78b13531077",
+							"name": "Giao nhanh đến vùng xa → 422 EXPRESS_NOT_AVAILABLE",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 422', function () { pm.response.to.have.status(422); });",
+											"pm.test('error.code = EXPRESS_NOT_AVAILABLE', function () { pm.expect(pm.response.json().error.code).to.eql('EXPRESS_NOT_AVAILABLE'); });",
+											"pm.test(\"Thông báo đúng\", function () { pm.expect(pm.response.json().error.message).to.eql('Giao nhanh không hỗ trợ khu vực vùng xa'); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_shp}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": "{{baseUrl}}/checkout/preview",
+								"description": "REQ-SHP-02",
+								"body": {
+									"mode": "raw",
+									"raw": "{\"addressId\":{{shp_cm}},\"deliveryMethod\":\"EXPRESS\"}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"id": "e3c2a2ca-51cc-40d0-9fdc-d4b534ce2011",
+							"name": "deliveryMethod ngoài danh sách (FAST) → 400",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 400', function () { pm.response.to.have.status(400); });",
+											"pm.test('error.code = VALIDATION_ERROR', function () { pm.expect(pm.response.json().error.code).to.eql('VALIDATION_ERROR'); });",
+											"pm.test(\"Thông báo nêu hai giá trị\", function () { pm.expect(pm.response.json().error.details[0].message).to.eql('Phương thức giao hàng chỉ nhận STANDARD hoặc EXPRESS'); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_shp}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": "{{baseUrl}}/checkout/preview",
+								"description": "REQ-SHP-02",
+								"body": {
+									"mode": "raw",
+									"raw": "{\"addressId\":{{shp_hcm}},\"deliveryMethod\":\"FAST\"}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"id": "10fc8b60-d7f2-42f7-be24-4ce9bc65549b",
+							"name": "Chữ thường (express) cũng bị từ chối → 400",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 400', function () { pm.response.to.have.status(400); });",
+											"pm.test('error.code = VALIDATION_ERROR', function () { pm.expect(pm.response.json().error.code).to.eql('VALIDATION_ERROR'); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_shp}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": "{{baseUrl}}/checkout/preview",
+								"description": "REQ-SHP-02: phân biệt hoa thường",
+								"body": {
+									"mode": "raw",
+									"raw": "{\"addressId\":{{shp_hcm}},\"deliveryMethod\":\"express\"}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"id": "b3378a84-fb0e-4a18-a996-a8442b011733",
+							"name": "Địa chỉ không tồn tại → 404",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 404', function () { pm.response.to.have.status(404); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_shp}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": "{{baseUrl}}/checkout/preview",
+								"description": "REQ-SHP-08",
+								"body": {
+									"mode": "raw",
+									"raw": "{\"addressId\":999999}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"id": "c1c15eec-e7f4-461f-96f7-5f6a686300ba",
+							"name": "Không đăng nhập → 401",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 401', function () { pm.response.to.have.status(401); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "noauth"
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": "{{baseUrl}}/checkout/preview",
+								"description": "REQ-SHP-08",
+								"body": {
+									"mode": "raw",
+									"raw": "{\"addressId\":1}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"id": "e08af935-f3c5-4eec-8be6-f53c8658ec39",
+							"name": "Chuẩn bị: làm trống giỏ",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 200', function () { pm.response.to.have.status(200); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_shp}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "DELETE",
+								"header": [],
+								"url": "{{baseUrl}}/cart",
+								"description": ""
+							}
+						},
+						{
+							"id": "7b23de87-a43a-4ea6-bd65-8dbd59fef00a",
+							"name": "Chuẩn bị: thêm AC-001 × 1 vào giỏ",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Thêm vào giỏ thành công', function () { pm.expect(pm.response.code).to.be.oneOf([200, 201]); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_shp}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": "{{baseUrl}}/cart/items",
+								"description": "",
+								"body": {
+									"mode": "raw",
+									"raw": "{\"productId\": 12, \"quantity\": 1}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"id": "fd3aed56-41e6-4fdb-9413-265d4ecd2b1f",
+							"name": "Biên: đúng 500.000 → miễn phí cơ bản",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 200', function () { pm.response.to.have.status(200); });",
+											"pm.test(\"Tiền: tạm tính, giảm giá, phí cơ bản, phụ phí, tổng\", function () { var o = pm.response.json().orders[0]; pm.expect(o.subtotal).to.eql(500000); pm.expect(o.discount).to.eql(0); pm.expect(o.baseShippingFee).to.eql(0); pm.expect(o.expressFee).to.eql(0); pm.expect(o.shippingFee).to.eql(0); pm.expect(o.total).to.eql(500000); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_shp}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": "{{baseUrl}}/checkout/preview",
+								"description": "REQ-SHP-03",
+								"body": {
+									"mode": "raw",
+									"raw": "{\"addressId\":{{shp_hcm}}}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"id": "a85e7aa9-ad69-4adf-90da-6fbce74db898",
+							"name": "Đạt ngưỡng + giao nhanh: phụ phí vẫn tính 25.000",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 200', function () { pm.response.to.have.status(200); });",
+											"pm.test(\"Tiền: tạm tính, giảm giá, phí cơ bản, phụ phí, tổng\", function () { var o = pm.response.json().orders[0]; pm.expect(o.subtotal).to.eql(500000); pm.expect(o.discount).to.eql(0); pm.expect(o.baseShippingFee).to.eql(0); pm.expect(o.expressFee).to.eql(25000); pm.expect(o.shippingFee).to.eql(25000); pm.expect(o.total).to.eql(525000); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_shp}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": "{{baseUrl}}/checkout/preview",
+								"description": "REQ-SHP-03",
+								"body": {
+									"mode": "raw",
+									"raw": "{\"addressId\":{{shp_hcm}},\"deliveryMethod\":\"EXPRESS\"}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"id": "6c856ff6-8626-43f5-8ff8-6b8bde421ae3",
+							"name": "Chuẩn bị: làm trống giỏ",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 200', function () { pm.response.to.have.status(200); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_shp}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "DELETE",
+								"header": [],
+								"url": "{{baseUrl}}/cart",
+								"description": ""
+							}
+						},
+						{
+							"id": "ed445056-74ab-4516-ac8b-a21cab2d0f65",
+							"name": "Chuẩn bị: thêm AC-002 × 1 vào giỏ",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Thêm vào giỏ thành công', function () { pm.expect(pm.response.code).to.be.oneOf([200, 201]); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_shp}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": "{{baseUrl}}/cart/items",
+								"description": "",
+								"body": {
+									"mode": "raw",
+									"raw": "{\"productId\": 13, \"quantity\": 1}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"id": "66b96fc8-8b36-45f9-8fe1-a05bd966e30d",
+							"name": "Biên: 499.000 → vẫn tính 30.000",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 200', function () { pm.response.to.have.status(200); });",
+											"pm.test(\"Tiền: tạm tính, giảm giá, phí cơ bản, phụ phí, tổng\", function () { var o = pm.response.json().orders[0]; pm.expect(o.subtotal).to.eql(499000); pm.expect(o.discount).to.eql(0); pm.expect(o.baseShippingFee).to.eql(30000); pm.expect(o.expressFee).to.eql(0); pm.expect(o.shippingFee).to.eql(30000); pm.expect(o.total).to.eql(529000); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_shp}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": "{{baseUrl}}/checkout/preview",
+								"description": "REQ-SHP-03",
+								"body": {
+									"mode": "raw",
+									"raw": "{\"addressId\":{{shp_hcm}}}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"id": "fe3a45db-5cdd-4c3b-b220-0a0e19c24fe0",
+							"name": "Chuẩn bị: làm trống giỏ",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 200', function () { pm.response.to.have.status(200); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_shp}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "DELETE",
+								"header": [],
+								"url": "{{baseUrl}}/cart",
+								"description": ""
+							}
+						},
+						{
+							"id": "9e4acc31-bbb1-42a2-8c2b-bade634cb54d",
+							"name": "Chuẩn bị: thêm AC-001 × 1 vào giỏ",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Thêm vào giỏ thành công', function () { pm.expect(pm.response.code).to.be.oneOf([200, 201]); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_shp}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": "{{baseUrl}}/cart/items",
+								"description": "",
+								"body": {
+									"mode": "raw",
+									"raw": "{\"productId\": 12, \"quantity\": 1}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"id": "3b75c4d9-65ec-4b80-9b3e-924769a5941f",
+							"name": "Chuẩn bị: áp mã WELCOME10",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 200', function () { pm.response.to.have.status(200); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_shp}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": "{{baseUrl}}/cart/coupon",
+								"description": "",
+								"body": {
+									"mode": "raw",
+									"raw": "{\"code\": \"WELCOME10\"}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"id": "de741b78-d89b-41ca-87d9-9309eaeee423",
+							"name": "500.000 dùng WELCOME10: ngưỡng xét sau giảm giá → vẫn 30.000",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 200', function () { pm.response.to.have.status(200); });",
+											"pm.test(\"Tiền: tạm tính, giảm giá, phí cơ bản, phụ phí, tổng\", function () { var o = pm.response.json().orders[0]; pm.expect(o.subtotal).to.eql(500000); pm.expect(o.discount).to.eql(50000); pm.expect(o.baseShippingFee).to.eql(30000); pm.expect(o.expressFee).to.eql(0); pm.expect(o.shippingFee).to.eql(30000); pm.expect(o.total).to.eql(480000); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_shp}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": "{{baseUrl}}/checkout/preview",
+								"description": "REQ-SHP-03: sau giảm còn 450.000",
+								"body": {
+									"mode": "raw",
+									"raw": "{\"addressId\":{{shp_hcm}}}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"id": "5601bd31-01b9-453b-b4f1-98b19ceb86ff",
+							"name": "Chuẩn bị: làm trống giỏ",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 200', function () { pm.response.to.have.status(200); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_shp}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "DELETE",
+								"header": [],
+								"url": "{{baseUrl}}/cart",
+								"description": ""
+							}
+						},
+						{
+							"id": "e560b8dc-805b-4b67-90ee-27a6e11b7094",
+							"name": "Chuẩn bị: thêm AC-003 × 2 vào giỏ",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Thêm vào giỏ thành công', function () { pm.expect(pm.response.code).to.be.oneOf([200, 201]); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_shp}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": "{{baseUrl}}/cart/items",
+								"description": "",
+								"body": {
+									"mode": "raw",
+									"raw": "{\"productId\": 14, \"quantity\": 2}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"id": "9366cf83-bc23-45b5-bd4f-9d5c7e821c06",
+							"name": "Chuẩn bị: thêm BK-003 × 1 vào giỏ",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Thêm vào giỏ thành công', function () { pm.expect(pm.response.code).to.be.oneOf([200, 201]); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_shp}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": "{{baseUrl}}/cart/items",
+								"description": "",
+								"body": {
+									"mode": "raw",
+									"raw": "{\"productId\": 44, \"quantity\": 1}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"id": "a50d382a-3fc9-462e-a6c9-8c307d0f918a",
+							"name": "Chuẩn bị: áp mã FREESHIP",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 200', function () { pm.response.to.have.status(200); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_shp}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": "{{baseUrl}}/cart/coupon",
+								"description": "",
+								"body": {
+									"mode": "raw",
+									"raw": "{\"code\": \"FREESHIP\"}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"id": "21db0f5a-3301-48dd-9630-6d1c750d068a",
+							"name": "FREESHIP + giao nhanh: phí cơ bản 0 nhưng phụ phí 25.000 vẫn tính",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 200', function () { pm.response.to.have.status(200); });",
+											"pm.test(\"Tiền: tạm tính, giảm giá, phí cơ bản, phụ phí, tổng\", function () { var o = pm.response.json().orders[0]; pm.expect(o.subtotal).to.eql(287000); pm.expect(o.discount).to.eql(0); pm.expect(o.baseShippingFee).to.eql(0); pm.expect(o.expressFee).to.eql(25000); pm.expect(o.shippingFee).to.eql(25000); pm.expect(o.total).to.eql(312000); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_shp}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": "{{baseUrl}}/checkout/preview",
+								"description": "REQ-SHP-03: phụ phí không bao giờ được miễn",
+								"body": {
+									"mode": "raw",
+									"raw": "{\"addressId\":{{shp_hcm}},\"deliveryMethod\":\"EXPRESS\"}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"id": "884e4169-58ff-4859-8094-6a77fbfc905a",
+							"name": "Chuẩn bị: làm trống giỏ",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 200', function () { pm.response.to.have.status(200); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_shp}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "DELETE",
+								"header": [],
+								"url": "{{baseUrl}}/cart",
+								"description": ""
+							}
+						},
+						{
+							"id": "5bbf3e79-507f-4fb8-8d55-7ba6790202af",
+							"name": "Chuẩn bị: thêm BK-001 × 1 vào giỏ",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Thêm vào giỏ thành công', function () { pm.expect(pm.response.code).to.be.oneOf([200, 201]); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_shp}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": "{{baseUrl}}/cart/items",
+								"description": "",
+								"body": {
+									"mode": "raw",
+									"raw": "{\"productId\": 42, \"quantity\": 1}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"id": "17e33d9c-b48c-4c76-bd3b-66dda938fc24",
+							"name": "VAT sách 5%: 129.000 → 6.143 (làm tròn nửa lên từ 6.142,857)",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 200', function () { pm.response.to.have.status(200); });",
+											"pm.test(\"Tiền: tạm tính, giảm giá, phí cơ bản, phụ phí, tổng\", function () { var o = pm.response.json().orders[0]; pm.expect(o.subtotal).to.eql(129000); pm.expect(o.discount).to.eql(0); pm.expect(o.baseShippingFee).to.eql(30000); pm.expect(o.expressFee).to.eql(0); pm.expect(o.shippingFee).to.eql(30000); pm.expect(o.total).to.eql(159000); });",
+											"pm.test(\"Tổng VAT đã gồm = 8870; bằng Σ VAT dòng + VAT phí ship\", function () { var o = pm.response.json().orders[0]; pm.expect(o.vatAmount).to.eql(8870); var s = o.shippingVat; o.items.forEach(function (i) { s += i.vatAmount; }); pm.expect(s).to.eql(o.vatAmount); });",
+											"pm.test(\"VAT từng dòng đúng công thức làm tròn nửa lên\", function () { var o = pm.response.json().orders[0]; var want = [6143]; o.items.forEach(function (i, k) { pm.expect(i.vatAmount).to.eql(want[k]); }); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_shp}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": "{{baseUrl}}/checkout/preview",
+								"description": "REQ-SHP-05, 06",
+								"body": {
+									"mode": "raw",
+									"raw": "{\"addressId\":{{shp_hcm}}}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"id": "27d47af9-8ce4-4020-bfcd-b19c34346771",
+							"name": "Chuẩn bị: làm trống giỏ",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 200', function () { pm.response.to.have.status(200); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_shp}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "DELETE",
+								"header": [],
+								"url": "{{baseUrl}}/cart",
+								"description": ""
+							}
+						},
+						{
+							"id": "547e4c15-2a14-4707-b28c-d64c9679858c",
+							"name": "Chuẩn bị: thêm BK-003 × 1 vào giỏ",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Thêm vào giỏ thành công', function () { pm.expect(pm.response.code).to.be.oneOf([200, 201]); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_shp}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": "{{baseUrl}}/cart/items",
+								"description": "",
+								"body": {
+									"mode": "raw",
+									"raw": "{\"productId\": 44, \"quantity\": 1}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"id": "18d70b3b-cd76-4d6c-89c2-101615cc3dd6",
+							"name": "Chuẩn bị: thêm AC-003 × 2 vào giỏ",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Thêm vào giỏ thành công', function () { pm.expect(pm.response.code).to.be.oneOf([200, 201]); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_shp}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": "{{baseUrl}}/cart/items",
+								"description": "",
+								"body": {
+									"mode": "raw",
+									"raw": "{\"productId\": 14, \"quantity\": 2}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"id": "1620e0cd-189c-45a4-bd8c-4838382800e8",
+							"name": "Giỏ sách + phụ kiện: VAT 5% và 10% theo từng dòng",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 200', function () { pm.response.to.have.status(200); });",
+											"pm.test(\"Tiền: tạm tính, giảm giá, phí cơ bản, phụ phí, tổng\", function () { var o = pm.response.json().orders[0]; pm.expect(o.subtotal).to.eql(287000); pm.expect(o.discount).to.eql(0); pm.expect(o.baseShippingFee).to.eql(30000); pm.expect(o.expressFee).to.eql(0); pm.expect(o.shippingFee).to.eql(30000); pm.expect(o.total).to.eql(317000); });",
+											"pm.test(\"Tổng VAT đã gồm = 24965; bằng Σ VAT dòng + VAT phí ship\", function () { var o = pm.response.json().orders[0]; pm.expect(o.vatAmount).to.eql(24965); var s = o.shippingVat; o.items.forEach(function (i) { s += i.vatAmount; }); pm.expect(s).to.eql(o.vatAmount); });",
+											"pm.test(\"VAT từng dòng đúng công thức làm tròn nửa lên\", function () { var o = pm.response.json().orders[0]; var want = [18000, 4238]; o.items.forEach(function (i, k) { pm.expect(i.vatAmount).to.eql(want[k]); }); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_shp}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": "{{baseUrl}}/checkout/preview",
+								"description": "REQ-SHP-05, 06",
+								"body": {
+									"mode": "raw",
+									"raw": "{\"addressId\":{{shp_hcm}}}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"id": "bd0ff41c-3131-46d4-97a2-f4a6a3165d2c",
+							"name": "Chuẩn bị: làm trống giỏ",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 200', function () { pm.response.to.have.status(200); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_shp}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "DELETE",
+								"header": [],
+								"url": "{{baseUrl}}/cart",
+								"description": ""
+							}
+						},
+						{
+							"id": "14cbe9fb-48c6-43a7-b242-36b498d66926",
+							"name": "Chuẩn bị: thêm BK-003 × 1 vào giỏ",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Thêm vào giỏ thành công', function () { pm.expect(pm.response.code).to.be.oneOf([200, 201]); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_shp}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": "{{baseUrl}}/cart/items",
+								"description": "",
+								"body": {
+									"mode": "raw",
+									"raw": "{\"productId\": 44, \"quantity\": 1}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"id": "61c51763-e8e8-48f5-8156-7c8a4993de10",
+							"name": "Chuẩn bị: thêm AC-003 × 2 vào giỏ",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Thêm vào giỏ thành công', function () { pm.expect(pm.response.code).to.be.oneOf([200, 201]); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_shp}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": "{{baseUrl}}/cart/items",
+								"description": "",
+								"body": {
+									"mode": "raw",
+									"raw": "{\"productId\": 14, \"quantity\": 2}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"id": "df17f39b-1bde-4ae1-b8c0-dbd6b594bb17",
+							"name": "Chuẩn bị: áp mã WELCOME10",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 200', function () { pm.response.to.have.status(200); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_shp}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": "{{baseUrl}}/cart/coupon",
+								"description": "",
+								"body": {
+									"mode": "raw",
+									"raw": "{\"code\": \"WELCOME10\"}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"id": "104d00a3-fb45-46c6-9b5d-74bcc2ca498f",
+							"name": "WELCOME10 chia cho từng dòng theo tỷ lệ, VAT tính sau giảm",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 200', function () { pm.response.to.have.status(200); });",
+											"pm.test(\"Tiền: tạm tính, giảm giá, phí cơ bản, phụ phí, tổng\", function () { var o = pm.response.json().orders[0]; pm.expect(o.subtotal).to.eql(287000); pm.expect(o.discount).to.eql(28700); pm.expect(o.baseShippingFee).to.eql(30000); pm.expect(o.expressFee).to.eql(0); pm.expect(o.shippingFee).to.eql(30000); pm.expect(o.total).to.eql(288300); });",
+											"pm.test(\"Tổng VAT đã gồm = 22741; bằng Σ VAT dòng + VAT phí ship\", function () { var o = pm.response.json().orders[0]; pm.expect(o.vatAmount).to.eql(22741); var s = o.shippingVat; o.items.forEach(function (i) { s += i.vatAmount; }); pm.expect(s).to.eql(o.vatAmount); });",
+											"pm.test(\"VAT từng dòng đúng công thức làm tròn nửa lên\", function () { var o = pm.response.json().orders[0]; var want = [16200, 3814]; o.items.forEach(function (i, k) { pm.expect(i.vatAmount).to.eql(want[k]); }); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_shp}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": "{{baseUrl}}/checkout/preview",
+								"description": "REQ-SHP-06, 07: discountShare 19.800 (AC-003) và 8.900 (BK-003)",
+								"body": {
+									"mode": "raw",
+									"raw": "{\"addressId\":{{shp_hcm}}}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"id": "d0da09aa-f722-4b38-a047-c867c008f62a",
+							"name": "Tổng discountShare các dòng bằng discount của đơn",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 200', function () { pm.response.to.have.status(200); });",
+											"pm.test(\"discountShare 19800 (AC-003) + 8900 (BK-003) = 28700\", function () { var o = pm.response.json().orders[0]; pm.expect(o.items[0].discountShare).to.eql(19800); pm.expect(o.items[1].discountShare).to.eql(8900); pm.expect(o.items[0].discountShare + o.items[1].discountShare).to.eql(o.discount); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_shp}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": "{{baseUrl}}/checkout/preview",
+								"description": "REQ-SHP-07",
+								"body": {
+									"mode": "raw",
+									"raw": "{\"addressId\":{{shp_hcm}}}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						}
+					]
+				},
+				{
+					"id": "0c949413-a22c-4826-bd69-eebb4fb0df16",
+					"name": "Đơn thường: đặt hàng và chi tiết",
+					"description": "REQ-SHP-02, 11, 15",
+					"item": [
+						{
+							"id": "ec801c6b-638a-4c85-b001-6fa2222adcc3",
+							"name": "Chuẩn bị (C): tạo khách mới bằng Test API",
+							"event": [
+								{
+									"listen": "prerequest",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"var lib = eval(pm.collectionVariables.get('shopqaLib'))(pm); // thư viện chung (Scripts của collection)",
+											"var api = lib.api, tok = lib.tok, chain = lib.chain;",
+											"pm.collectionVariables.set('shp_email', 'pm.shp.' + Date.now() + '.' + Math.floor(Math.random() * 1e6) + '@shopqa.test');"
+										]
+									}
+								},
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 201', function () { pm.response.to.have.status(201); });",
+											"var b = pm.response.json();",
+											"pm.collectionVariables.set('token_shp', b.accessToken); pm.collectionVariables.set('token_shp_exp', String(Date.now() + 800000));"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "noauth"
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": "{{baseUrl}}/test/users",
+								"description": "Mỗi lần dùng email mới (mã WELCOME10 chỉ dùng được 1 lần cho mỗi khách). Token lưu vào `token_shp`.",
+								"body": {
+									"mode": "raw",
+									"raw": "{\"email\":\"{{shp_email}}\",\"fullName\":\"Khách Postman Ship\"}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"id": "d1ed4fca-b6e2-4ee8-b1a5-19c6d285572f",
+							"name": "Chuẩn bị: thêm địa chỉ TP. Hồ Chí Minh",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 201', function () { pm.response.to.have.status(201); });",
+											"pm.collectionVariables.set('shp_hcm', pm.response.json().id);"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_shp}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": "{{baseUrl}}/addresses",
+								"description": "",
+								"body": {
+									"mode": "raw",
+									"raw": "{\"receiverName\": \"Người Nhận\", \"phone\": \"0912345678\", \"street\": \"12 Lê Lợi\", \"ward\": \"Phường 1\", \"district\": \"Quận 1\", \"city\": \"TP. Hồ Chí Minh\"}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"id": "d8b120a0-3a23-4f87-99c1-08be5c116168",
+							"name": "Chuẩn bị: thêm địa chỉ Bình Dương",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 201', function () { pm.response.to.have.status(201); });",
+											"pm.collectionVariables.set('shp_bd', pm.response.json().id);"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_shp}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": "{{baseUrl}}/addresses",
+								"description": "",
+								"body": {
+									"mode": "raw",
+									"raw": "{\"receiverName\": \"Người Nhận\", \"phone\": \"0912345678\", \"street\": \"12 Lê Lợi\", \"ward\": \"Phường 1\", \"district\": \"Quận 1\", \"city\": \"Bình Dương\"}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"id": "0eb0394c-8601-4e58-9cdb-9bc5fb3f4a85",
+							"name": "Chuẩn bị: thêm địa chỉ Cà Mau",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 201', function () { pm.response.to.have.status(201); });",
+											"pm.collectionVariables.set('shp_cm', pm.response.json().id);"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_shp}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": "{{baseUrl}}/addresses",
+								"description": "",
+								"body": {
+									"mode": "raw",
+									"raw": "{\"receiverName\": \"Người Nhận\", \"phone\": \"0912345678\", \"street\": \"12 Lê Lợi\", \"ward\": \"Phường 1\", \"district\": \"Quận 1\", \"city\": \"Cà Mau\"}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"id": "0ba55ab8-ad1d-4fd2-95ad-dbff6fe654ee",
+							"name": "Chuẩn bị: thêm địa chỉ Hà Nội",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 201', function () { pm.response.to.have.status(201); });",
+											"pm.collectionVariables.set('shp_hn', pm.response.json().id);"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_shp}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": "{{baseUrl}}/addresses",
+								"description": "",
+								"body": {
+									"mode": "raw",
+									"raw": "{\"receiverName\": \"Người Nhận\", \"phone\": \"0912345678\", \"street\": \"12 Lê Lợi\", \"ward\": \"Phường 1\", \"district\": \"Quận 1\", \"city\": \"Hà Nội\"}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"id": "dabe1772-955a-4050-a83b-daaf32f9a635",
+							"name": "Chuẩn bị: làm trống giỏ",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 200', function () { pm.response.to.have.status(200); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_shp}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "DELETE",
+								"header": [],
+								"url": "{{baseUrl}}/cart",
+								"description": ""
+							}
+						},
+						{
+							"id": "2ff76ad9-6ca7-4338-bd49-2d685c66b919",
+							"name": "Chuẩn bị: thêm AC-003 × 2 vào giỏ",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Thêm vào giỏ thành công', function () { pm.expect(pm.response.code).to.be.oneOf([200, 201]); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_shp}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": "{{baseUrl}}/cart/items",
+								"description": "",
+								"body": {
+									"mode": "raw",
+									"raw": "{\"productId\": 14, \"quantity\": 2}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"id": "3d100ac2-3ab3-495b-bbba-d5570b357356",
+							"name": "Chuẩn bị: thêm BK-003 × 1 vào giỏ",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Thêm vào giỏ thành công', function () { pm.expect(pm.response.code).to.be.oneOf([200, 201]); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_shp}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": "{{baseUrl}}/cart/items",
+								"description": "",
+								"body": {
+									"mode": "raw",
+									"raw": "{\"productId\": 44, \"quantity\": 1}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"id": "0d52005e-eedd-42e9-9996-29912aa4e141",
+							"name": "Đặt đơn giao nhanh đến Bình Dương (COD)",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 201', function () { pm.response.to.have.status(201); });",
+											"",
+											"var b = pm.response.json();",
+											"pm.collectionVariables.set('shp_order', b.code);",
+											"pm.test('Phí 40.000 + 25.000 = 65.000, tổng 352.000', function () { pm.expect(b.subtotal).to.eql(287000); pm.expect(b.shippingFee).to.eql(65000); pm.expect(b.total).to.eql(352000); });",
+											"pm.test('shipment: PROVINCE, EXPRESS, 40.000 + 25.000', function () { pm.expect(b.shipment.zone).to.eql('PROVINCE'); pm.expect(b.shipment.deliveryMethod).to.eql('EXPRESS'); pm.expect(b.shipment.baseFee).to.eql(40000); pm.expect(b.shipment.expressFee).to.eql(25000); });",
+											"pm.test('VAT: 4.238 (sách) + 18.000 + 5.909 (phí ship) = 28.147', function () { pm.expect(b.vatAmount).to.eql(28147); });",
+											"pm.test('Đơn thường không có nhóm', function () { pm.expect(b.group).to.eql(null); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_shp}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": "{{baseUrl}}/orders",
+								"description": "REQ-SHP-15",
+								"body": {
+									"mode": "raw",
+									"raw": "{\"addressId\":{{shp_bd}},\"paymentMethod\":\"COD\",\"deliveryMethod\":\"EXPRESS\"}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"id": "be86051f-5fec-4fb7-a741-39660bbb42b7",
+							"name": "Chi tiết đơn: dòng có vatRate, vatAmount, discountShare",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 200', function () { pm.response.to.have.status(200); });",
+											"pm.test(\"Mỗi dòng có thuế suất đúng (sách 5%, khác 10%)\", function () { var items = pm.response.json().items; items.forEach(function (i) { pm.expect(i.vatRate).to.eql(i.sku.indexOf('BK-') === 0 ? 5 : 10); pm.expect(i.vatAmount).to.be.a('number'); pm.expect(i.discountShare).to.eql(0); }); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_shp}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "GET",
+								"header": [],
+								"url": "{{baseUrl}}/orders/{{shp_order}}",
+								"description": "REQ-SHP-15, 06"
+							}
+						},
+						{
+							"id": "83a95a65-0aa8-4700-8d6c-922d9e39b3ed",
+							"name": "Chuẩn bị: làm trống giỏ",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 200', function () { pm.response.to.have.status(200); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_shp}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "DELETE",
+								"header": [],
+								"url": "{{baseUrl}}/cart",
+								"description": ""
+							}
+						},
+						{
+							"id": "baa4b428-36b7-4c32-9254-3dd4ff858fc4",
+							"name": "Chuẩn bị: thêm AC-003 × 1 vào giỏ",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Thêm vào giỏ thành công', function () { pm.expect(pm.response.code).to.be.oneOf([200, 201]); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_shp}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": "{{baseUrl}}/cart/items",
+								"description": "",
+								"body": {
+									"mode": "raw",
+									"raw": "{\"productId\": 14, \"quantity\": 1}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"id": "c563a872-6318-4f1c-a062-8978e49c446c",
+							"name": "Đặt đơn không chọn cách giao → mặc định STANDARD",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 201', function () { pm.response.to.have.status(201); });",
+											"pm.test(\"STANDARD, phí 30.000, tổng 129.000\", function () { var b = pm.response.json(); pm.expect(b.shipment.deliveryMethod).to.eql('STANDARD'); pm.expect(b.shipment.expressFee).to.eql(0); pm.expect(b.shippingFee).to.eql(30000); pm.expect(b.total).to.eql(129000); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_shp}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": "{{baseUrl}}/orders",
+								"description": "REQ-SHP-02, 15",
+								"body": {
+									"mode": "raw",
+									"raw": "{\"addressId\":{{shp_hcm}},\"paymentMethod\":\"COD\"}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"id": "534145fc-d175-4e7c-9c95-8ba5de403885",
+							"name": "Chuẩn bị: làm trống giỏ",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 200', function () { pm.response.to.have.status(200); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_shp}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "DELETE",
+								"header": [],
+								"url": "{{baseUrl}}/cart",
+								"description": ""
+							}
+						},
+						{
+							"id": "1a9ccf6d-c943-487c-b58c-44e191147ae4",
+							"name": "Chuẩn bị: thêm AC-003 × 1 vào giỏ",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Thêm vào giỏ thành công', function () { pm.expect(pm.response.code).to.be.oneOf([200, 201]); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_shp}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": "{{baseUrl}}/cart/items",
+								"description": "",
+								"body": {
+									"mode": "raw",
+									"raw": "{\"productId\": 14, \"quantity\": 1}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"id": "1a455523-dbe8-438a-b8f2-f705c24cfce1",
+							"name": "Đặt đơn giao nhanh đến Cà Mau → 422 EXPRESS_NOT_AVAILABLE, giỏ giữ nguyên",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 422', function () { pm.response.to.have.status(422); });",
+											"pm.test('error.code = EXPRESS_NOT_AVAILABLE', function () { pm.expect(pm.response.json().error.code).to.eql('EXPRESS_NOT_AVAILABLE'); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_shp}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": "{{baseUrl}}/orders",
+								"description": "REQ-SHP-02",
+								"body": {
+									"mode": "raw",
+									"raw": "{\"addressId\":{{shp_cm}},\"paymentMethod\":\"COD\",\"deliveryMethod\":\"EXPRESS\"}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"id": "575166e4-a93d-4b35-ab69-7b10b7bae730",
+							"name": "Giỏ còn nguyên sau khi đặt lỗi",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 200', function () { pm.response.to.have.status(200); });",
+											"pm.test(\"Còn 1 dòng\", function () { pm.expect(pm.response.json().items.length).to.eql(1); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_shp}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "GET",
+								"header": [],
+								"url": "{{baseUrl}}/cart",
+								"description": "REQ-SHP-11"
+							}
+						}
+					]
+				},
+				{
+					"id": "1c77b49f-9a61-4699-bd6c-bbdc491a5092",
+					"name": "Tách đơn: kiểm tra đầu vào, đặt hàng, nhóm đơn",
+					"description": "REQ-SHP-09..11, 14, 15",
+					"item": [
+						{
+							"id": "01319e10-57f8-4db7-858b-80b80043420b",
+							"name": "Chuẩn bị (D): tạo khách mới bằng Test API",
+							"event": [
+								{
+									"listen": "prerequest",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"var lib = eval(pm.collectionVariables.get('shopqaLib'))(pm); // thư viện chung (Scripts của collection)",
+											"var api = lib.api, tok = lib.tok, chain = lib.chain;",
+											"pm.collectionVariables.set('shp_email', 'pm.shp.' + Date.now() + '.' + Math.floor(Math.random() * 1e6) + '@shopqa.test');"
+										]
+									}
+								},
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 201', function () { pm.response.to.have.status(201); });",
+											"var b = pm.response.json();",
+											"pm.collectionVariables.set('token_shp', b.accessToken); pm.collectionVariables.set('token_shp_exp', String(Date.now() + 800000));"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "noauth"
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": "{{baseUrl}}/test/users",
+								"description": "Mỗi lần dùng email mới (mã WELCOME10 chỉ dùng được 1 lần cho mỗi khách). Token lưu vào `token_shp`.",
+								"body": {
+									"mode": "raw",
+									"raw": "{\"email\":\"{{shp_email}}\",\"fullName\":\"Khách Postman Ship\"}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"id": "8510e0a1-73a2-4d45-8676-af7dc7c67ff2",
+							"name": "Chuẩn bị: thêm địa chỉ TP. Hồ Chí Minh",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 201', function () { pm.response.to.have.status(201); });",
+											"pm.collectionVariables.set('shp_hcm', pm.response.json().id);"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_shp}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": "{{baseUrl}}/addresses",
+								"description": "",
+								"body": {
+									"mode": "raw",
+									"raw": "{\"receiverName\": \"Người Nhận\", \"phone\": \"0912345678\", \"street\": \"12 Lê Lợi\", \"ward\": \"Phường 1\", \"district\": \"Quận 1\", \"city\": \"TP. Hồ Chí Minh\"}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"id": "3d2dcc7c-ac6b-4600-9346-2b1ec5c4f9a1",
+							"name": "Chuẩn bị: thêm địa chỉ Bình Dương",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 201', function () { pm.response.to.have.status(201); });",
+											"pm.collectionVariables.set('shp_bd', pm.response.json().id);"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_shp}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": "{{baseUrl}}/addresses",
+								"description": "",
+								"body": {
+									"mode": "raw",
+									"raw": "{\"receiverName\": \"Người Nhận\", \"phone\": \"0912345678\", \"street\": \"12 Lê Lợi\", \"ward\": \"Phường 1\", \"district\": \"Quận 1\", \"city\": \"Bình Dương\"}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"id": "5a14cc71-1771-4cd9-842d-7697972a1f45",
+							"name": "Chuẩn bị: thêm địa chỉ Cà Mau",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 201', function () { pm.response.to.have.status(201); });",
+											"pm.collectionVariables.set('shp_cm', pm.response.json().id);"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_shp}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": "{{baseUrl}}/addresses",
+								"description": "",
+								"body": {
+									"mode": "raw",
+									"raw": "{\"receiverName\": \"Người Nhận\", \"phone\": \"0912345678\", \"street\": \"12 Lê Lợi\", \"ward\": \"Phường 1\", \"district\": \"Quận 1\", \"city\": \"Cà Mau\"}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"id": "02a5c5fd-219d-47a4-af45-a900d35aa3b1",
+							"name": "Chuẩn bị: thêm địa chỉ Hà Nội",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 201', function () { pm.response.to.have.status(201); });",
+											"pm.collectionVariables.set('shp_hn', pm.response.json().id);"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_shp}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": "{{baseUrl}}/addresses",
+								"description": "",
+								"body": {
+									"mode": "raw",
+									"raw": "{\"receiverName\": \"Người Nhận\", \"phone\": \"0912345678\", \"street\": \"12 Lê Lợi\", \"ward\": \"Phường 1\", \"district\": \"Quận 1\", \"city\": \"Hà Nội\"}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"id": "a9290f83-a26e-422f-8bea-52fd7da28f03",
+							"name": "Chuẩn bị: làm trống giỏ",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 200', function () { pm.response.to.have.status(200); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_shp}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "DELETE",
+								"header": [],
+								"url": "{{baseUrl}}/cart",
+								"description": ""
+							}
+						},
+						{
+							"id": "004d12a3-92b1-4113-b00e-8dfc1ebc4063",
+							"name": "Chuẩn bị: thêm AC-003 × 2 vào giỏ",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Thêm vào giỏ thành công', function () { pm.expect(pm.response.code).to.be.oneOf([200, 201]); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_shp}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": "{{baseUrl}}/cart/items",
+								"description": "",
+								"body": {
+									"mode": "raw",
+									"raw": "{\"productId\": 14, \"quantity\": 2}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"id": "67574a7d-74a2-4c6a-8376-a7489468fe24",
+							"name": "Chuẩn bị: thêm BK-003 × 1 vào giỏ",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Thêm vào giỏ thành công', function () { pm.expect(pm.response.code).to.be.oneOf([200, 201]); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_shp}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": "{{baseUrl}}/cart/items",
+								"description": "",
+								"body": {
+									"mode": "raw",
+									"raw": "{\"productId\": 44, \"quantity\": 1}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"id": "21f368a8-957f-4929-af48-eaa0e2edb72b",
+							"name": "Xem trước tách 2 đơn: nội thành và Bình Dương",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 200', function () { pm.response.to.have.status(200); });",
+											"",
+											"var b = pm.response.json();",
+											"pm.test('Đơn 1: INNER, phí 30.000, tổng 218.000', function () { pm.expect(b.orders[0].zone).to.eql('INNER'); pm.expect(b.orders[0].shippingFee).to.eql(30000); pm.expect(b.orders[0].total).to.eql(218000); });",
+											"pm.test('Đơn 2: PROVINCE, phí 40.000, tổng 139.000', function () { pm.expect(b.orders[1].zone).to.eql('PROVINCE'); pm.expect(b.orders[1].shippingFee).to.eql(40000); pm.expect(b.orders[1].total).to.eql(139000); });",
+											"pm.test('totals bằng tổng các đơn', function () {",
+											"  ['subtotal', 'discount', 'shippingFee', 'vatAmount', 'total'].forEach(function (k) { pm.expect(b.totals[k]).to.eql(b.orders[0][k] + b.orders[1][k]); });",
+											"  pm.expect(b.totals.total).to.eql(357000);",
+											"});"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_shp}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": "{{baseUrl}}/checkout/split/preview",
+								"description": "REQ-SHP-08, 09, 13",
+								"body": {
+									"mode": "raw",
+									"raw": "{\"shipments\":[{\"addressId\":{{shp_hcm}},\"items\":[{\"productId\":14,\"quantity\":1},{\"productId\":44,\"quantity\":1}]},{\"addressId\":{{shp_bd}},\"items\":[{\"productId\":14,\"quantity\":1}]}]}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"id": "801024a4-a184-4074-8c84-3a4b6782579a",
+							"name": "Chia thiếu số lượng → 422 SPLIT_QUANTITY_MISMATCH",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 422', function () { pm.response.to.have.status(422); });",
+											"pm.test('error.code = SPLIT_QUANTITY_MISMATCH', function () { pm.expect(pm.response.json().error.code).to.eql('SPLIT_QUANTITY_MISMATCH'); });",
+											"pm.test(\"Thông báo có tên sản phẩm, số đã chia và số trong giỏ\", function () { pm.expect(pm.response.json().error.message).to.match(/^Số lượng phân bổ của \".+\" \\(1\\) không khớp giỏ hàng \\(2\\)$/); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_shp}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": "{{baseUrl}}/checkout/split/preview",
+								"description": "REQ-SHP-10",
+								"body": {
+									"mode": "raw",
+									"raw": "{\"shipments\":[{\"addressId\":{{shp_hcm}},\"items\":[{\"productId\":14,\"quantity\":1},{\"productId\":44,\"quantity\":1}]},{\"addressId\":{{shp_bd}},\"items\":[{\"productId\":44,\"quantity\":1}]}]}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"id": "407bbba0-e2ee-4a59-bfd2-3090678b13eb",
+							"name": "Chia thừa số lượng → 422",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 422', function () { pm.response.to.have.status(422); });",
+											"pm.test('error.code = SPLIT_QUANTITY_MISMATCH', function () { pm.expect(pm.response.json().error.code).to.eql('SPLIT_QUANTITY_MISMATCH'); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_shp}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": "{{baseUrl}}/checkout/split/preview",
+								"description": "REQ-SHP-10",
+								"body": {
+									"mode": "raw",
+									"raw": "{\"shipments\":[{\"addressId\":{{shp_hcm}},\"items\":[{\"productId\":14,\"quantity\":2},{\"productId\":44,\"quantity\":1}]},{\"addressId\":{{shp_bd}},\"items\":[{\"productId\":14,\"quantity\":1}]}]}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"id": "5d262d0c-efdf-4839-b7ff-8f9726be487c",
+							"name": "Sản phẩm không có trong giỏ → 422",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 422', function () { pm.response.to.have.status(422); });",
+											"pm.test('error.code = SPLIT_QUANTITY_MISMATCH', function () { pm.expect(pm.response.json().error.code).to.eql('SPLIT_QUANTITY_MISMATCH'); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_shp}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": "{{baseUrl}}/checkout/split/preview",
+								"description": "REQ-SHP-10",
+								"body": {
+									"mode": "raw",
+									"raw": "{\"shipments\":[{\"addressId\":{{shp_hcm}},\"items\":[{\"productId\":14,\"quantity\":2},{\"productId\":44,\"quantity\":1}]},{\"addressId\":{{shp_bd}},\"items\":[{\"productId\":42,\"quantity\":1}]}]}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"id": "493c7ba6-0ea4-4184-b37f-0b1a2fb81183",
+							"name": "Chỉ 1 đơn giao → 400",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 400', function () { pm.response.to.have.status(400); });",
+											"pm.test('error.code = VALIDATION_ERROR', function () { pm.expect(pm.response.json().error.code).to.eql('VALIDATION_ERROR'); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_shp}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": "{{baseUrl}}/checkout/split/preview",
+								"description": "REQ-SHP-09: tối thiểu 2",
+								"body": {
+									"mode": "raw",
+									"raw": "{\"shipments\":[{\"addressId\":{{shp_hcm}},\"items\":[{\"productId\":14,\"quantity\":2},{\"productId\":44,\"quantity\":1}]}]}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"id": "46c68cc1-76fe-4b34-810a-b01cb7bc865b",
+							"name": "Trùng sản phẩm trong cùng một đơn giao → 400",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 400', function () { pm.response.to.have.status(400); });",
+											"pm.test('error.code = VALIDATION_ERROR', function () { pm.expect(pm.response.json().error.code).to.eql('VALIDATION_ERROR'); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_shp}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": "{{baseUrl}}/checkout/split/preview",
+								"description": "REQ-SHP-09",
+								"body": {
+									"mode": "raw",
+									"raw": "{\"shipments\":[{\"addressId\":{{shp_hcm}},\"items\":[{\"productId\":14,\"quantity\":1},{\"productId\":14,\"quantity\":1}]},{\"addressId\":{{shp_bd}},\"items\":[{\"productId\":44,\"quantity\":1}]}]}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"id": "529ee1cc-c861-42f0-9db4-4aae47753709",
+							"name": "Số lượng 0 → 400",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 400', function () { pm.response.to.have.status(400); });",
+											"pm.test('error.code = VALIDATION_ERROR', function () { pm.expect(pm.response.json().error.code).to.eql('VALIDATION_ERROR'); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_shp}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": "{{baseUrl}}/checkout/split/preview",
+								"description": "REQ-SHP-09",
+								"body": {
+									"mode": "raw",
+									"raw": "{\"shipments\":[{\"addressId\":{{shp_hcm}},\"items\":[{\"productId\":14,\"quantity\":0}]},{\"addressId\":{{shp_bd}},\"items\":[{\"productId\":44,\"quantity\":1}]}]}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"id": "3c263d3a-5642-4547-8509-29c4f61d32b4",
+							"name": "Địa chỉ không tồn tại → 404",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 404', function () { pm.response.to.have.status(404); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_shp}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": "{{baseUrl}}/checkout/split/preview",
+								"description": "REQ-SHP-09",
+								"body": {
+									"mode": "raw",
+									"raw": "{\"shipments\":[{\"addressId\":999999,\"items\":[{\"productId\":14,\"quantity\":2}]},{\"addressId\":{{shp_bd}},\"items\":[{\"productId\":44,\"quantity\":1}]}]}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"id": "b79ed518-b7f1-4741-8500-9351541a9841",
+							"name": "Giao nhanh cho đơn đến Cà Mau → 422",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 422', function () { pm.response.to.have.status(422); });",
+											"pm.test('error.code = EXPRESS_NOT_AVAILABLE', function () { pm.expect(pm.response.json().error.code).to.eql('EXPRESS_NOT_AVAILABLE'); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_shp}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": "{{baseUrl}}/checkout/split/preview",
+								"description": "REQ-SHP-02",
+								"body": {
+									"mode": "raw",
+									"raw": "{\"shipments\":[{\"addressId\":{{shp_hcm}},\"items\":[{\"productId\":14,\"quantity\":2}]},{\"addressId\":{{shp_cm}},\"deliveryMethod\":\"EXPRESS\",\"items\":[{\"productId\":44,\"quantity\":1}]}]}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"id": "b6d90377-c278-4918-8ed8-d9348df0475b",
+							"name": "Đặt tách đơn thiếu hàng → 422 và giỏ giữ nguyên",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 422', function () { pm.response.to.have.status(422); });",
+											"pm.test('error.code = SPLIT_QUANTITY_MISMATCH', function () { pm.expect(pm.response.json().error.code).to.eql('SPLIT_QUANTITY_MISMATCH'); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_shp}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": "{{baseUrl}}/checkout/split",
+								"description": "REQ-SHP-10, 11",
+								"body": {
+									"mode": "raw",
+									"raw": "{\"paymentMethod\":\"COD\",\"shipments\":[{\"addressId\":{{shp_hcm}},\"items\":[{\"productId\":44,\"quantity\":1}]},{\"addressId\":{{shp_bd}},\"items\":[{\"productId\":14,\"quantity\":1}]}]}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"id": "2dcc5f79-3df8-45dd-a9ae-791d38a8dcf6",
+							"name": "Giỏ vẫn đủ 2 dòng (không mất hàng)",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 200', function () { pm.response.to.have.status(200); });",
+											"pm.test(\"AC-003 × 2 và BK-003 × 1\", function () { var it = pm.response.json().items; pm.expect(it.length).to.eql(2); pm.expect(it[0].quantity + it[1].quantity).to.eql(3); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_shp}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "GET",
+								"header": [],
+								"url": "{{baseUrl}}/cart",
+								"description": "REQ-SHP-10"
+							}
+						},
+						{
+							"id": "ccdc6625-9809-418b-ae88-13370021c5bf",
+							"name": "Đặt tách 2 đơn trả COD → 201, cùng mã nhóm",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 201', function () { pm.response.to.have.status(201); });",
+											"",
+											"var b = pm.response.json();",
+											"pm.collectionVariables.set('shp_group', b.groupCode);",
+											"pm.collectionVariables.set('shp_o1', b.orders[0].code); pm.collectionVariables.set('shp_o2', b.orders[1].code);",
+											"pm.test('groupCode dạng GR + 11 chữ số', function () { pm.expect(b.groupCode).to.match(/^GR\\d{11}$/); });",
+											"pm.test('Hai đơn CONFIRMED, cùng nhóm, mã đơn khác nhau', function () {",
+											"  pm.expect(b.orders.length).to.eql(2);",
+											"  b.orders.forEach(function (o, i) { pm.expect(o.status).to.eql('CONFIRMED'); pm.expect(o.group.code).to.eql(b.groupCode); pm.expect(o.group.index).to.eql(i); pm.expect(o.code).to.match(/^SQ\\d{11}$/); });",
+											"  pm.expect(b.orders[0].code).to.not.eql(b.orders[1].code);",
+											"});",
+											"pm.test('Tổng 357.000', function () { pm.expect(b.totals.total).to.eql(357000); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_shp}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": "{{baseUrl}}/checkout/split",
+								"description": "REQ-SHP-11",
+								"body": {
+									"mode": "raw",
+									"raw": "{\"paymentMethod\":\"COD\",\"shipments\":[{\"addressId\":{{shp_hcm}},\"items\":[{\"productId\":14,\"quantity\":1},{\"productId\":44,\"quantity\":1}]},{\"addressId\":{{shp_bd}},\"items\":[{\"productId\":14,\"quantity\":1}]}]}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"id": "846e7da6-04c9-427a-a61e-3123ec38f936",
+							"name": "Giỏ đã được dọn sau khi đặt",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 200', function () { pm.response.to.have.status(200); });",
+											"pm.test(\"Giỏ trống\", function () { pm.expect(pm.response.json().items.length).to.eql(0); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_shp}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "GET",
+								"header": [],
+								"url": "{{baseUrl}}/cart",
+								"description": "REQ-SHP-11"
+							}
+						},
+						{
+							"id": "b12cf745-6681-4f48-b7bd-979b4302d71c",
+							"name": "Chi tiết đơn 1: nhóm có đủ 2 mã",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 200', function () { pm.response.to.have.status(200); });",
+											"pm.test(\"group.orderCodes có đúng 2 mã của nhóm, index 0\", function () { var g = pm.response.json().group; pm.expect(g.code).to.eql(pm.collectionVariables.get('shp_group')); pm.expect(g.index).to.eql(0); pm.expect(g.orderCodes).to.have.members([pm.collectionVariables.get('shp_o1'), pm.collectionVariables.get('shp_o2')]); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_shp}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "GET",
+								"header": [],
+								"url": "{{baseUrl}}/orders/{{shp_o1}}",
+								"description": "REQ-SHP-14, 15"
+							}
+						},
+						{
+							"id": "2c3f1692-49a5-446e-bd48-a3d53b51b3e0",
+							"name": "Xem nhóm đơn",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 200', function () { pm.response.to.have.status(200); });",
+											"pm.test(\"2 đơn, totals.total = activeTotal = 357.000\", function () { var b = pm.response.json(); pm.expect(b.orders.length).to.eql(2); pm.expect(b.totals.total).to.eql(357000); pm.expect(b.totals.activeTotal).to.eql(357000); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_shp}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "GET",
+								"header": [],
+								"url": "{{baseUrl}}/checkout/groups/{{shp_group}}",
+								"description": "REQ-SHP-14"
+							}
+						},
+						{
+							"id": "370adabf-c935-4895-9d58-2b0e7adfcc8a",
+							"name": "Mã nhóm sai định dạng → 404",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 404', function () { pm.response.to.have.status(404); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_shp}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "GET",
+								"header": [],
+								"url": "{{baseUrl}}/checkout/groups/abc",
+								"description": "REQ-SHP-14"
+							}
+						},
+						{
+							"id": "fb193ada-2b17-4bb0-aa32-5e40c5e9d389",
+							"name": "Không đăng nhập → 401",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 401', function () { pm.response.to.have.status(401); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "noauth"
+								},
+								"method": "GET",
+								"header": [],
+								"url": "{{baseUrl}}/checkout/groups/{{shp_group}}",
+								"description": "REQ-SHP-14"
+							}
+						},
+						{
+							"id": "0eaccf2a-cb13-4e81-bcb6-2c84045d64a2",
+							"name": "Khách khác xem nhóm này → 404",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 404', function () { pm.response.to.have.status(404); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_customer02}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "GET",
+								"header": [],
+								"url": "{{baseUrl}}/checkout/groups/{{shp_group}}",
+								"description": "REQ-SHP-14"
+							}
+						}
+					]
+				},
+				{
+					"id": "774d9541-55b0-494a-89e3-5c3735abbd79",
+					"name": "Tách đơn: ngưỡng theo từng đơn, mã giảm giá, hủy nhóm",
+					"description": "REQ-SHP-07, 12, 13, 14, 18",
+					"item": [
+						{
+							"id": "327e1a99-093b-4cc5-ac63-53ad8c362283",
+							"name": "Chuẩn bị (E): tạo khách mới bằng Test API",
+							"event": [
+								{
+									"listen": "prerequest",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"var lib = eval(pm.collectionVariables.get('shopqaLib'))(pm); // thư viện chung (Scripts của collection)",
+											"var api = lib.api, tok = lib.tok, chain = lib.chain;",
+											"pm.collectionVariables.set('shp_email', 'pm.shp.' + Date.now() + '.' + Math.floor(Math.random() * 1e6) + '@shopqa.test');"
+										]
+									}
+								},
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 201', function () { pm.response.to.have.status(201); });",
+											"var b = pm.response.json();",
+											"pm.collectionVariables.set('token_shp', b.accessToken); pm.collectionVariables.set('token_shp_exp', String(Date.now() + 800000));"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "noauth"
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": "{{baseUrl}}/test/users",
+								"description": "Mỗi lần dùng email mới (mã WELCOME10 chỉ dùng được 1 lần cho mỗi khách). Token lưu vào `token_shp`.",
+								"body": {
+									"mode": "raw",
+									"raw": "{\"email\":\"{{shp_email}}\",\"fullName\":\"Khách Postman Ship\"}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"id": "80abbb67-00b2-42a3-9058-f0c5d7064542",
+							"name": "Chuẩn bị: thêm địa chỉ TP. Hồ Chí Minh",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 201', function () { pm.response.to.have.status(201); });",
+											"pm.collectionVariables.set('shp_hcm', pm.response.json().id);"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_shp}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": "{{baseUrl}}/addresses",
+								"description": "",
+								"body": {
+									"mode": "raw",
+									"raw": "{\"receiverName\": \"Người Nhận\", \"phone\": \"0912345678\", \"street\": \"12 Lê Lợi\", \"ward\": \"Phường 1\", \"district\": \"Quận 1\", \"city\": \"TP. Hồ Chí Minh\"}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"id": "7770f87a-6266-4380-8c23-ff6df2af80a8",
+							"name": "Chuẩn bị: thêm địa chỉ Bình Dương",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 201', function () { pm.response.to.have.status(201); });",
+											"pm.collectionVariables.set('shp_bd', pm.response.json().id);"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_shp}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": "{{baseUrl}}/addresses",
+								"description": "",
+								"body": {
+									"mode": "raw",
+									"raw": "{\"receiverName\": \"Người Nhận\", \"phone\": \"0912345678\", \"street\": \"12 Lê Lợi\", \"ward\": \"Phường 1\", \"district\": \"Quận 1\", \"city\": \"Bình Dương\"}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"id": "68c9676a-9700-43fa-a686-b54bfc2ef1cc",
+							"name": "Chuẩn bị: thêm địa chỉ Cà Mau",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 201', function () { pm.response.to.have.status(201); });",
+											"pm.collectionVariables.set('shp_cm', pm.response.json().id);"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_shp}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": "{{baseUrl}}/addresses",
+								"description": "",
+								"body": {
+									"mode": "raw",
+									"raw": "{\"receiverName\": \"Người Nhận\", \"phone\": \"0912345678\", \"street\": \"12 Lê Lợi\", \"ward\": \"Phường 1\", \"district\": \"Quận 1\", \"city\": \"Cà Mau\"}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"id": "e93543d8-be85-4445-a9fc-f2c633b5f90f",
+							"name": "Chuẩn bị: thêm địa chỉ Hà Nội",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 201', function () { pm.response.to.have.status(201); });",
+											"pm.collectionVariables.set('shp_hn', pm.response.json().id);"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_shp}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": "{{baseUrl}}/addresses",
+								"description": "",
+								"body": {
+									"mode": "raw",
+									"raw": "{\"receiverName\": \"Người Nhận\", \"phone\": \"0912345678\", \"street\": \"12 Lê Lợi\", \"ward\": \"Phường 1\", \"district\": \"Quận 1\", \"city\": \"Hà Nội\"}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"id": "e24f4075-47f9-46c5-b568-be71b01aacfa",
+							"name": "Chuẩn bị: làm trống giỏ",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 200', function () { pm.response.to.have.status(200); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_shp}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "DELETE",
+								"header": [],
+								"url": "{{baseUrl}}/cart",
+								"description": ""
+							}
+						},
+						{
+							"id": "9734ec9b-0d5e-4242-b933-828b5f108dd0",
+							"name": "Chuẩn bị: thêm BK-105 × 1 vào giỏ",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Thêm vào giỏ thành công', function () { pm.expect(pm.response.code).to.be.oneOf([200, 201]); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_shp}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": "{{baseUrl}}/cart/items",
+								"description": "",
+								"body": {
+									"mode": "raw",
+									"raw": "{\"productId\": 49, \"quantity\": 1}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"id": "df2888a0-a59a-4deb-bb5e-2164086c6150",
+							"name": "Chuẩn bị: thêm BK-003 × 3 vào giỏ",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Thêm vào giỏ thành công', function () { pm.expect(pm.response.code).to.be.oneOf([200, 201]); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_shp}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": "{{baseUrl}}/cart/items",
+								"description": "",
+								"body": {
+									"mode": "raw",
+									"raw": "{\"productId\": 44, \"quantity\": 3}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"id": "02eb7381-6de9-4a37-93f9-8b7d318b00d1",
+							"name": "Giỏ 717.000 tách 450.000 + 267.000: mỗi đơn tính phí riêng (30.000 và 40.000)",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 200', function () { pm.response.to.have.status(200); });",
+											"pm.test(\"Phí cơ bản 30.000 và 40.000, tổng 787.000\", function () { var b = pm.response.json(); pm.expect(b.orders[0].baseShippingFee).to.eql(30000); pm.expect(b.orders[1].baseShippingFee).to.eql(40000); pm.expect(b.totals.shippingFee).to.eql(70000); pm.expect(b.totals.total).to.eql(787000); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_shp}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": "{{baseUrl}}/checkout/split/preview",
+								"description": "REQ-SHP-13: ngưỡng xét theo từng đơn",
+								"body": {
+									"mode": "raw",
+									"raw": "{\"shipments\":[{\"addressId\":{{shp_hn}},\"items\":[{\"productId\":49,\"quantity\":1}]},{\"addressId\":{{shp_bd}},\"items\":[{\"productId\":44,\"quantity\":3}]}]}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"id": "7a2ea07f-ce77-4724-b1c4-02a8b9dab8c9",
+							"name": "Chuẩn bị: làm trống giỏ",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 200', function () { pm.response.to.have.status(200); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_shp}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "DELETE",
+								"header": [],
+								"url": "{{baseUrl}}/cart",
+								"description": ""
+							}
+						},
+						{
+							"id": "57091791-a003-4cd3-810d-64d3962d026b",
+							"name": "Chuẩn bị: thêm BK-105 × 1 vào giỏ",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Thêm vào giỏ thành công', function () { pm.expect(pm.response.code).to.be.oneOf([200, 201]); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_shp}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": "{{baseUrl}}/cart/items",
+								"description": "",
+								"body": {
+									"mode": "raw",
+									"raw": "{\"productId\": 49, \"quantity\": 1}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"id": "05b81371-5aad-4456-ab46-9b97348eaea3",
+							"name": "Chuẩn bị: thêm BK-003 × 3 vào giỏ",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Thêm vào giỏ thành công', function () { pm.expect(pm.response.code).to.be.oneOf([200, 201]); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_shp}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": "{{baseUrl}}/cart/items",
+								"description": "",
+								"body": {
+									"mode": "raw",
+									"raw": "{\"productId\": 44, \"quantity\": 3}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"id": "5ee583b3-b522-41a4-a0e2-79d1de978d30",
+							"name": "Chuẩn bị: áp mã WELCOME10",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 200', function () { pm.response.to.have.status(200); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_shp}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": "{{baseUrl}}/cart/coupon",
+								"description": "",
+								"body": {
+									"mode": "raw",
+									"raw": "{\"code\": \"WELCOME10\"}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"id": "f987f34e-59b2-4f6e-93f7-ec06c9972689",
+							"name": "WELCOME10 chia 50.000 theo tỷ lệ: 31.381 + 18.619",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 200', function () { pm.response.to.have.status(200); });",
+											"pm.test(\"Phần giảm 31.381 và 18.619, tổng 50.000; totals.total 737.000\", function () { var b = pm.response.json(); pm.expect(b.orders[0].discount).to.eql(31381); pm.expect(b.orders[1].discount).to.eql(18619); pm.expect(b.totals.discount).to.eql(50000); pm.expect(b.totals.total).to.eql(737000); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_shp}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": "{{baseUrl}}/checkout/split/preview",
+								"description": "REQ-SHP-07, 12",
+								"body": {
+									"mode": "raw",
+									"raw": "{\"shipments\":[{\"addressId\":{{shp_hn}},\"items\":[{\"productId\":49,\"quantity\":1}]},{\"addressId\":{{shp_bd}},\"items\":[{\"productId\":44,\"quantity\":3}]}]}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"id": "41872911-53d0-409c-a7e0-1a670e6ca7ec",
+							"name": "Đặt tách đơn có mã (COD)",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 201', function () { pm.response.to.have.status(201); });",
+											"var b = pm.response.json();",
+											"pm.collectionVariables.set('shp_e1', b.orders[0].code); pm.collectionVariables.set('shp_e2', b.orders[1].code); pm.collectionVariables.set('shp_egroup', b.groupCode);",
+											"pm.test(\"Discount các đơn 31.381 + 18.619 = 50.000\", function () { var b = pm.response.json(); pm.expect(b.orders[0].discount + b.orders[1].discount).to.eql(50000); });",
+											"pm.test(\"Σ discountShare của dòng = discount của từng đơn\", function () { var b = pm.response.json(); b.orders.forEach(function (o) { var s = 0; o.items.forEach(function (i) { s += i.discountShare; }); pm.expect(s).to.eql(o.discount); }); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_shp}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": "{{baseUrl}}/checkout/split",
+								"description": "REQ-SHP-12, 18",
+								"body": {
+									"mode": "raw",
+									"raw": "{\"paymentMethod\":\"COD\",\"shipments\":[{\"addressId\":{{shp_hn}},\"items\":[{\"productId\":49,\"quantity\":1}]},{\"addressId\":{{shp_bd}},\"items\":[{\"productId\":44,\"quantity\":3}]}]}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"id": "3f18379c-9f7c-4555-ae17-f56d44701b47",
+							"name": "Đọc used_count của WELCOME10 (sau khi đặt)",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 200', function () { pm.response.to.have.status(200); });",
+											"var c = pm.response.json().items.find(function (x) { return x.code === 'WELCOME10'; });",
+											"pm.collectionVariables.set('shp_used1', c.usedCount);"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_admin}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "GET",
+								"header": [],
+								"url": "{{baseUrl}}/admin/coupons?q=WELCOME10",
+								"description": "REQ-SHP-12"
+							}
+						},
+						{
+							"id": "3d5a70e8-98e8-483f-9609-85123c989bec",
+							"name": "Hủy đơn 2 trong nhóm",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 200', function () { pm.response.to.have.status(200); });",
+											"pm.test(\"CANCELLED\", function () { pm.expect(pm.response.json().status).to.eql('CANCELLED'); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_shp}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": "{{baseUrl}}/orders/{{shp_e2}}/cancel",
+								"description": "REQ-SHP-12",
+								"body": {
+									"mode": "raw",
+									"raw": "{\"reason\":\"Đổi ý một đơn\"}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"id": "f5f38d2a-c5f7-49b9-ad54-94c96681117c",
+							"name": "Đơn 1 còn hoạt động: lượt dùng mã chưa được trả",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 200', function () { pm.response.to.have.status(200); });",
+											"pm.test(\"used_count không đổi\", function () { var c = pm.response.json().items.find(function (x) { return x.code === 'WELCOME10'; }); pm.expect(c.usedCount).to.eql(Number(pm.collectionVariables.get('shp_used1'))); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_admin}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "GET",
+								"header": [],
+								"url": "{{baseUrl}}/admin/coupons?q=WELCOME10",
+								"description": "REQ-SHP-12"
+							}
+						},
+						{
+							"id": "3e3c78ad-4c96-4d10-b9ea-5da042db8fb1",
+							"name": "Hủy nốt đơn 1",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 200', function () { pm.response.to.have.status(200); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_shp}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": "{{baseUrl}}/orders/{{shp_e1}}/cancel",
+								"description": "REQ-SHP-12",
+								"body": {
+									"mode": "raw",
+									"raw": "{\"reason\":\"Đổi ý đơn còn lại\"}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"id": "3175cc30-58d2-4032-bea3-0f18e106fe0f",
+							"name": "Mọi đơn trong nhóm đã hủy: lượt dùng mã được trả",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 200', function () { pm.response.to.have.status(200); });",
+											"pm.test(\"used_count giảm 1\", function () { var c = pm.response.json().items.find(function (x) { return x.code === 'WELCOME10'; }); pm.expect(c.usedCount).to.eql(Number(pm.collectionVariables.get('shp_used1')) - 1); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_admin}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "GET",
+								"header": [],
+								"url": "{{baseUrl}}/admin/coupons?q=WELCOME10",
+								"description": "REQ-SHP-12"
+							}
+						},
+						{
+							"id": "968e49f9-9bda-46a7-9b71-85d99a1bb856",
+							"name": "Xem nhóm: cả hai đơn hủy, activeTotal = 0",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 200', function () { pm.response.to.have.status(200); });",
+											"pm.test(\"activeTotal 0, total giữ nguyên\", function () { var b = pm.response.json(); pm.expect(b.totals.activeTotal).to.eql(0); pm.expect(b.totals.total).to.eql(737000); b.orders.forEach(function (o) { pm.expect(o.status).to.eql('CANCELLED'); }); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_shp}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "GET",
+								"header": [],
+								"url": "{{baseUrl}}/checkout/groups/{{shp_egroup}}",
+								"description": "REQ-SHP-14"
+							}
+						}
+					]
+				},
+				{
+					"id": "5ffc3f55-cb7f-40c3-9061-e059c0f940de",
+					"name": "Tách đơn: phân bổ giảm giá không lệch đồng",
+					"description": "REQ-SHP-07",
+					"item": [
+						{
+							"id": "8e0c6b02-3b64-4935-91de-0cf1e2aa8d6b",
+							"name": "Chuẩn bị (F): tạo khách mới bằng Test API",
+							"event": [
+								{
+									"listen": "prerequest",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"var lib = eval(pm.collectionVariables.get('shopqaLib'))(pm); // thư viện chung (Scripts của collection)",
+											"var api = lib.api, tok = lib.tok, chain = lib.chain;",
+											"pm.collectionVariables.set('shp_email', 'pm.shp.' + Date.now() + '.' + Math.floor(Math.random() * 1e6) + '@shopqa.test');"
+										]
+									}
+								},
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 201', function () { pm.response.to.have.status(201); });",
+											"var b = pm.response.json();",
+											"pm.collectionVariables.set('token_shp', b.accessToken); pm.collectionVariables.set('token_shp_exp', String(Date.now() + 800000));"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "noauth"
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": "{{baseUrl}}/test/users",
+								"description": "Mỗi lần dùng email mới (mã WELCOME10 chỉ dùng được 1 lần cho mỗi khách). Token lưu vào `token_shp`.",
+								"body": {
+									"mode": "raw",
+									"raw": "{\"email\":\"{{shp_email}}\",\"fullName\":\"Khách Postman Ship\"}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"id": "71917361-6772-4ba4-97f2-ac5b6e351816",
+							"name": "Chuẩn bị: thêm địa chỉ TP. Hồ Chí Minh",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 201', function () { pm.response.to.have.status(201); });",
+											"pm.collectionVariables.set('shp_hcm', pm.response.json().id);"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_shp}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": "{{baseUrl}}/addresses",
+								"description": "",
+								"body": {
+									"mode": "raw",
+									"raw": "{\"receiverName\": \"Người Nhận\", \"phone\": \"0912345678\", \"street\": \"12 Lê Lợi\", \"ward\": \"Phường 1\", \"district\": \"Quận 1\", \"city\": \"TP. Hồ Chí Minh\"}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"id": "3573e63c-c9af-4810-a3e4-00b35d51e70c",
+							"name": "Chuẩn bị: thêm địa chỉ Bình Dương",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 201', function () { pm.response.to.have.status(201); });",
+											"pm.collectionVariables.set('shp_bd', pm.response.json().id);"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_shp}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": "{{baseUrl}}/addresses",
+								"description": "",
+								"body": {
+									"mode": "raw",
+									"raw": "{\"receiverName\": \"Người Nhận\", \"phone\": \"0912345678\", \"street\": \"12 Lê Lợi\", \"ward\": \"Phường 1\", \"district\": \"Quận 1\", \"city\": \"Bình Dương\"}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"id": "e90d66b5-4200-467d-b312-9bd3800a9396",
+							"name": "Chuẩn bị: thêm địa chỉ Cà Mau",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 201', function () { pm.response.to.have.status(201); });",
+											"pm.collectionVariables.set('shp_cm', pm.response.json().id);"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_shp}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": "{{baseUrl}}/addresses",
+								"description": "",
+								"body": {
+									"mode": "raw",
+									"raw": "{\"receiverName\": \"Người Nhận\", \"phone\": \"0912345678\", \"street\": \"12 Lê Lợi\", \"ward\": \"Phường 1\", \"district\": \"Quận 1\", \"city\": \"Cà Mau\"}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"id": "e49af2a1-52d9-447c-bd6d-fc22fa6c85c9",
+							"name": "Chuẩn bị: thêm địa chỉ Hà Nội",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 201', function () { pm.response.to.have.status(201); });",
+											"pm.collectionVariables.set('shp_hn', pm.response.json().id);"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_shp}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": "{{baseUrl}}/addresses",
+								"description": "",
+								"body": {
+									"mode": "raw",
+									"raw": "{\"receiverName\": \"Người Nhận\", \"phone\": \"0912345678\", \"street\": \"12 Lê Lợi\", \"ward\": \"Phường 1\", \"district\": \"Quận 1\", \"city\": \"Hà Nội\"}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"id": "1b93cfce-f275-43bd-a61e-0edeb2d4acef",
+							"name": "Chuẩn bị: làm trống giỏ",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 200', function () { pm.response.to.have.status(200); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_shp}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "DELETE",
+								"header": [],
+								"url": "{{baseUrl}}/cart",
+								"description": ""
+							}
+						},
+						{
+							"id": "b7169433-db10-4017-9677-aaa4e6168f5f",
+							"name": "Chuẩn bị: thêm BK-001 × 3 vào giỏ",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Thêm vào giỏ thành công', function () { pm.expect(pm.response.code).to.be.oneOf([200, 201]); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_shp}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": "{{baseUrl}}/cart/items",
+								"description": "",
+								"body": {
+									"mode": "raw",
+									"raw": "{\"productId\": 42, \"quantity\": 3}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"id": "f28abcb5-5579-41d9-8b80-064bdb689f38",
+							"name": "Chuẩn bị: áp mã GIAM50K",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 200', function () { pm.response.to.have.status(200); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_shp}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": "{{baseUrl}}/cart/coupon",
+								"description": "",
+								"body": {
+									"mode": "raw",
+									"raw": "{\"code\": \"GIAM50K\"}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"id": "cb6f8864-9031-4991-9cbd-39c928eac0cc",
+							"name": "Giảm 50.000 chia 3 đơn giống nhau: 16.667 + 16.667 + 16.666",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 200', function () { pm.response.to.have.status(200); });",
+											"pm.test(\"Phần giảm 16.667, 16.667, 16.666; tổng 50.000\", function () { var b = pm.response.json(); var d = b.orders.map(function (o) { return o.discount; }); pm.expect(d).to.eql([16667, 16667, 16666]); pm.expect(b.totals.discount).to.eql(50000); });",
+											"pm.test(\"Tổng tiền 437.000 = 387.000 − 50.000 + 100.000\", function () { pm.expect(pm.response.json().totals.total).to.eql(437000); });",
+											"pm.test(\"VAT dòng tính sau giảm: 129.000 − 16.667 = 112.333 → 5.349\", function () { pm.expect(pm.response.json().orders[0].items[0].vatAmount).to.eql(5349); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_shp}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": "{{baseUrl}}/checkout/split/preview",
+								"description": "REQ-SHP-07",
+								"body": {
+									"mode": "raw",
+									"raw": "{\"shipments\":[{\"addressId\":{{shp_hcm}},\"items\":[{\"productId\":42,\"quantity\":1}]},{\"addressId\":{{shp_hn}},\"items\":[{\"productId\":42,\"quantity\":1}]},{\"addressId\":{{shp_bd}},\"items\":[{\"productId\":42,\"quantity\":1}]}]}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						}
+					]
+				},
+				{
+					"id": "f813f93c-334f-4a4e-b47c-d4ac2d4bd30c",
+					"name": "Tách đơn: hạn mức COD và thanh toán thẻ",
+					"description": "REQ-SHP-11",
+					"item": [
+						{
+							"id": "b89b0a10-625a-49ed-a998-95a4780c9924",
+							"name": "Chuẩn bị (G): tạo khách mới bằng Test API",
+							"event": [
+								{
+									"listen": "prerequest",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"var lib = eval(pm.collectionVariables.get('shopqaLib'))(pm); // thư viện chung (Scripts của collection)",
+											"var api = lib.api, tok = lib.tok, chain = lib.chain;",
+											"pm.collectionVariables.set('shp_email', 'pm.shp.' + Date.now() + '.' + Math.floor(Math.random() * 1e6) + '@shopqa.test');"
+										]
+									}
+								},
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 201', function () { pm.response.to.have.status(201); });",
+											"var b = pm.response.json();",
+											"pm.collectionVariables.set('token_shp', b.accessToken); pm.collectionVariables.set('token_shp_exp', String(Date.now() + 800000));"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "noauth"
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": "{{baseUrl}}/test/users",
+								"description": "Mỗi lần dùng email mới (mã WELCOME10 chỉ dùng được 1 lần cho mỗi khách). Token lưu vào `token_shp`.",
+								"body": {
+									"mode": "raw",
+									"raw": "{\"email\":\"{{shp_email}}\",\"fullName\":\"Khách Postman Ship\"}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"id": "7f4a86f8-ec98-412e-b2e1-27ce3c32c3b9",
+							"name": "Chuẩn bị: thêm địa chỉ TP. Hồ Chí Minh",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 201', function () { pm.response.to.have.status(201); });",
+											"pm.collectionVariables.set('shp_hcm', pm.response.json().id);"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_shp}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": "{{baseUrl}}/addresses",
+								"description": "",
+								"body": {
+									"mode": "raw",
+									"raw": "{\"receiverName\": \"Người Nhận\", \"phone\": \"0912345678\", \"street\": \"12 Lê Lợi\", \"ward\": \"Phường 1\", \"district\": \"Quận 1\", \"city\": \"TP. Hồ Chí Minh\"}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"id": "16992e5c-97b0-4072-a22a-4b34a0e7a650",
+							"name": "Chuẩn bị: thêm địa chỉ Bình Dương",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 201', function () { pm.response.to.have.status(201); });",
+											"pm.collectionVariables.set('shp_bd', pm.response.json().id);"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_shp}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": "{{baseUrl}}/addresses",
+								"description": "",
+								"body": {
+									"mode": "raw",
+									"raw": "{\"receiverName\": \"Người Nhận\", \"phone\": \"0912345678\", \"street\": \"12 Lê Lợi\", \"ward\": \"Phường 1\", \"district\": \"Quận 1\", \"city\": \"Bình Dương\"}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"id": "fc3e6b2c-b736-4e8c-9cae-d6f5797fcc1a",
+							"name": "Chuẩn bị: thêm địa chỉ Cà Mau",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 201', function () { pm.response.to.have.status(201); });",
+											"pm.collectionVariables.set('shp_cm', pm.response.json().id);"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_shp}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": "{{baseUrl}}/addresses",
+								"description": "",
+								"body": {
+									"mode": "raw",
+									"raw": "{\"receiverName\": \"Người Nhận\", \"phone\": \"0912345678\", \"street\": \"12 Lê Lợi\", \"ward\": \"Phường 1\", \"district\": \"Quận 1\", \"city\": \"Cà Mau\"}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"id": "fc84b59d-457b-4db2-a064-bc63d1c80b76",
+							"name": "Chuẩn bị: thêm địa chỉ Hà Nội",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 201', function () { pm.response.to.have.status(201); });",
+											"pm.collectionVariables.set('shp_hn', pm.response.json().id);"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_shp}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": "{{baseUrl}}/addresses",
+								"description": "",
+								"body": {
+									"mode": "raw",
+									"raw": "{\"receiverName\": \"Người Nhận\", \"phone\": \"0912345678\", \"street\": \"12 Lê Lợi\", \"ward\": \"Phường 1\", \"district\": \"Quận 1\", \"city\": \"Hà Nội\"}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"id": "b6873fa9-852a-4fde-bbee-46c5240f9cc6",
+							"name": "Chuẩn bị: làm trống giỏ",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 200', function () { pm.response.to.have.status(200); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_shp}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "DELETE",
+								"header": [],
+								"url": "{{baseUrl}}/cart",
+								"description": ""
+							}
+						},
+						{
+							"id": "be972bf9-834b-4973-ab47-6785d0c9430f",
+							"name": "Chuẩn bị: thêm LT-001 × 2 vào giỏ",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Thêm vào giỏ thành công', function () { pm.expect(pm.response.code).to.be.oneOf([200, 201]); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_shp}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": "{{baseUrl}}/cart/items",
+								"description": "",
+								"body": {
+									"mode": "raw",
+									"raw": "{\"productId\": 7, \"quantity\": 2}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"id": "56349e15-7d81-43eb-bd83-e32d3310b266",
+							"name": "Đặt COD một đơn gộp 34.980.000 → 422 COD_LIMIT",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 422', function () { pm.response.to.have.status(422); });",
+											"pm.test('error.code = COD_LIMIT', function () { pm.expect(pm.response.json().error.code).to.eql('COD_LIMIT'); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_shp}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": "{{baseUrl}}/orders",
+								"description": "REQ-SHP-11",
+								"body": {
+									"mode": "raw",
+									"raw": "{\"addressId\":{{shp_hcm}},\"paymentMethod\":\"COD\"}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"id": "c2efebcb-4c39-4dea-b0a5-8be0ff26de77",
+							"name": "Tách 2 đơn mỗi đơn 17.490.000 → COD hợp lệ (hạn mức tính theo đơn)",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 201', function () { pm.response.to.have.status(201); });",
+											"pm.test(\"Hai đơn 17.490.000, CONFIRMED\", function () { var b = pm.response.json(); b.orders.forEach(function (o) { pm.expect(o.total).to.eql(17490000); pm.expect(o.status).to.eql('CONFIRMED'); }); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_shp}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": "{{baseUrl}}/checkout/split",
+								"description": "REQ-SHP-11",
+								"body": {
+									"mode": "raw",
+									"raw": "{\"paymentMethod\":\"COD\",\"shipments\":[{\"addressId\":{{shp_hcm}},\"items\":[{\"productId\":7,\"quantity\":1}]},{\"addressId\":{{shp_hn}},\"items\":[{\"productId\":7,\"quantity\":1}]}]}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"id": "cdbb0e51-081d-4da8-9f97-cc18c741705a",
+							"name": "Chuẩn bị: làm trống giỏ",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 200', function () { pm.response.to.have.status(200); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_shp}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "DELETE",
+								"header": [],
+								"url": "{{baseUrl}}/cart",
+								"description": ""
+							}
+						},
+						{
+							"id": "e3e730ec-b100-497d-8a33-c7514c0d0cf5",
+							"name": "Chuẩn bị: thêm AC-003 × 2 vào giỏ",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Thêm vào giỏ thành công', function () { pm.expect(pm.response.code).to.be.oneOf([200, 201]); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_shp}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": "{{baseUrl}}/cart/items",
+								"description": "",
+								"body": {
+									"mode": "raw",
+									"raw": "{\"productId\": 14, \"quantity\": 2}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"id": "530e9e80-ce94-4626-883a-e4255a403bd8",
+							"name": "Chuẩn bị: thêm BK-003 × 1 vào giỏ",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Thêm vào giỏ thành công', function () { pm.expect(pm.response.code).to.be.oneOf([200, 201]); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_shp}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": "{{baseUrl}}/cart/items",
+								"description": "",
+								"body": {
+									"mode": "raw",
+									"raw": "{\"productId\": 44, \"quantity\": 1}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"id": "7e04b1fe-c891-4670-b96c-396ec06a8117",
+							"name": "Tách đơn trả thẻ → hai đơn PENDING_PAYMENT, mỗi đơn có hạn thanh toán",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 201', function () { pm.response.to.have.status(201); });",
+											"pm.test(\"Cả hai PENDING_PAYMENT có paymentDeadline\", function () { pm.response.json().orders.forEach(function (o) { pm.expect(o.status).to.eql('PENDING_PAYMENT'); pm.expect(o.paymentDeadline).to.be.a('string'); }); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_shp}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": "{{baseUrl}}/checkout/split",
+								"description": "REQ-SHP-11",
+								"body": {
+									"mode": "raw",
+									"raw": "{\"paymentMethod\":\"CARD\",\"shipments\":[{\"addressId\":{{shp_hcm}},\"items\":[{\"productId\":14,\"quantity\":1},{\"productId\":44,\"quantity\":1}]},{\"addressId\":{{shp_bd}},\"items\":[{\"productId\":14,\"quantity\":1}]}]}",
 									"options": {
 										"raw": {
 											"language": "json"

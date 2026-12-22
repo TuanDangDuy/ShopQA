@@ -148,6 +148,8 @@ tags:
     description: staff/admin duyệt, nhận hàng, hoàn tiền; admin thử lại hoàn tiền (REQ-RET-08..11)
   - name: Auth - Nâng cao
     description: 2FA TOTP, đăng nhập Google (MockGoogle), phiên và refresh token (REQ-MFA-01..16)
+  - name: Shipping & Split
+    description: Phí vận chuyển theo vùng, VAT, giao nhiều địa chỉ và tách đơn (REQ-SHP)
   - name: Flash Sale
     description: Flash sale và tồn kho giới hạn - phần công khai (REQ-FLS-09)
   - name: Admin - Flash Sale
@@ -7376,6 +7378,180 @@ paths:
               example: <p data-testid="mp-message">Không tìm thấy giao dịch</p>
         "500":
           $ref: "#/components/responses/InternalError"
+  /shipping/options:
+    get:
+      tags: [Shipping & Split]
+      summary: "Báo giá vận chuyển theo tỉnh/thành (công khai)"
+      description: |
+        REQ-SHP-01..04. Vùng xác định theo tên tỉnh/thành, không phân biệt hoa thường, bỏ dấu, bỏ tiền tố `TP.`/`Thành phố`/`Tỉnh`.
+        INNER (5 thành phố lớn) 30.000 ₫, PROVINCE 40.000 ₫, REMOTE (Cao Bằng, Hà Giang, Lai Châu, Điện Biên, Sơn La, Cà Mau, Bạc Liêu, Kiên Giang, Lào Cai) 60.000 ₫. Giao nhanh +25.000 ₫, không có ở REMOTE (`available: false`).
+      security: []
+      parameters:
+        - name: city
+          in: query
+          required: true
+          schema: {type: string, maxLength: 100}
+          example: TP. Hồ Chí Minh
+      responses:
+        "200":
+          description: Báo giá
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ShippingOptions"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+  /checkout/preview:
+    post:
+      tags: [Shipping & Split]
+      summary: "Xem trước tiền của giỏ hàng giao một địa chỉ"
+      description: "REQ-SHP-08. Không ghi dữ liệu. Tính phí ship theo vùng và cách giao, giảm giá, VAT. EXPRESS đến vùng xa → 422 `EXPRESS_NOT_AVAILABLE`."
+      security: [{bearerAuth: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [addressId]
+              properties:
+                addressId: {type: integer, minimum: 1, example: 1}
+                deliveryMethod:
+                  $ref: "#/components/schemas/DeliveryMethod"
+      responses:
+        "200":
+          description: Bản xem trước
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CheckoutPreview"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          description: "Vi phạm quy tắc: `EXPRESS_NOT_AVAILABLE`, `SPLIT_QUANTITY_MISMATCH`, `CART_EMPTY`, `INSUFFICIENT_STOCK`, `COUPON_*`, `COD_LIMIT`..."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /checkout/split/preview:
+    post:
+      tags: [Shipping & Split]
+      summary: "Xem trước tiền khi giao nhiều địa chỉ"
+      description: "REQ-SHP-08..10, 12, 13. Không ghi dữ liệu. Tổng số lượng mỗi sản phẩm qua các đơn giao phải đúng bằng số lượng trong giỏ (422 `SPLIT_QUANTITY_MISMATCH`)."
+      security: [{bearerAuth: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SplitRequest"
+      responses:
+        "200":
+          description: Bản xem trước
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CheckoutPreview"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          description: "Vi phạm quy tắc: `EXPRESS_NOT_AVAILABLE`, `SPLIT_QUANTITY_MISMATCH`, `CART_EMPTY`, `INSUFFICIENT_STOCK`, `COUPON_*`, `COD_LIMIT`..."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /checkout/split:
+    post:
+      tags: [Shipping & Split]
+      summary: "Đặt hàng giao nhiều địa chỉ (tách đơn)"
+      description: |
+        REQ-SHP-09..13. 2 đến 5 đơn giao, mỗi đơn giao thành một đơn riêng, tất cả trong một transaction. Mã giảm giá tính một lần trên tổng và chia theo tỷ lệ; lượt dùng mã tính một lần cho cả nhóm. COD tối đa 20.000.000 ₫ cho từng đơn.
+      security: [{bearerAuth: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: "#/components/schemas/SplitRequest"
+                - type: object
+                  required: [paymentMethod]
+                  properties:
+                    paymentMethod:
+                      $ref: "#/components/schemas/PaymentMethod"
+                    note: {type: string, maxLength: 500, nullable: true}
+      responses:
+        "201":
+          description: Đã tạo các đơn
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  groupCode: {type: string, example: GR26122200017}
+                  orders:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/OrderDetail"
+                  totals:
+                    $ref: "#/components/schemas/CheckoutTotals"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          description: "Vi phạm quy tắc: `EXPRESS_NOT_AVAILABLE`, `SPLIT_QUANTITY_MISMATCH`, `CART_EMPTY`, `INSUFFICIENT_STOCK`, `COUPON_*`, `COD_LIMIT`..."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /checkout/groups/{code}:
+    get:
+      tags: [Shipping & Split]
+      summary: "Xem nhóm đơn đã tách"
+      description: "REQ-SHP-14. Chỉ chủ nhóm xem được; người khác hoặc sai định dạng → 404."
+      security: [{bearerAuth: []}]
+      parameters:
+        - name: code
+          in: path
+          required: true
+          schema: {type: string}
+          example: GR26122200017
+      responses:
+        "200":
+          description: Nhóm đơn
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  groupCode: {type: string}
+                  orders:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/OrderDetail"
+                  totals:
+                    allOf:
+                      - $ref: "#/components/schemas/CheckoutTotals"
+                      - type: object
+                        properties:
+                          activeTotal: {type: integer, description: Tổng các đơn chưa hủy}
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
 components:
   securitySchemes:
     bearerAuth:
@@ -7730,7 +7906,7 @@ components:
             code:
               type: string
               description: Mã lỗi ổn định, dùng để assert trong automation
-              enum: [VALIDATION_ERROR, INVALID_JSON, INVALID_FILE, INVALID_PAYLOAD, INVALID_TOKEN, WRONG_PASSWORD, UNAUTHORIZED, INVALID_CREDENTIALS, INVALID_REFRESH_TOKEN, INVALID_SIGNATURE, TIMESTAMP_OUT_OF_RANGE, INVALID_TEST_KEY, FORBIDDEN, ACCOUNT_BLOCKED, EMAIL_NOT_VERIFIED, REVIEW_NOT_ALLOWED, NOT_FOUND, EMAIL_EXISTS, SKU_EXISTS, COUPON_EXISTS, REVIEW_EXISTS, REQUEST_IN_PROGRESS, ORDER_NOT_PAYABLE, INVALID_STATUS_TRANSITION, PAYLOAD_TOO_LARGE, SAME_PASSWORD, ADDRESS_LIMIT, PRODUCT_UNAVAILABLE, OUT_OF_STOCK, INSUFFICIENT_STOCK, MAX_QTY_PER_ITEM, CART_LIMIT, CART_EMPTY, COUPON_NOT_FOUND, COUPON_INACTIVE, COUPON_NOT_STARTED, COUPON_EXPIRED, COUPON_USAGE_LIMIT, COUPON_USER_LIMIT, COUPON_MIN_ORDER, COD_LIMIT, IDEMPOTENCY_KEY_REUSED, AMOUNT_MISMATCH, NEGATIVE_STOCK, CANNOT_BLOCK_SELF, ACCOUNT_TEMP_LOCKED, RATE_LIMITED, INTERNAL_ERROR]
+              enum: [VALIDATION_ERROR, INVALID_JSON, INVALID_FILE, INVALID_PAYLOAD, INVALID_TOKEN, WRONG_PASSWORD, UNAUTHORIZED, INVALID_CREDENTIALS, INVALID_REFRESH_TOKEN, INVALID_SIGNATURE, TIMESTAMP_OUT_OF_RANGE, INVALID_TEST_KEY, FORBIDDEN, ACCOUNT_BLOCKED, EMAIL_NOT_VERIFIED, REVIEW_NOT_ALLOWED, NOT_FOUND, EMAIL_EXISTS, SKU_EXISTS, COUPON_EXISTS, REVIEW_EXISTS, REQUEST_IN_PROGRESS, ORDER_NOT_PAYABLE, INVALID_STATUS_TRANSITION, PAYLOAD_TOO_LARGE, SAME_PASSWORD, ADDRESS_LIMIT, PRODUCT_UNAVAILABLE, OUT_OF_STOCK, INSUFFICIENT_STOCK, MAX_QTY_PER_ITEM, CART_LIMIT, CART_EMPTY, COUPON_NOT_FOUND, COUPON_INACTIVE, COUPON_NOT_STARTED, COUPON_EXPIRED, COUPON_USAGE_LIMIT, COUPON_USER_LIMIT, COUPON_MIN_ORDER, COD_LIMIT, EXPRESS_NOT_AVAILABLE, SPLIT_QUANTITY_MISMATCH, IDEMPOTENCY_KEY_REUSED, AMOUNT_MISMATCH, NEGATIVE_STOCK, CANNOT_BLOCK_SELF, ACCOUNT_TEMP_LOCKED, RATE_LIMITED, INTERNAL_ERROR]
             message:
               type: string
               description: Thông báo tiếng Việt hiển thị cho người dùng
@@ -9320,6 +9496,22 @@ components:
               format: date-time
               nullable: true
               description: createdAt + 15 phút khi PENDING_PAYMENT, ngược lại null (REQ-ORD-12)
+            vatAmount:
+              type: integer
+              nullable: true
+              description: Tổng VAT đã gồm trong giá (REQ-SHP-06); null với đơn tạo trước khi có tính năng
+            shipment:
+              $ref: "#/components/schemas/ShipmentInfo"
+            group:
+              type: object
+              nullable: true
+              description: Có khi là đơn tách từ giao nhiều địa chỉ (REQ-SHP-11), ngược lại null
+              properties:
+                code: {type: string, example: GR26122200017}
+                index: {type: integer, description: "Thứ tự trong nhóm, từ 0"}
+                orderCodes:
+                  type: array
+                  items: {type: string}
             items:
               type: array
               items:
@@ -9370,6 +9562,105 @@ components:
             note: null
             createdAt: "2026-12-19T03:15:00.000Z"
         payments: []
+    DeliveryMethod:
+      type: string
+      enum: [STANDARD, EXPRESS]
+      default: STANDARD
+      description: "STANDARD (mặc định) hoặc EXPRESS (+25.000 ₫, không áp dụng vùng xa). Sai giá trị → `Phương thức giao hàng chỉ nhận STANDARD hoặc EXPRESS`"
+    ShipmentInfo:
+      type: object
+      properties:
+        zone: {type: string, enum: [INNER, PROVINCE, REMOTE]}
+        zoneLabel: {type: string}
+        deliveryMethod: {$ref: "#/components/schemas/DeliveryMethod"}
+        deliveryMethodLabel: {type: string}
+        baseFee: {type: integer, description: Phí cơ bản đã áp dụng miễn phí (0 nếu được miễn)}
+        expressFee: {type: integer}
+    ShippingOptions:
+      type: object
+      properties:
+        city: {type: string}
+        zone: {type: string, enum: [INNER, PROVINCE, REMOTE]}
+        zoneLabel: {type: string}
+        freeShippingThreshold: {type: integer, example: 500000}
+        options:
+          type: array
+          items:
+            type: object
+            properties:
+              method: {$ref: "#/components/schemas/DeliveryMethod"}
+              label: {type: string}
+              baseFee: {type: integer}
+              surcharge: {type: integer}
+              available: {type: boolean}
+    SplitRequest:
+      type: object
+      required: [shipments]
+      properties:
+        shipments:
+          type: array
+          minItems: 2
+          maxItems: 5
+          items:
+            type: object
+            required: [addressId, items]
+            properties:
+              addressId: {type: integer, minimum: 1}
+              deliveryMethod: {$ref: "#/components/schemas/DeliveryMethod"}
+              items:
+                type: array
+                minItems: 1
+                items:
+                  type: object
+                  required: [productId, quantity]
+                  properties:
+                    productId: {type: integer, minimum: 1}
+                    quantity: {type: integer, minimum: 1, maximum: 10}
+    CheckoutTotals:
+      type: object
+      properties:
+        subtotal: {type: integer}
+        discount: {type: integer}
+        shippingFee: {type: integer}
+        vatAmount: {type: integer}
+        total: {type: integer}
+        couponCode: {type: string, nullable: true}
+    CheckoutPreview:
+      type: object
+      properties:
+        orders:
+          type: array
+          items:
+            type: object
+            properties:
+              address: {type: object, additionalProperties: true}
+              zone: {type: string, enum: [INNER, PROVINCE, REMOTE]}
+              zoneLabel: {type: string}
+              deliveryMethod: {$ref: "#/components/schemas/DeliveryMethod"}
+              items:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    productId: {type: integer}
+                    sku: {type: string}
+                    name: {type: string}
+                    unitPrice: {type: integer}
+                    quantity: {type: integer}
+                    lineTotal: {type: integer}
+                    discountShare: {type: integer}
+                    vatRate: {type: integer, description: "5 (Sách) hoặc 10"}
+                    vatAmount: {type: integer}
+              subtotal: {type: integer}
+              discount: {type: integer}
+              baseShippingFee: {type: integer}
+              expressFee: {type: integer}
+              shippingFee: {type: integer}
+              shippingVat: {type: integer}
+              vatAmount: {type: integer}
+              total: {type: integer}
+        totals:
+          $ref: "#/components/schemas/CheckoutTotals"
     PlaceOrderRequest:
       type: object
       required: [addressId, paymentMethod]
@@ -9389,6 +9680,8 @@ components:
           maxLength: 500
           nullable: true
           example: Giao giờ hành chính
+        deliveryMethod:
+          $ref: "#/components/schemas/DeliveryMethod"
     CancelOrderRequest:
       type: object
       required: [reason]

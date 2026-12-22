@@ -230,15 +230,52 @@ export function CartPage() {
   );
 }
 
-// ---------------- Thanh toán (REQ-ORD-01..08) ----------------
+// ---------------- Thanh toán (REQ-ORD-01..08, REQ-SHP-16) ----------------
+const METHOD_NAMES = { STANDARD: 'Giao tiêu chuẩn', EXPRESS: 'Giao nhanh' };
+
+/** Khối tính tiền của một đơn theo bản xem trước (REQ-SHP-08). */
+function PreviewBox({ o, title, testId = 'preview-order', showItems = true }) {
+  return (
+    <div className="preview-box" data-testid={testId}>
+      {title && <b>{title}</b>}
+      <div className="muted">
+        {o.address.fullAddress} · <span data-testid="preview-zone">{o.zoneLabel}</span> · {METHOD_NAMES[o.deliveryMethod]}
+      </div>
+      {showItems && (
+      <ul className="mini-items">
+        {o.items.map((it) => (
+          <li key={it.productId}>
+            <span>
+              {it.name} × {it.quantity} <small className="muted">(VAT {it.vatRate}%)</small>
+            </span>
+            <Money value={it.lineTotal} />
+          </li>
+        ))}
+      </ul>
+      )}
+      <div className="sum-row"><span>Tạm tính</span><span data-testid="preview-subtotal">{formatVnd(o.subtotal)}</span></div>
+      {o.discount > 0 && <div className="sum-row"><span>Giảm giá</span><span data-testid="preview-discount">-{formatVnd(o.discount)}</span></div>}
+      <div className="sum-row"><span>Phí vận chuyển cơ bản</span><span data-testid="preview-base-fee">{o.baseShippingFee === 0 ? 'Miễn phí' : formatVnd(o.baseShippingFee)}</span></div>
+      {o.expressFee > 0 && <div className="sum-row"><span>Phụ phí giao nhanh</span><span data-testid="preview-express-fee">{formatVnd(o.expressFee)}</span></div>}
+      <div className="sum-row total"><span>Tổng thanh toán</span><b data-testid="preview-total">{formatVnd(o.total)}</b></div>
+      <div className="sum-row muted"><span>Trong đó VAT đã gồm</span><span data-testid="preview-vat">{formatVnd(o.vatAmount)}</span></div>
+    </div>
+  );
+}
+
 export function CheckoutPage() {
   const { cart, refreshCart, setCart, toast, flag } = useApp();
   const [addresses, setAddresses] = useState(null);
   const [addressId, setAddressId] = useState(null);
   const [method, setMethod] = useState('COD');
+  const [delivery, setDelivery] = useState('STANDARD');
   const [note, setNote] = useState('');
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [preview, setPreview] = useState(null);
+  const [previewError, setPreviewError] = useState('');
+  const [multi, setMulti] = useState(false);
+  const [shipments, setShipments] = useState([]); // [{ addressId, deliveryMethod, qty: { [productId]: number } }]
   const idemKey = useRef(newKey());
   const nav = useNavigate();
 
@@ -252,6 +289,40 @@ export function CheckoutPage() {
       .catch(() => setAddresses([]));
   }, [refreshCart]);
 
+  const cartKey = cart ? cart.items.map((i) => `${i.productId}:${i.quantity}`).join(',') + (cart.coupon?.code ?? '') : '';
+  const shipKey = JSON.stringify(shipments);
+  const allocatedOk = !multi || (cart && cart.items.every((it) => shipments.reduce((s, sh) => s + (Number(sh.qty[it.productId]) || 0), 0) === it.quantity));
+
+  // Xem trước tiền (REQ-SHP-08): đổi địa chỉ, cách giao, phân bổ thì tính lại
+  useEffect(() => {
+    if (!cart || !addresses || cart.items.length === 0) return;
+    let stale = false;
+    setPreviewError('');
+    const req = multi
+      ? allocatedOk && shipments.length >= 2 && shipments.every((sh) => sh.addressId && Object.values(sh.qty).some((q) => Number(q) > 0))
+        ? api('/checkout/split/preview', {
+            method: 'POST',
+            body: { shipments: shipments.map((sh) => ({ addressId: sh.addressId, deliveryMethod: sh.deliveryMethod, items: Object.entries(sh.qty).filter(([, q]) => Number(q) > 0).map(([productId, q]) => ({ productId: Number(productId), quantity: Number(q) })) })) },
+          })
+        : null
+      : addressId
+        ? api('/checkout/preview', { method: 'POST', body: { addressId, deliveryMethod: delivery } })
+        : null;
+    if (!req) {
+      setPreview(null);
+      return undefined;
+    }
+    req.then((r) => !stale && setPreview(r)).catch((e) => {
+      if (stale) return;
+      setPreview(null);
+      setPreviewError(e.details[0]?.message || e.message);
+    });
+    return () => {
+      stale = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [multi, addressId, delivery, cartKey, shipKey, addresses]);
+
   if (!cart || !addresses) return <div className="container"><Spinner /></div>;
   if (cart.items.length === 0)
     return (
@@ -263,14 +334,63 @@ export function CheckoutPage() {
       </div>
     );
 
+  const addrById = (id) => addresses.find((a) => a.id === id);
+  const isRemote = (id) => preview && !multi && preview.orders[0].zone === 'REMOTE' && id === addressId;
+  const remoteSelected = !multi && preview?.orders[0]?.zone === 'REMOTE';
+
+  const toggleMulti = (on) => {
+    setMulti(on);
+    setError('');
+    if (on) {
+      const a = addressId ?? addresses[0]?.id ?? null;
+      const b = addresses.find((x) => x.id !== a)?.id ?? a;
+      setShipments([
+        { addressId: a, deliveryMethod: 'STANDARD', qty: Object.fromEntries(cart.items.map((i) => [i.productId, i.quantity])) },
+        { addressId: b, deliveryMethod: 'STANDARD', qty: Object.fromEntries(cart.items.map((i) => [i.productId, 0])) },
+      ]);
+    }
+  };
+  const setShip = (idx, patch) => setShipments(shipments.map((sh, k) => (k === idx ? { ...sh, ...patch } : sh)));
+  const setQty = (idx, pid, v) => setShip(idx, { qty: { ...shipments[idx].qty, [pid]: v === '' ? '' : Math.max(0, Math.min(10, Number(v) || 0)) } });
+
+  const finish = async (orders) => {
+    if (!flag('B27')) refreshCart();
+    if (orders[0].paymentMethod === 'CARD') {
+      toast('Đặt hàng thành công. Hãy thanh toán từng đơn');
+      nav(`/checkout/result/${orders[0].groupCode}`);
+      return;
+    }
+    toast('Đặt hàng thành công');
+    nav(orders.length > 1 ? `/checkout/result/${orders[0].groupCode}` : `/orders/${orders[0].code}?placed=1`);
+  };
+
   const placeOrder = async () => {
     setError('');
+    if (multi) {
+      if (!allocatedOk) return setError('Tổng số lượng chia cho các đơn giao phải bằng số lượng trong giỏ hàng');
+      setSubmitting(true);
+      try {
+        const r = await api('/checkout/split', {
+          method: 'POST',
+          body: {
+            paymentMethod: method,
+            note: note.trim() || undefined,
+            shipments: shipments.map((sh) => ({ addressId: sh.addressId, deliveryMethod: sh.deliveryMethod, items: Object.entries(sh.qty).filter(([, q]) => Number(q) > 0).map(([productId, q]) => ({ productId: Number(productId), quantity: Number(q) })) })),
+          },
+        });
+        await finish(r.orders);
+      } catch (e) {
+        setError(e.details[0]?.message || e.message);
+        setSubmitting(false);
+      }
+      return;
+    }
     if (!addressId) return setError('Vui lòng chọn địa chỉ giao hàng');
     setSubmitting(true);
     try {
       const order = await api('/orders', {
         method: 'POST',
-        body: { addressId, paymentMethod: method, note: note.trim() || undefined },
+        body: { addressId, paymentMethod: method, note: note.trim() || undefined, deliveryMethod: delivery },
         headers: { 'Idempotency-Key': idemKey.current },
       });
       // B27: không cập nhật lại giỏ hàng sau khi đặt
@@ -304,22 +424,98 @@ export function CheckoutPage() {
                 </Link>
               </div>
             ) : (
-              <div className="address-options" data-testid="address-options">
-                {addresses.map((a) => (
-                  <label key={a.id} className={`address-option ${addressId === a.id ? 'selected' : ''}`} data-testid="address-option">
-                    <input type="radio" name="address" checked={addressId === a.id} onChange={() => setAddressId(a.id)} data-testid={`address-radio-${a.id}`} />
-                    <div>
-                      <b>{a.receiverName}</b> – {a.phone} {a.isDefault && <span className="badge">Mặc định</span>}
-                      <div className="muted">{a.fullAddress}</div>
-                    </div>
-                  </label>
-                ))}
-                <Link to="/account?tab=addresses" className="link-btn">
-                  Quản lý sổ địa chỉ
-                </Link>
-              </div>
+              <>
+                <label className="radio-line">
+                  <input type="checkbox" checked={multi} onChange={(e) => toggleMulti(e.target.checked)} disabled={addresses.length === 0} data-testid="multi-address-toggle" /> Giao đến nhiều địa chỉ (tách thành nhiều đơn)
+                </label>
+                {!multi && (
+                  <div className="address-options" data-testid="address-options">
+                    {addresses.map((a) => (
+                      <label key={a.id} className={`address-option ${addressId === a.id ? 'selected' : ''}`} data-testid="address-option">
+                        <input type="radio" name="address" checked={addressId === a.id} onChange={() => setAddressId(a.id)} data-testid={`address-radio-${a.id}`} />
+                        <div>
+                          <b>{a.receiverName}</b> – {a.phone} {a.isDefault && <span className="badge">Mặc định</span>}
+                          <div className="muted">{a.fullAddress}</div>
+                        </div>
+                      </label>
+                    ))}
+                    <Link to="/account?tab=addresses" className="link-btn">
+                      Quản lý sổ địa chỉ
+                    </Link>
+                  </div>
+                )}
+              </>
             )}
           </section>
+          {!multi && addresses.length > 0 && (
+            <section className="card">
+              <h3>Cách giao hàng</h3>
+              {['STANDARD', 'EXPRESS'].map((m) => (
+                <label key={m} className="radio-line">
+                  <input type="radio" name="delivery" value={m} checked={delivery === m} disabled={m === 'EXPRESS' && remoteSelected} onChange={() => setDelivery(m)} data-testid={`delivery-${m.toLowerCase()}`} /> {METHOD_NAMES[m]}
+                  {m === 'EXPRESS' && ' (+25.000 ₫)'}
+                </label>
+              ))}
+              {remoteSelected && <p className="hint" data-testid="express-unavailable">Giao nhanh không hỗ trợ khu vực vùng xa.</p>}
+              {preview && <p className="hint" data-testid="zone-note">Khu vực: {preview.orders[0].zoneLabel}</p>}
+            </section>
+          )}
+          {multi && (
+            <section className="card" data-testid="split-section">
+              <h3>Chia hàng cho các đơn giao</h3>
+              {shipments.map((sh, idx) => (
+                <div key={idx} className="shipment-block" data-testid="shipment-block">
+                  <div className="shipment-head">
+                    <b>Đơn giao {idx + 1}</b>
+                    {shipments.length > 2 && (
+                      <button type="button" className="link-btn" onClick={() => setShipments(shipments.filter((_, k) => k !== idx))} data-testid="shipment-remove">
+                        Xóa
+                      </button>
+                    )}
+                  </div>
+                  <select value={sh.addressId ?? ''} onChange={(e) => setShip(idx, { addressId: Number(e.target.value), deliveryMethod: 'STANDARD' })} data-testid="shipment-address">
+                    {addresses.map((a) => (
+                      <option key={a.id} value={a.id}>
+                        {a.receiverName} – {a.fullAddress}
+                      </option>
+                    ))}
+                  </select>
+                  <select value={sh.deliveryMethod} onChange={(e) => setShip(idx, { deliveryMethod: e.target.value })} data-testid="shipment-delivery">
+                    <option value="STANDARD">Giao tiêu chuẩn</option>
+                    <option value="EXPRESS">Giao nhanh (+25.000 ₫)</option>
+                  </select>
+                  <ul className="mini-items">
+                    {cart.items.map((it) => (
+                      <li key={it.productId}>
+                        <span>{it.name}</span>
+                        <input type="number" min="0" max="10" value={sh.qty[it.productId] ?? 0} onChange={(e) => setQty(idx, it.productId, e.target.value)} className="qty-input" data-testid={`shipment-qty-${it.productId}`} />
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+              {shipments.length < 5 && (
+                <button
+                  type="button"
+                  className="btn"
+                  onClick={() => setShipments([...shipments, { addressId: addresses[0].id, deliveryMethod: 'STANDARD', qty: Object.fromEntries(cart.items.map((i) => [i.productId, 0])) }])}
+                  data-testid="shipment-add"
+                >
+                  Thêm đơn giao
+                </button>
+              )}
+              <div className="hint" data-testid="split-balance">
+                {cart.items.map((it) => {
+                  const got = shipments.reduce((s, sh) => s + (Number(sh.qty[it.productId]) || 0), 0);
+                  return (
+                    <div key={it.productId} className={got === it.quantity ? '' : 'text-danger'}>
+                      {it.name}: đã chia {got}/{it.quantity}
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
+          )}
           <section className="card">
             <h3>Phương thức thanh toán</h3>
             {['COD', 'CARD'].map((m) => (
@@ -327,7 +523,7 @@ export function CheckoutPage() {
                 <input type="radio" name="payment" value={m} checked={method === m} onChange={() => setMethod(m)} data-testid={`payment-${m.toLowerCase()}`} /> {PAYMENT_LABELS[m]}
               </label>
             ))}
-            <p className="hint">COD chỉ áp dụng cho đơn có tổng thanh toán không quá 20.000.000 ₫.</p>
+            <p className="hint">COD chỉ áp dụng cho đơn có tổng thanh toán không quá 20.000.000 ₫ (tính cho từng đơn).</p>
           </section>
           <section className="card">
             <Field label="Ghi chú cho đơn hàng" id="order-note" hint={`${note.length}/500`}>
@@ -337,23 +533,75 @@ export function CheckoutPage() {
         </div>
         <div className="card cart-side">
           <h3>Đơn hàng ({cart.totalQuantity} sản phẩm)</h3>
-          <ul className="mini-items" data-testid="checkout-items">
-            {cart.items.map((it) => (
-              <li key={it.productId}>
-                <span>
-                  {it.name} × {it.quantity}
-                </span>
-                <Money value={it.lineTotal} />
-              </li>
-            ))}
-          </ul>
-          <Summary summary={cart.summary} couponCode={cart.coupon?.valid ? cart.coupon.code : null} />
+          {!multi && (
+            <ul className="mini-items" data-testid="checkout-items">
+              {cart.items.map((it) => (
+                <li key={it.productId}>
+                  <span>
+                    {it.name} × {it.quantity}
+                  </span>
+                  <Money value={it.lineTotal} />
+                </li>
+              ))}
+            </ul>
+          )}
+          {!multi && (preview ? <PreviewBox o={preview.orders[0]} testId="preview-single" showItems={false} /> : <Summary summary={cart.summary} couponCode={cart.coupon?.valid ? cart.coupon.code : null} />)}
+          {multi && preview && (
+            <div data-testid="preview-multi">
+              {preview.orders.map((o, idx) => (
+                <PreviewBox key={idx} o={o} title={`Đơn giao ${idx + 1}`} />
+              ))}
+              <div className="sum-row total"><span>Tổng cả {preview.orders.length} đơn</span><b data-testid="preview-grand-total">{formatVnd(preview.totals.total)}</b></div>
+              <div className="sum-row muted"><span>Trong đó VAT đã gồm</span><span data-testid="preview-grand-vat">{formatVnd(preview.totals.vatAmount)}</span></div>
+            </div>
+          )}
+          <Alert testId="preview-error">{previewError}</Alert>
           <Alert testId="checkout-error">{error}</Alert>
-          <button type="button" className="btn btn-primary btn-block btn-lg" disabled={submitting || !cart.canCheckout} onClick={placeOrder} data-testid="place-order">
-            {submitting ? 'Đang xử lý...' : 'Đặt hàng'}
+          <button type="button" className="btn btn-primary btn-block btn-lg" disabled={submitting || !cart.canCheckout || (multi && !allocatedOk)} onClick={placeOrder} data-testid="place-order">
+            {submitting ? 'Đang xử lý...' : multi ? 'Đặt hàng (tách đơn)' : 'Đặt hàng'}
           </button>
         </div>
       </div>
+    </div>
+  );
+}
+
+// ---------------- Kết quả đặt hàng nhiều địa chỉ (REQ-SHP-14, 16) ----------------
+export function CheckoutResultPage() {
+  const { code } = useParams();
+  const [g, setG] = useState(null);
+  const [error, setError] = useState('');
+  useEffect(() => {
+    api(`/checkout/groups/${code}`).then(setG).catch((e) => setError(e.message));
+  }, [code]);
+  if (error) return <NotFoundPage message={error} />;
+  if (!g) return <div className="container"><Spinner /></div>;
+  return (
+    <div className="container" data-testid="group-result">
+      <h1>Đặt hàng thành công</h1>
+      <p>
+        Nhóm đơn <b data-testid="group-code">{g.groupCode}</b> gồm {g.orders.length} đơn. Tổng cộng <b data-testid="group-total">{formatVnd(g.totals.total)}</b>.
+      </p>
+      <ul className="plain-list" data-testid="group-orders">
+        {g.orders.map((o) => (
+          <li key={o.code} className="card" data-testid="group-order">
+            <Link to={`/orders/${o.code}`}>{o.code}</Link> <StatusBadge status={o.status} /> · {o.shippingAddress.city} · {METHOD_NAMES[o.shipment.deliveryMethod]} · <b>{formatVnd(o.total)}</b>
+            {o.status === 'PENDING_PAYMENT' && (
+              <button
+                type="button"
+                className="btn btn-sm"
+                onClick={async () => {
+                  const pay = await api(`/orders/${o.code}/pay`, { method: 'POST' });
+                  window.location.href = pay.checkoutUrl;
+                }}
+                data-testid="group-pay"
+              >
+                Thanh toán đơn này
+              </button>
+            )}
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }
@@ -667,7 +915,31 @@ export function OrderDetailPage() {
               <b>Ghi chú:</b> {o.note}
             </div>
           )}
+          <div data-testid="order-shipment">
+            <b>Vận chuyển:</b> <span data-testid="order-zone">{o.shipment.zoneLabel}</span> · <span data-testid="order-delivery">{o.shipment.deliveryMethodLabel}</span>
+            <div className="muted">
+              Phí cơ bản <span data-testid="order-base-fee">{formatVnd(o.shipment.baseFee)}</span>
+              {o.shipment.expressFee > 0 && <> + phụ phí giao nhanh <span data-testid="order-express-fee">{formatVnd(o.shipment.expressFee)}</span></>}
+            </div>
+          </div>
           <Summary summary={{ subtotal: o.subtotal, discount: o.discount, shippingFee: o.shippingFee, total: o.total }} couponCode={o.couponCode} />
+          {o.vatAmount != null && (
+            <div className="muted" data-testid="order-vat">
+              Trong đó VAT đã gồm: <b data-testid="order-vat-amount">{formatVnd(o.vatAmount)}</b>
+            </div>
+          )}
+          {o.group && (
+            <div data-testid="order-group">
+              <b>Nhóm đơn:</b> <Link to={`/checkout/result/${o.group.code}`}>{o.group.code}</Link>
+              <ul className="plain-list">
+                {o.group.orderCodes.filter((c) => c !== o.code).map((c) => (
+                  <li key={c}>
+                    <Link to={`/orders/${c}`} data-testid="order-group-sibling">{c}</Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
           {o.refundedAmount > 0 && (
             <div data-testid="order-refunded">
               <b>Đã hoàn tiền:</b> {formatVnd(o.refundedAmount)}
