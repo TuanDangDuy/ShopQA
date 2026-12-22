@@ -21,6 +21,7 @@ export const config = {
   port: num(env.PORT, 4000),
   databaseUrl: env.DATABASE_URL || 'postgres://shopqa:shopqa@localhost:5432/shopqa',
   appUrl: env.APP_URL || 'http://localhost:3000',
+  mobileAppUrl: env.MOBILE_APP_URL || 'shopqa://',
   apiPublicUrl: env.API_PUBLIC_URL || 'http://localhost:4000',
   jwtSecret: env.JWT_SECRET || 'shopqa-dev-secret-change-me',
   accessTtlSeconds: num(env.ACCESS_TOKEN_TTL_SECONDS, 900),

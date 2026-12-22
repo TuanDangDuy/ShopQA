@@ -21,6 +21,9 @@ export default function RootLayout() {
             <Stack.Screen name="(tabs)" options={{ headerShown: false, contentStyle: null }} />
             <Stack.Screen name="login" options={{ title: 'Đăng nhập' }} />
             <Stack.Screen name="register" options={{ title: 'Đăng ký' }} />
+            <Stack.Screen name="forgot-password" options={{ title: 'Quên mật khẩu' }} />
+            <Stack.Screen name="reset-password" options={{ title: 'Đặt lại mật khẩu' }} />
+            <Stack.Screen name="verify-email" options={{ title: 'Xác thực email' }} />
             <Stack.Screen name="products/[id]" options={{ title: 'Chi tiết sản phẩm' }} />
             <Stack.Screen name="orders/[code]" options={{ title: 'Chi tiết đơn hàng' }} />
             <Stack.Screen name="pay/[code]" options={{ title: 'Thanh toán thẻ' }} />

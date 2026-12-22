@@ -104,6 +104,7 @@ function PasswordStep({ email, setEmail, error, setError, notice, onChallenge, o
         onSubmitText={onSubmit}
       />
       <Button testID="login-submit" title={busy ? 'Đang đăng nhập...' : 'Đăng nhập'} onPress={() => onSubmit()} disabled={busy} />
+      <LinkButton testID="forgot-password-link" title="Quên mật khẩu?" onPress={() => router.navigate('/forgot-password')} />
       <LinkButton testID="register-link" title="Tạo tài khoản mới" onPress={() => router.navigate('/register')} />
     </FormScreen>
   );

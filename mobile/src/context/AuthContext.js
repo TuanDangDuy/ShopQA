@@ -2,7 +2,7 @@ import { useRouter } from 'expo-router';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { apiV1 } from '../api';
-import { getSession, loadSession, onSessionChange, onSessionExpired, setSession } from '../session';
+import { getSession, loadSession, onSessionChange, onSessionExpired, setSession, updateUser } from '../session';
 import { colors } from '../theme';
 
 const AuthCtx = createContext(null);
@@ -19,6 +19,9 @@ const login = async (email, password) => finishLogin(await apiV1('/auth/login', 
 
 const verifyTwoFactor = async (challengeToken, input) =>
   finishLogin(await apiV1('/auth/2fa/verify', { method: 'POST', body: { challengeToken, ...input } }));
+
+/** Tải lại hồ sơ của tài khoản đang đăng nhập */
+export const loadProfile = async () => updateUser(await apiV1('/users/me'));
 
 async function logout() {
   const refreshToken = getSession()?.refreshToken;
