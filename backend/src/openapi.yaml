@@ -142,6 +142,10 @@ tags:
     description: Quản trị sản phẩm, kho, ảnh (REQ-ADM-01..05)
   - name: Admin - Orders
     description: Quản trị đơn hàng, đổi trạng thái, xuất CSV (REQ-ADM-06, 07)
+  - name: Returns
+    description: Khách yêu cầu trả hàng và nhận hoàn tiền (REQ-RET-01..07, 13)
+  - name: Admin - Returns
+    description: staff/admin duyệt, nhận hàng, hoàn tiền; admin thử lại hoàn tiền (REQ-RET-08..11)
   - name: Admin - Coupons
     description: Quản trị mã giảm giá (REQ-ADM-08)
   - name: Admin - Users
@@ -4307,6 +4311,356 @@ paths:
           $ref: "#/components/responses/RateLimited"
         "500":
           $ref: "#/components/responses/InternalError"
+  /api/v1/orders/{code}/returns:
+    post:
+      tags: [Returns]
+      summary: Khách tạo yêu cầu trả hàng
+      operationId: createReturn
+      description: |-
+        **Quyền:** chủ đơn, đã đăng nhập.
+
+        REQ-RET-02..05. Đơn phải **Đã giao** (409 `ORDER_NOT_RETURNABLE`), còn trong **7 ngày** kể từ `deliveredAt` (422 `RETURN_WINDOW_EXPIRED`), số lượng mỗi dòng ≤ `returnableQty` của đơn (422 `RETURN_QTY_EXCEEDED`, `RETURN_ITEM_NOT_IN_ORDER`). Đơn không phải của mình → 404. Thứ tự kiểm tra: dữ liệu (400) → sở hữu (404) → trạng thái (409) → thời hạn (422) → số lượng (422).
+
+        Số tiền hoàn = tiền hàng − phần giảm giá phân bổ theo tỷ lệ (làm tròn xuống; yêu cầu trả nốt phần còn lại nhận phần giảm giá còn dư); **phí vận chuyển không hoàn** (REQ-RET-05). Hai yêu cầu đồng thời cho cùng sản phẩm: chỉ một thành công.
+      security: [{bearerAuth: []}]
+      parameters:
+        - $ref: "#/components/parameters/OrderCode"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateReturnRequest"
+            examples:
+              partial:
+                summary: Trả 1 sản phẩm lỗi
+                value: {reason: DEFECTIVE, note: Loa bên trái không kêu, items: [{orderItemId: 497, quantity: 1}]}
+              noItems:
+                summary: items rỗng → 400
+                value: {reason: CHANGED_MIND, items: []}
+      responses:
+        "201":
+          description: Đã tạo yêu cầu (status = REQUESTED)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReturnDetail"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          description: 409 `ORDER_NOT_RETURNABLE` – đơn chưa Đã giao
+        "422":
+          description: 422 `RETURN_WINDOW_EXPIRED`, `RETURN_QTY_EXCEEDED`, `RETURN_ITEM_NOT_IN_ORDER`
+  /api/v1/orders/{code}/returns/preview:
+    post:
+      tags: [Returns]
+      summary: Xem trước số tiền hoàn
+      operationId: previewReturn
+      description: |-
+        **Quyền:** chủ đơn, đã đăng nhập.
+
+        REQ-RET-06. Cùng quy tắc kiểm tra như tạo yêu cầu nhưng **không ghi dữ liệu** và không cần `reason`. Trả `itemsValue`, `discountShare`, `refundAmount`, `shippingFeeRefunded` (luôn 0).
+      security: [{bearerAuth: []}]
+      parameters:
+        - $ref: "#/components/parameters/OrderCode"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [items]
+              properties:
+                items:
+                  type: array
+                  minItems: 1
+                  maxItems: 20
+                  items:
+                    $ref: "#/components/schemas/ReturnItemInput"
+      responses:
+        "200":
+          description: Kết quả tính
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReturnPreview"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          description: 409 `ORDER_NOT_RETURNABLE`
+        "422":
+          description: 422 `RETURN_WINDOW_EXPIRED`, `RETURN_QTY_EXCEEDED`, `RETURN_ITEM_NOT_IN_ORDER`
+  /api/v1/returns:
+    get:
+      tags: [Returns]
+      summary: Danh sách yêu cầu trả hàng của tôi
+      operationId: listMyReturns
+      description: |-
+        **Quyền:** đã đăng nhập. REQ-RET-13. Chỉ yêu cầu của mình, mới nhất trước.
+      security: [{bearerAuth: []}]
+      parameters:
+        - name: status
+          in: query
+          schema:
+            $ref: "#/components/schemas/ReturnStatus"
+        - $ref: "#/components/parameters/Page"
+        - name: limit
+          in: query
+          description: 1–50, mặc định 10
+          schema: {type: integer, minimum: 1, maximum: 50, default: 10}
+      responses:
+        "200":
+          description: Trang kết quả
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReturnList"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+  /api/v1/returns/{code}:
+    get:
+      tags: [Returns]
+      summary: Chi tiết yêu cầu trả hàng của tôi
+      operationId: getMyReturn
+      description: |-
+        **Quyền:** chủ yêu cầu. REQ-RET-01, 13. Yêu cầu của người khác → **404**.
+      security: [{bearerAuth: []}]
+      parameters:
+        - $ref: "#/components/parameters/ReturnCode"
+      responses:
+        "200":
+          description: Chi tiết
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReturnDetail"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /api/v1/returns/{code}/cancel:
+    post:
+      tags: [Returns]
+      summary: Khách hủy yêu cầu trả hàng
+      operationId: cancelMyReturn
+      description: |-
+        **Quyền:** chủ yêu cầu. REQ-RET-07. Chỉ khi **REQUESTED**; ngược lại 409 `INVALID_RETURN_TRANSITION`.
+      security: [{bearerAuth: []}]
+      parameters:
+        - $ref: "#/components/parameters/ReturnCode"
+      responses:
+        "200":
+          description: Đã hủy (status = CANCELLED)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReturnDetail"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          description: 409 `INVALID_RETURN_TRANSITION`
+  /api/v1/admin/returns:
+    get:
+      tags: [Admin - Returns]
+      summary: Danh sách yêu cầu trả hàng (quản trị)
+      operationId: adminListReturns
+      description: |-
+        **Quyền:** staff hoặc admin. REQ-RET-13. `q` tìm theo mã yêu cầu, mã đơn hoặc email khách (không phân biệt hoa thường).
+      security: [{bearerAuth: []}]
+      parameters:
+        - name: status
+          in: query
+          schema:
+            $ref: "#/components/schemas/ReturnStatus"
+        - name: q
+          in: query
+          schema: {type: string, maxLength: 100}
+        - $ref: "#/components/parameters/Page"
+        - name: limit
+          in: query
+          description: 1–100, mặc định 20
+          schema: {type: integer, minimum: 1, maximum: 100, default: 20}
+      responses:
+        "200":
+          description: Trang kết quả (kèm `customer`)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReturnList"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /api/v1/admin/returns/{code}:
+    get:
+      tags: [Admin - Returns]
+      summary: Chi tiết yêu cầu trả hàng (quản trị)
+      operationId: adminGetReturn
+      description: |-
+        **Quyền:** staff hoặc admin.
+      security: [{bearerAuth: []}]
+      parameters:
+        - $ref: "#/components/parameters/ReturnCode"
+      responses:
+        "200":
+          description: Chi tiết
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReturnDetail"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /api/v1/admin/returns/{code}/approve:
+    post:
+      tags: [Admin - Returns]
+      summary: Duyệt yêu cầu trả hàng
+      operationId: adminApproveReturn
+      description: |-
+        **Quyền:** staff hoặc admin. REQ-RET-07, 08. REQUESTED → APPROVED; khách nhận thông báo `RETURN_STATUS`, email và WebSocket `return.updated`. Ghi audit `RETURN_APPROVE`.
+      security: [{bearerAuth: []}]
+      parameters:
+        - $ref: "#/components/parameters/ReturnCode"
+      responses:
+        "200":
+          description: Đã duyệt
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReturnDetail"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          description: 409 `INVALID_RETURN_TRANSITION`
+  /api/v1/admin/returns/{code}/reject:
+    post:
+      tags: [Admin - Returns]
+      summary: Từ chối yêu cầu trả hàng
+      operationId: adminRejectReturn
+      description: |-
+        **Quyền:** staff hoặc admin. REQ-RET-07, 08. REQUESTED → REJECTED, bắt buộc `reason` 5–200 ký tự. Số lượng được trả lại cho đơn (khách có thể tạo yêu cầu mới). Ghi audit `RETURN_REJECT`.
+      security: [{bearerAuth: []}]
+      parameters:
+        - $ref: "#/components/parameters/ReturnCode"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                reason:
+                  type: string
+                  minLength: 5
+                  maxLength: 200
+                  example: Sản phẩm đã qua sử dụng
+      responses:
+        "200":
+          description: Đã từ chối
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReturnDetail"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          description: 409 `INVALID_RETURN_TRANSITION`
+  /api/v1/admin/returns/{code}/receive:
+    post:
+      tags: [Admin - Returns]
+      summary: Xác nhận đã nhận hàng trả và hoàn tiền
+      operationId: adminReceiveReturn
+      description: |-
+        **Quyền:** staff hoặc admin. REQ-RET-09. APPROVED → REFUNDING (đơn thẻ) hoặc REFUNDED (đơn COD, hoàn thủ công).
+
+        Body tùy chọn `items:[{id, restock}]` (`id` là id **dòng trả**, không phải `orderItemId`). Mặc định `restock = true`, riêng lý do `DEFECTIVE` là `false`. Dòng `restock = true` cộng lại tồn kho và ghi `inventory_movements` (`RETURN`).
+
+        Đơn thẻ: kết quả hoàn tiền về qua webhook `refund.succeeded` / `refund.failed` (REQ-RET-10). Số tiền hoàn vượt phần còn có thể hoàn → 422 `REFUND_EXCEEDS_PAID`. Ghi audit `RETURN_RECEIVE`.
+      security: [{bearerAuth: []}]
+      parameters:
+        - $ref: "#/components/parameters/ReturnCode"
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReceiveReturnRequest"
+      responses:
+        "200":
+          description: Đã nhận hàng
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReturnDetail"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          description: 409 `INVALID_RETURN_TRANSITION` (chưa duyệt hoặc đã nhận hàng)
+        "422":
+          description: 422 `RETURN_ITEM_NOT_FOUND`, `REFUND_EXCEEDS_PAID`
+  /api/v1/admin/returns/{code}/retry-refund:
+    post:
+      tags: [Admin - Returns]
+      summary: Thử lại hoàn tiền (chỉ admin)
+      operationId: adminRetryRefund
+      description: |-
+        **Quyền:** **chỉ admin** (staff → 403). REQ-RET-11. Chỉ khi **REFUND_FAILED**: tạo giao dịch hoàn mới, REFUNDING; lần thử lại luôn thành công. Ghi audit `RETURN_RETRY_REFUND`.
+      security: [{bearerAuth: []}]
+      parameters:
+        - $ref: "#/components/parameters/ReturnCode"
+      responses:
+        "200":
+          description: Đã gửi lại lệnh hoàn tiền
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReturnDetail"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          description: 409 `INVALID_RETURN_TRANSITION`
   /api/v1/admin/coupons:
     get:
       tags: [Admin - Coupons]
@@ -6199,6 +6553,96 @@ paths:
           $ref: "#/components/responses/RateLimited"
         "500":
           $ref: "#/components/responses/InternalError"
+  /api/v1/test/orders/delivered:
+    post:
+      tags: [Test Support]
+      summary: Tạo nhanh đơn đã giao cho một user
+      operationId: testCreateDeliveredOrder
+      description: |-
+        **Quyền:** header `X-Test-Key` hợp lệ. Dùng để luyện trả hàng / hoàn tiền (REQ-RET) mà không phải đi lại luồng đặt hàng, thanh toán, giao hàng. Đi qua luồng đặt hàng thật (tính tiền, kho, mã giảm giá) rồi chuyển đơn sang **Đã giao** với `deliveredAt = now − deliveredDaysAgo`. Đơn thẻ có giao dịch `SUCCEEDED` với 4 số cuối `cardLast4` (đặt `0259` để hoàn tiền bị từ chối). User phải đã xác thực email và có địa chỉ; giỏ hàng của user bị ghi đè.
+      security: [{testKey: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateDeliveredOrderRequest"
+            example: {email: customer02@shopqa.test, paymentMethod: CARD, couponCode: WELCOME10, items: [{sku: AC-001, quantity: 2}, {sku: AC-004, quantity: 1}], deliveredDaysAgo: 1}
+      responses:
+        "201":
+          description: Chi tiết đơn đã tạo
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OrderDetail"
+        "401":
+          $ref: "#/components/responses/TestKeyInvalid"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /api/v1/test/orders/{code}/age:
+    post:
+      tags: [Test Support]
+      summary: Lùi ngày giao hàng của đơn
+      operationId: testAgeOrder
+      description: |-
+        **Quyền:** header `X-Test-Key` hợp lệ. Đặt `deliveredAt = now − deliveredDaysAgo ngày + hoursOffset giờ` cho đơn **Đã giao** để test biên cửa sổ 7 ngày (REQ-RET-03). Ví dụ `{deliveredDaysAgo: 7, hoursOffset: 1}` = còn 1 giờ nữa mới hết hạn; `hoursOffset: -1` = đã quá hạn 1 giờ.
+      security: [{testKey: []}]
+      parameters:
+        - $ref: "#/components/parameters/OrderCode"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [deliveredDaysAgo]
+              properties:
+                deliveredDaysAgo: {type: number, minimum: 0, maximum: 365}
+                hoursOffset: {type: integer, minimum: -48, maximum: 48, default: 0}
+      responses:
+        "200":
+          description: Thời điểm giao mới
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  orderCode: {type: string}
+                  deliveredAt: {type: string, format: date-time}
+        "401":
+          $ref: "#/components/responses/TestKeyInvalid"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /api/v1/test/refunds/{refundId}/simulate:
+    post:
+      tags: [Test Support]
+      summary: Giả lập MockPay gửi webhook hoàn tiền
+      operationId: testSimulateRefund
+      description: |-
+        **Quyền:** header `X-Test-Key` hợp lệ. REQ-RET-10. Tạo event `refund.succeeded`/`refund.failed` cho giao dịch hoàn (`refunds[].id` trong chi tiết yêu cầu), ký đúng chuẩn và gửi tới `POST /api/v1/payments/webhook` ở nền (202 ngay). Có thể trễ, gửi trùng hoặc sai số tiền (422 `AMOUNT_MISMATCH`). Giao dịch hoàn thủ công (COD) → 422 `REFUND_NOT_CARD`.
+      security: [{testKey: []}]
+      parameters:
+        - name: refundId
+          in: path
+          required: true
+          schema: {type: string, format: uuid}
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SimulateRefundRequest"
+      responses:
+        "202":
+          description: Đã lên lịch gửi webhook
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SimulatePaymentResult"
+        "401":
+          $ref: "#/components/responses/TestKeyInvalid"
+        "404":
+          $ref: "#/components/responses/NotFound"
   /mockpay/checkout/{paymentId}:
     get:
       tags: [MockPay]
@@ -6403,6 +6847,15 @@ components:
         format: date
         pattern: ^\d{4}-\d{2}-\d{2}$
       example: "2026-12-19"
+    ReturnCode:
+      name: code
+      in: path
+      required: true
+      description: Mã yêu cầu trả hàng, dạng `RT` + yyMMdd + 5 chữ số.
+      schema:
+        type: string
+        maxLength: 20
+      example: RT26122200001
     OrderStatusFilter:
       name: status
       in: query
@@ -7496,6 +7949,13 @@ components:
           type: integer
           minimum: 0
           description: unitPrice × quantity (VND, số nguyên)
+        id:
+          type: integer
+          description: Id dòng đơn, dùng làm `orderItemId` khi trả hàng (REQ-RET-04)
+        returnableQty:
+          type: integer
+          minimum: 0
+          description: Số lượng còn có thể trả (REQ-RET-04)
         stock:
           type: integer
           description: Tồn kho hiện tại
@@ -8009,7 +8469,11 @@ components:
           description: Số tiền giao dịch = tổng đơn (VND, số nguyên)
         status:
           type: string
-          enum: [PENDING, SUCCEEDED, FAILED, REFUNDED]
+          enum: [PENDING, SUCCEEDED, FAILED, REFUNDED, PARTIALLY_REFUNDED]
+          description: PARTIALLY_REFUNDED khi đã hoàn một phần qua trả hàng (REQ-RET-10)
+        refundedAmount:
+          type: integer
+          description: Tổng đã hoàn qua trả hàng (REQ-RET-12)
         failureReason:
           type: string
           description: vd CARD_DECLINED, INSUFFICIENT_FUNDS
@@ -8059,6 +8523,29 @@ components:
             canPay:
               type: boolean
               description: true khi PENDING_PAYMENT
+            refundedAmount:
+              type: integer
+              description: Tổng tiền đã hoàn qua trả hàng (REQ-RET-12)
+            canReturn:
+              type: boolean
+              description: true khi Đã giao, còn trong 7 ngày và còn sản phẩm có thể trả (REQ-RET-03)
+            returnDeadline:
+              type: string
+              format: date-time
+              nullable: true
+              description: deliveredAt + 7 ngày; null khi chưa giao
+            returns:
+              type: array
+              description: Các yêu cầu trả hàng của đơn
+              items:
+                type: object
+                properties:
+                  code: {type: string}
+                  status:
+                    $ref: "#/components/schemas/ReturnStatus"
+                  statusLabel: {type: string}
+                  refundAmount: {type: integer}
+                  createdAt: {type: string, format: date-time}
             paymentDeadline:
               type: string
               format: date-time
@@ -8192,8 +8679,8 @@ components:
           pattern: ^evt_
         type:
           type: string
-          description: Loại khác 2 loại này → 200 `{received:true, ignored:true}`
-          enum: [payment.succeeded, payment.failed]
+          description: Loại khác 4 loại này → 200 `{received:true, ignored:true}`. `refund.*` xem REQ-RET-10 (`data.refundId` thêm vào `data`).
+          enum: [payment.succeeded, payment.failed, refund.succeeded, refund.failed]
         data:
           type: object
           required: [paymentId, amount]
@@ -8661,6 +9148,198 @@ components:
             type: string
             example: SQ26121900042
           description: Mã các đơn vừa bị hủy với lý do `Quá hạn thanh toán`
+    ReturnStatus:
+      type: string
+      enum: [REQUESTED, APPROVED, REJECTED, CANCELLED, REFUNDING, REFUNDED, REFUND_FAILED]
+      description: Chuyển trạng thái xem SPEC REQ-RET-07
+    ReturnReason:
+      type: string
+      enum: [DEFECTIVE, WRONG_ITEM, NOT_AS_DESCRIBED, CHANGED_MIND]
+    ReturnItemInput:
+      type: object
+      required: [orderItemId, quantity]
+      properties:
+        orderItemId:
+          type: integer
+          description: "`items[].id` trong chi tiết đơn"
+        quantity:
+          type: integer
+          minimum: 1
+          maximum: 10
+          description: Không vượt `returnableQty` của dòng
+    CreateReturnRequest:
+      type: object
+      required: [reason, items]
+      properties:
+        reason:
+          $ref: "#/components/schemas/ReturnReason"
+        note:
+          type: string
+          maxLength: 500
+          nullable: true
+        items:
+          type: array
+          minItems: 1
+          maxItems: 20
+          items:
+            $ref: "#/components/schemas/ReturnItemInput"
+    ReturnPreview:
+      type: object
+      properties:
+        preview: {type: boolean, enum: [true]}
+        itemsValue: {type: integer}
+        discountShare: {type: integer, description: Phần giảm giá của đơn phân bổ cho các dòng trả}
+        refundAmount: {type: integer, description: itemsValue − discountShare}
+        shippingFeeRefunded: {type: integer, enum: [0]}
+        items:
+          type: array
+          items:
+            type: object
+            properties:
+              orderItemId: {type: integer}
+              name: {type: string}
+              unitPrice: {type: integer}
+              quantity: {type: integer}
+              lineValue: {type: integer}
+    ReturnSummary:
+      type: object
+      properties:
+        code: {type: string, example: RT26122200001}
+        orderCode: {type: string}
+        status:
+          $ref: "#/components/schemas/ReturnStatus"
+        statusLabel: {type: string}
+        reason:
+          $ref: "#/components/schemas/ReturnReason"
+        reasonLabel: {type: string}
+        refundAmount: {type: integer}
+        itemCount: {type: integer}
+        customer:
+          type: object
+          description: Chỉ có ở API quản trị
+          properties:
+            id: {type: integer}
+            email: {type: string}
+            fullName: {type: string}
+        createdAt: {type: string, format: date-time}
+        updatedAt: {type: string, format: date-time}
+    ReturnList:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/ReturnSummary"
+        meta:
+          type: object
+          properties:
+            page: {type: integer}
+            limit: {type: integer}
+            total: {type: integer}
+            totalPages: {type: integer}
+    ReturnRefund:
+      type: object
+      properties:
+        id: {type: string, format: uuid}
+        amount: {type: integer}
+        method: {type: string, enum: [CARD, MANUAL]}
+        status: {type: string, enum: [PENDING, SUCCEEDED, FAILED]}
+        failureReason: {type: string, nullable: true, example: REFUND_REJECTED}
+        createdAt: {type: string, format: date-time}
+        updatedAt: {type: string, format: date-time}
+    ReturnDetail:
+      allOf:
+        - $ref: "#/components/schemas/ReturnSummary"
+        - type: object
+          properties:
+            note: {type: string, nullable: true}
+            rejectReason: {type: string, nullable: true}
+            itemsValue: {type: integer}
+            discountShare: {type: integer}
+            paymentMethod: {type: string, enum: [COD, CARD]}
+            items:
+              type: array
+              items:
+                type: object
+                properties:
+                  id: {type: integer, description: Id dòng trả (dùng cho `restock`)}
+                  orderItemId: {type: integer}
+                  productId: {type: integer}
+                  sku: {type: string}
+                  name: {type: string}
+                  unitPrice: {type: integer}
+                  quantity: {type: integer}
+                  restock:
+                    type: boolean
+                    nullable: true
+                    description: null cho tới khi nhận hàng
+            refunds:
+              type: array
+              items:
+                $ref: "#/components/schemas/ReturnRefund"
+            refund:
+              allOf:
+                - $ref: "#/components/schemas/ReturnRefund"
+              nullable: true
+              description: Giao dịch hoàn mới nhất
+            history:
+              type: array
+              items:
+                type: object
+                properties:
+                  fromStatus: {type: string, nullable: true}
+                  toStatus: {type: string}
+                  toStatusLabel: {type: string}
+                  changedBy:
+                    type: object
+                    properties:
+                      id: {type: integer, nullable: true}
+                      name: {type: string}
+                      role: {type: string}
+                  note: {type: string, nullable: true}
+                  createdAt: {type: string, format: date-time}
+            canCancel: {type: boolean, description: true khi REQUESTED}
+            canRetryRefund: {type: boolean, description: true khi REFUND_FAILED}
+            receivedAt: {type: string, format: date-time, nullable: true}
+    ReceiveReturnRequest:
+      type: object
+      properties:
+        items:
+          type: array
+          maxItems: 20
+          items:
+            type: object
+            required: [id, restock]
+            properties:
+              id: {type: integer, description: Id dòng trả}
+              restock: {type: boolean}
+    SimulateRefundRequest:
+      type: object
+      properties:
+        result: {type: string, enum: [success, failed], default: success}
+        failureReason: {type: string, default: REFUND_REJECTED}
+        delaySeconds: {type: integer, minimum: 0, maximum: 60, default: 0}
+        duplicate: {type: boolean, default: false}
+        amount: {type: integer, description: Ghi đè số tiền để test 422 AMOUNT_MISMATCH}
+    CreateDeliveredOrderRequest:
+      type: object
+      required: [email, items]
+      properties:
+        email: {type: string, format: email}
+        paymentMethod: {type: string, enum: [COD, CARD], default: CARD}
+        couponCode: {type: string, maxLength: 20}
+        items:
+          type: array
+          minItems: 1
+          maxItems: 20
+          items:
+            type: object
+            required: [sku, quantity]
+            properties:
+              sku: {type: string, example: AC-001}
+              quantity: {type: integer, minimum: 1, maximum: 10}
+        deliveredDaysAgo: {type: number, minimum: 0, maximum: 365, default: 1}
+        cardLast4: {type: string, pattern: '^\d{4}$', default: "1111", description: "`0259` → hoàn tiền lần đầu bị từ chối; `0308` → không bao giờ có webhook hoàn tiền; `0077` → webhook hoàn trễ 10 giây; `0119` → gửi 2 lần"}
     MockPayForm:
       type: object
       description: Form HTML (application/x-www-form-urlencoded) trên trang MockPay (REQ-PAY-02).

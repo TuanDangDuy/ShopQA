@@ -3,7 +3,8 @@ import { Link, NavLink, Outlet, useSearchParams } from 'react-router-dom';
 import { api, download } from '../api.js';
 import { useApp } from '../context/AppContext.jsx';
 import { Alert, ConfirmDialog, Field, Forbidden, Modal, Money, Pagination, Spinner, StatusBadge } from '../components/ui.jsx';
-import { STATUS_LABELS, formatDateTime, formatVnd, todayVn } from '../utils/format.js';
+import { RETURN_STATUS_LABELS, STATUS_LABELS, formatDateTime, formatVnd, todayVn } from '../utils/format.js';
+import { ReturnStatusBadge } from './Returns.jsx';
 
 const NEXT = { PENDING_PAYMENT: ['CANCELLED'], CONFIRMED: ['SHIPPING', 'CANCELLED'], SHIPPING: ['DELIVERED'], DELIVERED: [], CANCELLED: [] };
 
@@ -57,6 +58,9 @@ export function AdminLayout() {
         </NavLink>
         <NavLink to="/admin/orders" data-testid="admin-nav-orders">
           Đơn hàng
+        </NavLink>
+        <NavLink to="/admin/returns" data-testid="admin-nav-returns">
+          Trả hàng / hoàn tiền
         </NavLink>
         {isAdmin && (
           <>
@@ -721,6 +725,252 @@ export function AdminOrders() {
       )}
       {data && <Pagination page={Number(sp.get('page') || 1)} totalPages={data.meta.totalPages} onChange={(p) => update({ page: String(p) })} />}
       {open && <AdminOrderModal code={open} onClose={() => setOpen(null)} onChanged={reload} />}
+    </div>
+  );
+}
+
+// ---------------- Trả hàng & hoàn tiền (REQ-RET-06..10) ----------------
+function AdminReturnModal({ code, onClose, onChanged }) {
+  const { user, toast } = useApp();
+  const [r, setR] = useState(null);
+  const [error, setError] = useState('');
+  const [rejecting, setRejecting] = useState(false);
+  const [reason, setReason] = useState('');
+  const [restock, setRestock] = useState({});
+
+  const load = useCallback(() => api(`/admin/returns/${code}`).then(setR), [code]);
+  useEffect(() => {
+    load();
+  }, [load]);
+  useEffect(() => {
+    const on = () => load();
+    window.addEventListener('return:updated', on);
+    window.addEventListener('admin:return-changed', on);
+    return () => {
+      window.removeEventListener('return:updated', on);
+      window.removeEventListener('admin:return-changed', on);
+    };
+  }, [load]);
+
+  const run = async (action, body, okMsg) => {
+    setError('');
+    try {
+      setR(await api(`/admin/returns/${code}/${action}`, { method: 'POST', body }));
+      toast(okMsg);
+      onChanged();
+    } catch (e) {
+      setError(e.details?.[0]?.message || e.message);
+    }
+  };
+
+  return (
+    <Modal wide title={`Yêu cầu trả hàng ${code}`} onClose={onClose} testId="admin-return-modal">
+      {!r ? (
+        <Spinner />
+      ) : (
+        <>
+          <p>
+            Khách: <b>{r.customer.fullName}</b> ({r.customer.email}) · Đơn <b>{r.orderCode}</b> ({r.paymentMethod}) · <ReturnStatusBadge status={r.status} />
+          </p>
+          <p>
+            Lý do: <b data-testid="admin-return-reason">{r.reasonLabel}</b>
+            {r.note && <> – {r.note}</>}
+          </p>
+          <Alert testId="admin-return-error">{error}</Alert>
+          <table className="table table-sm" data-testid="admin-return-items">
+            <thead>
+              <tr>
+                <th>SKU</th>
+                <th>Sản phẩm</th>
+                <th>SL trả</th>
+                <th>Thành tiền</th>
+                <th>Nhập lại kho</th>
+              </tr>
+            </thead>
+            <tbody>
+              {r.items.map((i) => (
+                <tr key={i.id} data-testid="admin-return-item">
+                  <td>{i.sku}</td>
+                  <td>{i.name}</td>
+                  <td>× {i.quantity}</td>
+                  <td>
+                    <Money value={i.unitPrice * i.quantity} />
+                  </td>
+                  <td>
+                    {r.status === 'APPROVED' ? (
+                      <label>
+                        <input
+                          type="checkbox"
+                          checked={restock[i.id] ?? r.reason !== 'DEFECTIVE'}
+                          onChange={(e) => setRestock({ ...restock, [i.id]: e.target.checked })}
+                          data-testid="admin-return-restock"
+                        />{' '}
+                        Nhập kho
+                      </label>
+                    ) : i.restock === null ? (
+                      '—'
+                    ) : i.restock ? (
+                      'Đã nhập kho'
+                    ) : (
+                      'Không nhập'
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <p>
+            Tiền hàng {formatVnd(r.itemsValue)} · Trừ giảm giá {formatVnd(r.discountShare)} · <b data-testid="admin-return-refund">Hoàn {formatVnd(r.refundAmount)}</b>
+            {r.refund && (
+              <>
+                {' '}
+                · Giao dịch hoàn: <span data-testid="admin-return-refund-status">{r.refund.method} / {r.refund.status}</span>
+                {r.refund.failureReason && ` (${r.refund.failureReason})`}
+              </>
+            )}
+          </p>
+          <div className="inline">
+            {r.status === 'REQUESTED' && (
+              <>
+                <button type="button" className="btn btn-primary" onClick={() => run('approve', undefined, 'Đã duyệt yêu cầu')} data-testid="admin-return-approve">
+                  Duyệt
+                </button>
+                <button type="button" className="btn btn-danger" onClick={() => setRejecting(true)} data-testid="admin-return-reject">
+                  Từ chối
+                </button>
+              </>
+            )}
+            {r.status === 'APPROVED' && (
+              <button
+                type="button"
+                className="btn btn-primary"
+                onClick={() => run('receive', { items: r.items.map((i) => ({ id: i.id, restock: restock[i.id] ?? r.reason !== 'DEFECTIVE' })) }, 'Đã nhận hàng, bắt đầu hoàn tiền')}
+                data-testid="admin-return-receive"
+              >
+                Đã nhận hàng và hoàn tiền
+              </button>
+            )}
+            {r.status === 'REFUND_FAILED' && user.role === 'admin' && (
+              <button type="button" className="btn btn-primary" onClick={() => run('retry-refund', undefined, 'Đã gửi lại lệnh hoàn tiền')} data-testid="admin-return-retry">
+                Thử lại hoàn tiền
+              </button>
+            )}
+          </div>
+          {rejecting && (
+            <div className="card" data-testid="admin-return-reject-form">
+              <Field label="Lý do từ chối" id="admin-return-reject-reason" hint="5–200 ký tự" required>
+                <textarea id="admin-return-reject-reason" rows="2" value={reason} onChange={(e) => setReason(e.target.value)} data-testid="admin-return-reject-reason" />
+              </Field>
+              <button
+                type="button"
+                className="btn btn-danger"
+                onClick={async () => {
+                  await run('reject', { reason: reason.trim() }, 'Đã từ chối yêu cầu');
+                  setRejecting(false);
+                }}
+                data-testid="admin-return-reject-confirm"
+              >
+                Xác nhận từ chối
+              </button>
+            </div>
+          )}
+          <h4>Lịch sử</h4>
+          <ol className="timeline">
+            {r.history.map((h, i) => (
+              <li key={i}>
+                {h.toStatusLabel} – {formatDateTime(h.createdAt)} – {h.changedBy.name}
+                {h.note && ` (${h.note})`}
+              </li>
+            ))}
+          </ol>
+        </>
+      )}
+    </Modal>
+  );
+}
+
+export function AdminReturns() {
+  const [sp, update] = useQueryState();
+  const { data, error, reload } = useList('/admin/returns', sp);
+  const [q, setQ] = useState(sp.get('q') ?? '');
+  const [open, setOpen] = useState(null);
+  useEffect(() => {
+    const on = () => reload();
+    window.addEventListener('admin:return-changed', on);
+    return () => window.removeEventListener('admin:return-changed', on);
+  }, [reload]);
+
+  return (
+    <div>
+      <div className="toolbar">
+        <h1>Trả hàng / hoàn tiền</h1>
+      </div>
+      <form
+        className="inline"
+        onSubmit={(e) => {
+          e.preventDefault();
+          update({ q });
+        }}
+      >
+        <input placeholder="Mã yêu cầu, mã đơn hoặc email" aria-label="Tìm yêu cầu" value={q} onChange={(e) => setQ(e.target.value)} data-testid="admin-return-search" />
+        <select value={sp.get('status') ?? ''} onChange={(e) => update({ status: e.target.value })} aria-label="Trạng thái" data-testid="admin-return-status-filter">
+          <option value="">Tất cả trạng thái</option>
+          {Object.entries(RETURN_STATUS_LABELS).map(([k, l]) => (
+            <option key={k} value={k}>
+              {l}
+            </option>
+          ))}
+        </select>
+        <button type="submit" className="btn btn-sm" data-testid="admin-return-filter">
+          Lọc
+        </button>
+      </form>
+      <Alert testId="admin-returns-error">{error}</Alert>
+      {!data ? (
+        <Spinner />
+      ) : (
+        <table className="table" data-testid="admin-return-table">
+          <thead>
+            <tr>
+              <th>Mã yêu cầu</th>
+              <th>Đơn hàng</th>
+              <th>Khách hàng</th>
+              <th>Lý do</th>
+              <th>Tiền hoàn</th>
+              <th>Ngày tạo</th>
+              <th>Trạng thái</th>
+            </tr>
+          </thead>
+          <tbody>
+            {data.items.map((r) => (
+              <tr key={r.code} data-testid="admin-return-row" data-code={r.code}>
+                <td>
+                  <button type="button" className="link-btn" onClick={() => setOpen(r.code)} data-testid="admin-return-open">
+                    {r.code}
+                  </button>
+                </td>
+                <td>{r.orderCode}</td>
+                <td>{r.customer?.email}</td>
+                <td>{r.reasonLabel}</td>
+                <td>
+                  <Money value={r.refundAmount} />
+                </td>
+                <td>{formatDateTime(r.createdAt)}</td>
+                <td>
+                  <ReturnStatusBadge status={r.status} />
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+      {data && (
+        <div className="muted">
+          Tổng: <span data-testid="admin-return-total">{data.meta.total}</span> yêu cầu
+        </div>
+      )}
+      {data && <Pagination page={Number(sp.get('page') || 1)} totalPages={data.meta.totalPages} onChange={(p) => update({ page: String(p) })} />}
+      {open && <AdminReturnModal code={open} onClose={() => setOpen(null)} onChanged={reload} />}
     </div>
   );
 }

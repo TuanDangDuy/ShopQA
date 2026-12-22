@@ -24,6 +24,23 @@ export const STATUS_LABELS = {
   CANCELLED: 'Đã hủy',
 };
 
+export const RETURN_STATUS_LABELS = {
+  REQUESTED: 'Chờ duyệt',
+  APPROVED: 'Đã duyệt, chờ nhận hàng',
+  REJECTED: 'Bị từ chối',
+  CANCELLED: 'Khách đã hủy',
+  REFUNDING: 'Đang hoàn tiền',
+  REFUNDED: 'Đã hoàn tiền',
+  REFUND_FAILED: 'Hoàn tiền thất bại',
+};
+
+export const RETURN_REASON_LABELS = {
+  DEFECTIVE: 'Sản phẩm lỗi',
+  WRONG_ITEM: 'Giao sai sản phẩm',
+  NOT_AS_DESCRIBED: 'Không đúng mô tả',
+  CHANGED_MIND: 'Đổi ý',
+};
+
 /** "Nguyễn Văn An" -> "Nguyễn V***" */
 export function maskName(name = '') {
   const parts = name.trim().split(/\s+/);

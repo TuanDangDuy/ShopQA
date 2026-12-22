@@ -81,4 +81,11 @@ export const mails = {
       text: `Đơn ${order.code} đã được hoàn ${formatVnd(amount)}.`,
       html: layout('Hoàn tiền', `<p>Đơn hàng <b>${order.code}</b> đã được hoàn <b>${formatVnd(amount)}</b> về thẻ của bạn.</p>`),
     }),
+  returnUpdate: (user, ret, title, text) =>
+    sendMail({
+      to: user.email,
+      subject: `[ShopQA] ${title} (${ret.code})`,
+      text,
+      html: layout(title, `<p>Yêu cầu trả hàng <b>${ret.code}</b>:</p><p data-testid="mail-return-text">${text}</p>`),
+    }),
 };

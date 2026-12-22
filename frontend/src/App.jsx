@@ -6,8 +6,9 @@ import { HomePage, ProductDetailPage, ProductsPage } from './pages/Catalog.jsx';
 import { CartPage, CheckoutPage, OrderDetailPage, OrdersPage } from './pages/Shopping.jsx';
 import { ForgotPasswordPage, LoginPage, RegisterPage, ResetPasswordPage, VerifyEmailPage } from './pages/Auth.jsx';
 import { AccountPage } from './pages/Account.jsx';
-import { AdminAuditLogs, AdminCoupons, AdminDashboard, AdminLayout, AdminOnly, AdminOrders, AdminProducts, AdminUsers } from './pages/Admin.jsx';
+import { AdminAuditLogs, AdminCoupons, AdminDashboard, AdminLayout, AdminOnly, AdminOrders, AdminProducts, AdminReturns, AdminUsers } from './pages/Admin.jsx';
 import { PlaygroundPage } from './pages/Playground.jsx';
+import { ReturnDetailPage, ReturnsPage } from './pages/Returns.jsx';
 
 function ScrollTop() {
   const { pathname } = useLocation();
@@ -37,11 +38,14 @@ export default function App() {
           <Route path="/checkout" element={<RequireAuth><CheckoutPage /></RequireAuth>} />
           <Route path="/orders" element={<RequireAuth><OrdersPage /></RequireAuth>} />
           <Route path="/orders/:code" element={<RequireAuth><OrderDetailPage /></RequireAuth>} />
+          <Route path="/returns" element={<RequireAuth><ReturnsPage /></RequireAuth>} />
+          <Route path="/returns/:code" element={<RequireAuth><ReturnDetailPage /></RequireAuth>} />
           <Route path="/account" element={<RequireAuth><AccountPage /></RequireAuth>} />
           <Route path="/admin" element={<RequireAuth><AdminLayout /></RequireAuth>}>
             <Route index element={<AdminDashboard />} />
             <Route path="products" element={<AdminProducts />} />
             <Route path="orders" element={<AdminOrders />} />
+            <Route path="returns" element={<AdminReturns />} />
             <Route path="coupons" element={<AdminOnly><AdminCoupons /></AdminOnly>} />
             <Route path="users" element={<AdminOnly><AdminUsers /></AdminOnly>} />
             <Route path="audit-logs" element={<AdminOnly><AdminAuditLogs /></AdminOnly>} />

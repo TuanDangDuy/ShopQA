@@ -22,7 +22,7 @@ Quy ước chung:
 - Tiền tệ: VND, số nguyên. Hiển thị trên giao diện dạng `1.250.000 ₫` (dấu chấm phân cách hàng nghìn, khoảng trắng, ký hiệu ₫).
 - Thời gian lưu trong DB theo UTC (`timestamptz`), hiển thị trên giao diện theo giờ Việt Nam (Asia/Ho_Chi_Minh) dạng `dd/MM/yyyy HH:mm`.
 - Mọi API trả JSON dạng camelCase. Lỗi trả theo định dạng ở mục 13.
-- Mã module: AUTH, ACC, CAT, CART, CPN, PRC, ORD, PAY, REV, NTF, ADM, RBAC, SEC, PG, TST, DATA, NFR.
+- Mã module: AUTH, ACC, CAT, CART, CPN, PRC, ORD, PAY, RET, REV, NTF, ADM, RBAC, SEC, PG, TST, DATA, NFR.
 
 ## 1. Vai trò và tài khoản mẫu
 
@@ -211,6 +211,8 @@ Chuyển trạng thái khác → HTTP 409 `INVALID_STATUS_TRANSITION`, `Không t
 | 4000 0000 0000 0119 | Thành công, webhook bị gửi **2 lần** (trùng event) |
 | 4000 0000 0000 0002 | Thất bại `CARD_DECLINED` |
 | 4000 0000 0000 9995 | Thất bại `INSUFFICIENT_FUNDS` |
+| 4000 0000 0000 0259 | Thanh toán thành công; nhưng khi **hoàn tiền** lần đầu thì bị từ chối (REQ-RET-11) |
+| 4000 0000 0000 0308 | Thanh toán thành công; nhưng khi hoàn tiền MockPay **không bao giờ gửi webhook** (mô phỏng webhook bị mất; REQ-RET-11) |
 | Số hợp lệ khác | Thất bại `CARD_DECLINED` |
 
 - **REQ-PAY-04:** Sau khi bấm "Thanh toán", MockPay chuyển về `http://localhost:3000/orders/<mã>?payment=success|failed|cancelled`. Với `success`, FE hiện `Đang xác nhận thanh toán...` và hỏi lại trạng thái mỗi 2 giây (tối đa 30 giây) tới khi đơn thành "Đã xác nhận". Với `failed`: `Thanh toán thất bại. Vui lòng thử lại`. Với `cancelled`: `Bạn đã hủy thanh toán`.
@@ -321,8 +323,11 @@ Chỉ bật khi `ENABLE_TEST_API=true`, cần header `X-Test-Key: qa-secret-key`
 | `POST /api/v1/test/reset` | Đưa toàn bộ DB về dữ liệu mẫu ban đầu, xóa bộ đếm rate limit |
 | `POST /api/v1/test/users` | Tạo nhanh user đã xác thực (`email`, `password`, `role`, `fullName` tùy chọn), trả kèm token |
 | `GET /api/v1/test/bugs`, `PUT /api/v1/test/bugs` | Xem và bật/tắt chế độ lỗi cố ý |
-| `POST /api/v1/test/payments/{paymentId}/simulate` | Giả lập MockPay gửi webhook (`result`, `failureReason`, `delaySeconds`, `duplicate`) |
+| `POST /api/v1/test/payments/{paymentId}/simulate` | Giả lập MockPay gửi webhook (`result`, `failureReason`, `delaySeconds`, `duplicate`, `amount`, `cardLast4`) |
 | `POST /api/v1/test/jobs/expire-orders` | Chạy ngay job hủy đơn quá hạn (`olderThanMinutes` tùy chọn) |
+| `POST /api/v1/test/orders/delivered` | Tạo nhanh một đơn **đã giao** cho user (`email`, `items:[{sku,quantity}]`, `paymentMethod` COD/CARD, `couponCode`, `deliveredDaysAgo`, `cardLast4`) để luyện trả hàng; đi qua luồng đặt hàng thật nên kho và mã giảm giá được tính đúng |
+| `POST /api/v1/test/orders/{code}/age` | Lùi ngày giao của đơn đã giao (`deliveredDaysAgo`, `hoursOffset`) để test biên 7 ngày (REQ-RET-03) |
+| `POST /api/v1/test/refunds/{refundId}/simulate` | Giả lập MockPay gửi webhook hoàn tiền (`result`, `failureReason`, `delaySeconds`, `duplicate`, `amount`) |
 | `POST /api/v1/test/users/{email}/unlock` | Xóa trạng thái tạm khóa đăng nhập |
 | `GET /api/v1/test/error` | Cố ý gây lỗi máy chủ (HTTP 500) để kiểm tra định dạng lỗi theo REQ-SEC-01 |
 
@@ -359,4 +364,66 @@ Trang `/playground` gồm các khu vực luyện tự động hóa giao diện: 
 
 ## 19. Chế độ lỗi cố ý (Bug mode)
 
-Ứng dụng có khoảng 30 lỗi cố ý ở UI, API, DB, bảo mật, hiệu năng. Mặc định **tắt** (ứng dụng chạy đúng tài liệu này). Bật bằng biến môi trường `BUG_MODE=on` (hoặc `BUGS=B01,B07` để bật một số lỗi), hoặc lúc đang chạy qua `PUT /api/v1/test/bugs`. Khi bật, chân trang hiện nhãn `Chế độ lỗi: BẬT`. Đáp án nằm ở `docs/BUGS_ANSWER_KEY.md` — hãy tự tìm trước khi xem.
+Ứng dụng có khoảng 36 lỗi cố ý ở UI, API, DB, bảo mật, hiệu năng. Mặc định **tắt** (ứng dụng chạy đúng tài liệu này). Bật bằng biến môi trường `BUG_MODE=on` (hoặc `BUGS=B01,B07` để bật một số lỗi), hoặc lúc đang chạy qua `PUT /api/v1/test/bugs`. Khi bật, chân trang hiện nhãn `Chế độ lỗi: BẬT`. Đáp án nằm ở `docs/BUGS_ANSWER_KEY.md` — hãy tự tìm trước khi xem.
+
+## 20. Trả hàng và hoàn tiền (RET)
+
+Khách yêu cầu trả một phần hoặc toàn bộ sản phẩm của đơn **Đã giao**. Staff/admin duyệt, nhận hàng, nhập lại kho và hoàn tiền. Đơn thẻ được hoàn về thẻ qua MockPay (kết quả về bằng webhook `refund.succeeded` / `refund.failed`); đơn COD hoàn thủ công và được ghi nhận ngay.
+
+### 20.1 Điều kiện và dữ liệu đầu vào
+
+- **REQ-RET-01 – Quyền:** Khách (chủ đơn) tạo, xem, hủy yêu cầu của mình. staff và admin xem tất cả, duyệt, từ chối, xác nhận nhận hàng. Chỉ **admin** được "thử lại hoàn tiền". Yêu cầu của người khác: 404 `NOT_FOUND`, `Không tìm thấy yêu cầu trả hàng`. Không đủ quyền: 403 `FORBIDDEN`.
+- **REQ-RET-02 – Điều kiện đơn:** `POST /orders/{code}/returns` chỉ với đơn của chính khách ở trạng thái **Đã giao**; ngược lại 409 `ORDER_NOT_RETURNABLE`, `Chỉ đơn hàng đã giao mới được yêu cầu trả hàng`. Đơn không tồn tại hoặc của người khác: 404 `Không tìm thấy đơn hàng`.
+- **REQ-RET-03 – Thời hạn:** Trong **7 ngày** kể từ thời điểm giao hàng (`deliveredAt`). Quá hạn → 422 `RETURN_WINDOW_EXPIRED`, `Đã quá 7 ngày kể từ khi giao hàng, không thể yêu cầu trả hàng`. Đúng 7 ngày 0 giây vẫn hợp lệ; chi tiết đơn trả `returnDeadline`.
+- **REQ-RET-04 – Dữ liệu và số lượng:**
+  - Body: `reason` (bắt buộc: `DEFECTIVE` Sản phẩm lỗi, `WRONG_ITEM` Giao sai sản phẩm, `NOT_AS_DESCRIBED` Không đúng mô tả, `CHANGED_MIND` Đổi ý), `note` (tùy chọn, tối đa 500 ký tự), `items` (1–20 dòng, mỗi dòng `orderItemId` + `quantity` nguyên 1–10, không lặp dòng). Sai → 400 `VALIDATION_ERROR`.
+  - Số lượng trả mỗi dòng ≤ **số lượng còn có thể trả** = số lượng đã mua − số lượng nằm trong các yêu cầu còn hiệu lực (REQUESTED, APPROVED, REFUNDING, REFUNDED, REFUND_FAILED). Yêu cầu bị từ chối hoặc khách hủy thì trả lại số lượng. Vượt → 422 `RETURN_QTY_EXCEEDED`, `Sản phẩm "<tên>" chỉ còn <n> có thể trả`. Dòng không thuộc đơn → 422 `RETURN_ITEM_NOT_IN_ORDER`.
+  - Hai yêu cầu gửi đồng thời cho cùng sản phẩm không được cùng vượt số lượng còn lại: chỉ một yêu cầu thành công, yêu cầu kia nhận 422.
+- **REQ-RET-05 – Số tiền hoàn:**
+  - Tiền hàng = Σ đơn giá chốt trong đơn × số lượng trả.
+  - Giảm giá của đơn được phân bổ theo tỷ lệ tiền hàng: `floor(giảm giá đơn × tiền hàng / tạm tính đơn)`. Yêu cầu làm cho **tổng số lượng đã trả bằng tổng số lượng đã mua** nhận phần giảm giá còn lại (giảm giá đơn trừ phần đã phân bổ), để tổng các lần hoàn không lệch 1 ₫.
+  - **Số tiền hoàn = tiền hàng − phần giảm giá phân bổ.** Phí vận chuyển không được hoàn.
+  - Số tiền được chốt lúc tạo yêu cầu.
+- **REQ-RET-06 – Xem trước:** `POST /orders/{code}/returns/preview` body `{ "items": [...] }` trả `itemsValue`, `discountShare`, `refundAmount`, `shippingFeeRefunded` (luôn 0) và các dòng; áp dụng cùng quy tắc kiểm tra như REQ-RET-02..04 nhưng **không tạo** yêu cầu. FE gọi API này để hiện "Dự kiến hoàn" khi khách đổi số lượng.
+
+### 20.2 Quy trình xử lý
+
+- **REQ-RET-07 – Trạng thái và chuyển trạng thái:**
+
+| Từ | Sang | Do ai / khi nào |
+|---|---|---|
+| (mới) | REQUESTED (Chờ duyệt) | Khách tạo yêu cầu |
+| REQUESTED | CANCELLED (Khách đã hủy) | Khách hủy (chỉ khi chưa duyệt) |
+| REQUESTED | APPROVED (Đã duyệt, chờ nhận hàng) | staff/admin duyệt |
+| REQUESTED | REJECTED (Bị từ chối) | staff/admin, bắt buộc có lý do 5–200 ký tự |
+| APPROVED | REFUNDING (Đang hoàn tiền) | Xác nhận đã nhận hàng, đơn thẻ |
+| APPROVED | REFUNDED (Đã hoàn tiền) | Xác nhận đã nhận hàng, đơn COD hoặc số tiền hoàn bằng 0 |
+| REFUNDING | REFUNDED / REFUND_FAILED | Webhook `refund.succeeded` / `refund.failed` |
+| REFUND_FAILED | REFUNDING | admin "thử lại hoàn tiền" |
+
+  Mọi chuyển trạng thái khác → 409 `INVALID_RETURN_TRANSITION`, `Không thể <thao tác> yêu cầu đang ở trạng thái "<nhãn>"`. Mỗi lần chuyển ghi một dòng lịch sử (người thực hiện, ghi chú, thời gian); webhook ghi người thực hiện là "Hệ thống".
+- **REQ-RET-08 – Duyệt và từ chối:** `POST /admin/returns/{code}/approve`, `POST /admin/returns/{code}/reject` body `{ "reason": "..." }`. Khách nhận thông báo, email và sự kiện realtime `return.updated`.
+- **REQ-RET-09 – Nhận hàng và nhập kho:** `POST /admin/returns/{code}/receive`, body tùy chọn `{ "items": [{ "id": <id dòng trả>, "restock": true|false }] }`.
+  - Mặc định `restock = true`, riêng lý do `DEFECTIVE` mặc định `false` (hàng lỗi không bán lại). `id` không thuộc yêu cầu → 422 `RETURN_ITEM_NOT_FOUND`.
+  - Dòng có `restock = true`: `products.stock` cộng lại và ghi `inventory_movements` với `reason = RETURN`, `ref_order_id` là đơn gốc, ghi chú `Trả hàng <mã>`. Dòng `restock = false` không đổi tồn kho.
+  - Đơn thẻ: tạo giao dịch hoàn `CARD`/`PENDING` và gửi lệnh sang MockPay. Số tiền hoàn không được vượt số tiền còn có thể hoàn của giao dịch (`amount − refundedAmount`), vượt → 422 `REFUND_EXCEEDS_PAID`. Đơn COD: giao dịch hoàn `MANUAL`/`SUCCEEDED` ngay, yêu cầu sang REFUNDED.
+
+### 20.3 Webhook hoàn tiền và dữ liệu tiền
+
+- **REQ-RET-10 – Webhook hoàn tiền:** Dùng chung endpoint, chữ ký, chống replay và tính idempotent theo `id` event như REQ-PAY-05. Loại `refund.succeeded` / `refund.failed`, `data`: `{ refundId, paymentId, orderCode, returnCode, amount, failureReason? }`.
+  - `amount` khác số tiền giao dịch hoàn → 422 `AMOUNT_MISMATCH`, không đổi dữ liệu. `refundId` không có → 404.
+  - Giao dịch hoàn không còn `PENDING` (event đến muộn hoặc trùng nội dung nhưng khác `id`) → 200, **không xử lý lại**.
+  - `refund.succeeded`: giao dịch hoàn → SUCCEEDED; `payments.refundedAmount` và `orders.refundedAmount` cộng thêm số tiền; trạng thái giao dịch thanh toán thành **PARTIALLY_REFUNDED** (Đã hoàn một phần) nếu `refundedAmount < amount`, ngược lại **REFUNDED**; yêu cầu → REFUNDED; khách nhận thông báo `RETURN_STATUS` và email.
+  - `refund.failed`: giao dịch hoàn → FAILED kèm `failureReason`; yêu cầu → REFUND_FAILED; staff/admin nhận sự kiện realtime `admin.refund.failed`; khách được báo shop sẽ xử lý lại.
+  - Với thẻ `4000 0000 0000 0077` lệnh hoàn cũng trễ 10 giây; `4000 0000 0000 0119` webhook hoàn bị gửi 2 lần.
+- **REQ-RET-11 – Hoàn tiền thất bại và thử lại:** Giao dịch thanh toán bằng thẻ `4000 0000 0000 0259` bị từ chối ở **lần hoàn đầu** (`failureReason = REFUND_REJECTED`). Admin `POST /admin/returns/{code}/retry-refund` (staff → 403) tạo giao dịch hoàn mới; **lần thử lại luôn thành công**. Chỉ dùng được khi yêu cầu ở REFUND_FAILED, ngược lại 409 `INVALID_RETURN_TRANSITION`. Thẻ `4000 0000 0000 0308`: lệnh hoàn tiền được tạo (`REFUNDING`, giao dịch hoàn `PENDING`) nhưng không có webhook nào về; yêu cầu giữ nguyên trạng thái cho tới khi có webhook (ví dụ `POST /test/refunds/{refundId}/simulate`).
+- **REQ-RET-12 – Toàn vẹn tiền:** Tổng số tiền hoàn thành công của một đơn không vượt số tiền đã thanh toán; chi tiết đơn có `refundedAmount`, `canReturn`, `returnDeadline`, `returns[]` và từng dòng có `returnableQty`. Tổng `refunds.amount` (SUCCEEDED) của đơn bằng `orders.refunded_amount` và bằng `payments.refunded_amount` (đơn thẻ).
+
+### 20.4 Xem, hủy và giao diện
+
+- **REQ-RET-13 – Khách xem và hủy:** `GET /returns` (phân trang, lọc `status`, chỉ yêu cầu của mình, mới nhất trước), `GET /returns/{code}` (chi tiết: dòng, tiền, giao dịch hoàn, lịch sử), `POST /returns/{code}/cancel` (chỉ khi REQUESTED, ngược lại 409 `INVALID_RETURN_TRANSITION`). staff/admin: `GET /admin/returns` (lọc `status`, tìm `q` theo mã yêu cầu, mã đơn hoặc email), `GET /admin/returns/{code}`. Mọi thao tác duyệt, từ chối, nhận hàng, thử lại ghi audit log (`RETURN_APPROVE`, `RETURN_REJECT`, `RETURN_RECEIVE`, `RETURN_RETRY_REFUND`, entity `return`).
+- **REQ-RET-14 – Giao diện:**
+  - Chi tiết đơn Đã giao: nút "Yêu cầu trả hàng" (`return-request`) khi còn hạn và còn sản phẩm trả được; ngược lại hiện dòng giải thích. Hiện `Đã hoàn tiền: <số tiền>` và danh sách yêu cầu của đơn.
+  - Form trả hàng: bảng sản phẩm (cột "Có thể trả", ô số lượng), lý do bắt buộc (`Vui lòng chọn lý do trả hàng`), chưa chọn sản phẩm → `Chọn ít nhất một sản phẩm để trả`, khối "Dự kiến hoàn" cập nhật theo số lượng.
+  - Trang `/returns` (danh sách, lọc trạng thái) và `/returns/{mã}` (chi tiết, nút "Hủy yêu cầu"); menu người dùng có "Yêu cầu trả hàng".
+  - Trang quản trị `/admin/returns`: bảng, lọc, tìm; cửa sổ chi tiết có "Duyệt", "Từ chối", "Đã nhận hàng và hoàn tiền" (kèm tích "Nhập kho" từng dòng), "Thử lại hoàn tiền" (chỉ admin). Trạng thái cập nhật realtime khi webhook về.

@@ -10,7 +10,8 @@ import { rules, validate } from '../utils/validate.js';
 import { sleep } from '../utils/helpers.js';
 import { toNotificationDto } from '../services/notify.js';
 import { issueTokenPair, toUserDto } from '../services/tokens.js';
-import { expirePendingOrders } from '../services/orders.js';
+import { expirePendingOrders, loadOrderDetail, placeOrder } from '../services/orders.js';
+import { getOrCreateCart } from './cart.js';
 import { buildEvent, sendWebhook } from '../mockpay/sender.js';
 import { resetDatabase } from '../db/reset.js';
 import bcrypt from 'bcryptjs';
@@ -251,6 +252,7 @@ r.post(
       delaySeconds: z.number().int().min(0).max(60).default(0),
       duplicate: z.boolean().default(false),
       amount: z.number().int().optional(),
+      cardLast4: z.string().regex(/^\d{4}$/, '4 chữ số').default('1111'),
     })
   ),
   async (req, res) => {
@@ -261,7 +263,104 @@ r.post(
       paymentId: p.id,
       orderCode: p.code,
       amount: b.amount ?? p.amount,
-      cardLast4: '1111',
+      cardLast4: b.cardLast4,
+      ...(b.result === 'failed' ? { failureReason: b.failureReason } : {}),
+    });
+    sendWebhook(event, { delayMs: b.delaySeconds * 1000, duplicate: b.duplicate });
+    res.status(202).json({ message: 'Đã lên lịch gửi webhook', eventId: event.id, event });
+  }
+);
+
+// Tạo nhanh một đơn ĐÃ GIAO cho user (đi qua placeOrder thật nên kho, mã giảm giá, tính tiền đúng như đặt hàng bình thường)
+// để luyện trả hàng / hoàn tiền mà không phải đi lại cả luồng đặt hàng, thanh toán, giao hàng.
+r.post(
+  '/test/orders/delivered',
+  validate(
+    z.object({
+      email: z.string().trim().email(),
+      paymentMethod: z.enum(['COD', 'CARD']).default('CARD'),
+      couponCode: z.string().trim().max(20).optional(),
+      items: z.array(z.object({ sku: z.string().trim().min(1), quantity: z.number().int().min(1).max(10) })).min(1).max(20),
+      deliveredDaysAgo: z.number().min(0).max(365).default(1),
+      cardLast4: z.string().regex(/^\d{4}$/, '4 chữ số').default('1111'),
+    })
+  ),
+  async (req, res) => {
+    const b = req.body;
+    const user = (await query('SELECT * FROM users WHERE lower(email)=lower($1)', [b.email])).rows[0];
+    if (!user) throw E.notFound('Không tìm thấy người dùng');
+    const addr = (await query('SELECT id FROM addresses WHERE user_id=$1 ORDER BY is_default DESC, id LIMIT 1', [user.id])).rows[0];
+    if (!addr) throw E.rule('NO_ADDRESS', 'Người dùng chưa có địa chỉ giao hàng');
+    const cart = await getOrCreateCart(pool, user.id);
+    await query('DELETE FROM cart_items WHERE cart_id=$1', [cart.id]);
+    for (const it of b.items) {
+      const p = (await query('SELECT id FROM products WHERE sku=$1 AND deleted_at IS NULL', [it.sku])).rows[0];
+      if (!p) throw E.notFound(`Không tìm thấy sản phẩm ${it.sku}`);
+      await query('INSERT INTO cart_items(cart_id,product_id,quantity) VALUES ($1,$2,$3)', [cart.id, p.id, it.quantity]);
+    }
+    await query('UPDATE carts SET coupon_code=$2 WHERE id=$1', [cart.id, b.couponCode ?? null]);
+    const placed = await placeOrder(user, { addressId: addr.id, paymentMethod: b.paymentMethod });
+
+    const deliveredAt = new Date(Date.now() - b.deliveredDaysAgo * 86400000);
+    const o = (await query('SELECT * FROM orders WHERE code=$1', [placed.code])).rows[0];
+    const steps = b.paymentMethod === 'CARD' ? ['CONFIRMED', 'SHIPPING', 'DELIVERED'] : ['SHIPPING', 'DELIVERED'];
+    let from = o.status;
+    for (const to of steps) {
+      await query("INSERT INTO order_status_history(order_id,from_status,to_status,changed_by,note) VALUES ($1,$2,$3,NULL,'Tạo bởi API test')", [o.id, from, to]);
+      from = to;
+    }
+    if (b.paymentMethod === 'CARD') {
+      await query("INSERT INTO payments(order_id,amount,status,card_last4,provider_ref) VALUES ($1,$2,'SUCCEEDED',$3,$4)", [o.id, o.total, b.cardLast4, `mp_test_${o.id}`]);
+    }
+    await query("UPDATE orders SET status='DELIVERED', paid_at=CASE WHEN payment_method='CARD' THEN $2 ELSE paid_at END, delivered_at=$2, updated_at=now() WHERE id=$1", [o.id, deliveredAt]);
+    res.status(201).json(await loadOrderDetail(pool, placed.code));
+  }
+);
+
+// Lùi ngày giao hàng để test biên "cửa sổ trả hàng 7 ngày" (REQ-RET-03)
+r.post(
+  '/test/orders/:code/age',
+  validate(z.object({ deliveredDaysAgo: z.number().min(0).max(365), hoursOffset: z.number().int().min(-48).max(48).default(0) })),
+  async (req, res) => {
+    const { deliveredDaysAgo, hoursOffset } = req.body;
+    const { rows } = await query(
+      `UPDATE orders SET delivered_at = now() - ($2 * interval '1 day') + ($3 * interval '1 hour'), updated_at=now()
+       WHERE code=$1 AND status='DELIVERED' RETURNING code, delivered_at`,
+      [req.params.code, deliveredDaysAgo, hoursOffset]
+    );
+    if (!rows.length) throw E.notFound('Không tìm thấy đơn đã giao với mã này');
+    res.json({ orderCode: rows[0].code, deliveredAt: rows[0].delivered_at });
+  }
+);
+
+// Giả lập webhook hoàn tiền: trễ, trùng, sai số tiền, thất bại
+r.post(
+  '/test/refunds/:refundId/simulate',
+  validate(
+    z.object({
+      result: z.enum(['success', 'failed']).default('success'),
+      failureReason: z.string().default('REFUND_REJECTED'),
+      delaySeconds: z.number().int().min(0).max(60).default(0),
+      duplicate: z.boolean().default(false),
+      amount: z.number().int().optional(),
+    })
+  ),
+  async (req, res) => {
+    const f = (
+      await query(
+        `SELECT f.*, o.code AS order_code, r.code AS return_code FROM refunds f JOIN returns r ON r.id=f.return_id JOIN orders o ON o.id=r.order_id WHERE f.id::text=$1`,
+        [req.params.refundId]
+      )
+    ).rows[0];
+    if (!f) throw E.notFound('Không tìm thấy giao dịch hoàn tiền');
+    if (!f.payment_id) throw E.rule('REFUND_NOT_CARD', 'Giao dịch hoàn tiền thủ công không có webhook');
+    const b = req.body;
+    const event = buildEvent(b.result === 'success' ? 'refund.succeeded' : 'refund.failed', {
+      refundId: f.id,
+      paymentId: f.payment_id,
+      orderCode: f.order_code,
+      returnCode: f.return_code,
+      amount: b.amount ?? f.amount,
       ...(b.result === 'failed' ? { failureReason: b.failureReason } : {}),
     });
     sendWebhook(event, { delayMs: b.delaySeconds * 1000, duplicate: b.duplicate });

@@ -48,5 +48,6 @@ export const config = {
     maxQtyPerItem: 10,
     maxCartLines: 20,
     maxAddresses: 5,
+    returnWindowDays: 7,
   },
 };

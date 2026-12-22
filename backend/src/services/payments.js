@@ -6,6 +6,7 @@ import { signPayload } from '../mockpay/sender.js';
 import { mails } from './mailer.js';
 import { notifyOrderStatus, notifyPayment, notifyRefund } from './notify.js';
 import crypto from 'node:crypto';
+import { applyRefundEvent } from './returns.js';
 
 const logEvent = (eventId, type, payload, signatureValid, result, error) =>
   query('INSERT INTO webhook_events(event_id,type,payload,signature_valid,result,error) VALUES ($1,$2,$3,$4,$5,$6)', [
@@ -49,7 +50,7 @@ export async function handleWebhook(headers, rawBody) {
     await logEvent(eventId, payload?.type, payload, sigOk, 'REJECTED', 'INVALID_PAYLOAD');
     throw E.badRequest('Payload webhook không hợp lệ', undefined, 'INVALID_PAYLOAD');
   }
-  if (!['payment.succeeded', 'payment.failed'].includes(payload.type)) {
+  if (!['payment.succeeded', 'payment.failed', 'refund.succeeded', 'refund.failed'].includes(payload.type)) {
     await logEvent(payload.id, payload.type, payload, sigOk, 'IGNORED', 'UNSUPPORTED_TYPE');
     return { received: true, ignored: true };
   }
@@ -64,6 +65,11 @@ export async function handleWebhook(headers, rawBody) {
         await db.query("INSERT INTO webhook_events(event_id,type,payload,signature_valid,result) VALUES ($1,$2,$3,$4,'DUPLICATE')", [payload.id, payload.type, JSON.stringify(payload), sigOk]);
         return { received: true, duplicate: true };
       }
+    }
+    if (payload.type.startsWith('refund.')) {
+      await applyRefundEvent(db, payload, after);
+      await db.query("INSERT INTO webhook_events(event_id,type,payload,signature_valid,result) VALUES ($1,$2,$3,$4,'PROCESSED')", [payload.id, payload.type, JSON.stringify(payload), sigOk]);
+      return { received: true };
     }
     const pay = (await db.query('SELECT * FROM payments WHERE id::text=$1 FOR UPDATE', [String(payload.data.paymentId)])).rows[0];
     if (!pay) throw E.notFound('Không tìm thấy giao dịch');

@@ -1,12 +1,12 @@
 # ShopQA: website bán hàng để luyện kiểm thử
 
-ShopQA là một cửa hàng online nhỏ nhưng đủ nghiệp vụ thật: đăng ký, giỏ hàng, mã giảm giá, đặt hàng, thanh toán qua cổng giả lập có webhook, email, thông báo realtime và trang quản trị. Dự án dùng để luyện:
+ShopQA là một cửa hàng online nhỏ nhưng đủ nghiệp vụ thật: đăng ký, giỏ hàng, mã giảm giá, đặt hàng, thanh toán qua cổng giả lập có webhook, trả hàng và hoàn tiền (một phần hoặc toàn bộ), email, thông báo realtime và trang quản trị. Dự án dùng để luyện:
 
 - kiểm thử thủ công theo bộ test case có sẵn (từ Junior tới Lead);
 - tự động hóa giao diện (Playwright, Selenium, Cypress… tự dựng khung);
 - tự động hóa API và Postman / newman;
 - SQL trên PostgreSQL;
-- săn lỗi: bật chế độ có khoảng 30 lỗi cố ý rồi tìm chúng.
+- săn lỗi: bật chế độ có khoảng 36 lỗi cố ý rồi tìm chúng.
 
 Dữ liệu, thương hiệu và tên miền (`.test`) đều là giả.
 
@@ -104,6 +104,8 @@ DB chỉ đọc: `qa_readonly` / `Readonly@123`. Chi tiết từng tài khoản 
 | 4000 0000 0000 0119 | Thành công, webhook gửi 2 lần |
 | 4000 0000 0000 0002 | Bị từ chối |
 | 4000 0000 0000 9995 | Không đủ số dư |
+| 4000 0000 0000 0259 | Thanh toán được, nhưng **hoàn tiền** lần đầu bị từ chối |
+| 4000 0000 0000 0308 | Thanh toán được, nhưng webhook **hoàn tiền** không bao giờ về (webhook bị mất) |
 
 Hạn dùng là tháng/năm bất kỳ trong tương lai, CVV gồm 3 chữ số.
 
@@ -117,15 +119,30 @@ Mọi request bên dưới cần header `X-Test-Key: qa-secret-key`. Header này
 | Tạo user test | `POST /api/v1/test/users` body `{"email":"qa_01@shopqa.test","password":"Test@1234","fullName":"QA Một","role":"customer","verified":true}` (mọi trường đều tùy chọn; bỏ `email` thì hệ thống tự sinh) |
 | Mở khóa đăng nhập | `POST /api/v1/test/users/{email}/unlock` |
 | Giả lập webhook thanh toán | `POST /api/v1/test/payments/{paymentId}/simulate` body `{"result":"success"}` hoặc `{"result":"failed","failureReason":"CARD_DECLINED"}`; thêm `"delaySeconds"`, `"duplicate":true`, `"amount"` để luyện webhook trễ, trùng, sai số tiền |
+| Tạo nhanh đơn **đã giao** để luyện trả hàng / hoàn tiền | `POST /api/v1/test/orders/delivered` body `{"email":"customer02@shopqa.test","paymentMethod":"CARD","couponCode":"WELCOME10","items":[{"sku":"AC-001","quantity":2},{"sku":"AC-004","quantity":1}],"deliveredDaysAgo":1}` |
+| Lùi ngày giao để test biên hạn trả hàng 7 ngày | `POST /api/v1/test/orders/{code}/age` body `{"deliveredDaysAgo":7,"hoursOffset":-1}` (đã quá hạn 1 giờ) |
+| Giả lập webhook hoàn tiền (trễ, trùng, sai số tiền, thất bại) | `POST /api/v1/test/refunds/{refundId}/simulate` body `{"result":"success"}` hoặc `{"result":"failed"}`; thêm `"delaySeconds"`, `"duplicate"`, `"amount"` |
 | Hủy các đơn quá hạn thanh toán ngay, không chờ 15 phút | `POST /api/v1/test/jobs/expire-orders` body `{"olderThanMinutes":0}` |
 | Xem / bật / tắt lỗi cố ý | `GET` / `PUT /api/v1/test/bugs` |
 | Cố ý gây lỗi 500 để kiểm tra định dạng lỗi | `GET /api/v1/test/error` |
 
 Đọc email qua API Mailpit: `GET http://localhost:8025/api/v1/messages`, `GET http://localhost:8025/api/v1/message/{ID}`; xóa hết bằng `DELETE http://localhost:8025/api/v1/messages`.
 
+## Trả hàng và hoàn tiền
+
+Luồng: khách yêu cầu trả (chọn sản phẩm, số lượng, lý do) → staff/admin duyệt → xác nhận đã nhận hàng (chọn nhập lại kho hay không) → hoàn tiền. Đơn thẻ hoàn về thẻ qua MockPay và kết quả về bằng webhook `refund.succeeded` / `refund.failed`; đơn COD hoàn thủ công. Hỗ trợ hoàn một phần, giảm giá được phân bổ theo tỷ lệ, hạn trả 7 ngày kể từ lúc giao. Đặc tả: [SPEC mục 20](docs/SPEC.md).
+
+Thử nhanh không cần dựng đơn bằng tay:
+
+1. `POST /api/v1/test/orders/delivered` (bảng trên) để có đơn đã giao cho `customer02@shopqa.test`.
+2. Đăng nhập khách → mở chi tiết đơn → "Yêu cầu trả hàng"; đăng nhập `staff@shopqa.test` → `/admin/returns` để duyệt, nhận hàng.
+3. Muốn thấy hoàn tiền thất bại, tạo đơn với `"cardLast4":"0259"` rồi đăng nhập admin bấm "Thử lại hoàn tiền".
+
+DB đã chạy từ bản trước chưa có bảng trả hàng: backend tự tạo bảng khi khởi động lại (không mất dữ liệu). Muốn dữ liệu sạch, gọi `POST /api/v1/test/reset`.
+
 ## Chế độ lỗi cố ý
 
-Mặc định **tắt**: app chạy đúng [SPEC](docs/SPEC.md), mọi test case phải Đạt. Khi bật, khoảng 30 lỗi xuất hiện ở giao diện, API, dữ liệu, bảo mật và hiệu năng, và chân trang hiện "Chế độ lỗi: BẬT".
+Mặc định **tắt**: app chạy đúng [SPEC](docs/SPEC.md), mọi test case phải Đạt. Khi bật, khoảng 36 lỗi xuất hiện ở giao diện, API, dữ liệu, bảo mật và hiệu năng, và chân trang hiện "Chế độ lỗi: BẬT".
 
 ```bash
 curl -X PUT http://localhost:4000/api/v1/test/bugs -H "X-Test-Key: qa-secret-key" -H "Content-Type: application/json" -d '{"mode":"on"}'
@@ -144,7 +161,7 @@ Cách luyện: chạy bộ test case khi lỗi tắt (mọi case Đạt) → b�
 | [postman/](postman/) | Collection, environment, dữ liệu CSV cho data-driven test |
 | [docs/POSTMAN_GUIDE.md](docs/POSTMAN_GUIDE.md) | Hướng dẫn và bài tập Postman / newman |
 | [docs/sql/](docs/sql/) | Bài tập SQL từ dễ tới khó, đáp án, script kiểm tra sức khỏe dữ liệu |
-| [docs/BUGS_ANSWER_KEY.md](docs/BUGS_ANSWER_KEY.md) | Đáp án 30 lỗi cố ý (đừng mở sớm) |
+| [docs/BUGS_ANSWER_KEY.md](docs/BUGS_ANSWER_KEY.md) | Đáp án 36 lỗi cố ý (đừng mở sớm) |
 
 Sửa test case: chỉnh `testcases/data/*.json` rồi sinh lại file Excel:
 

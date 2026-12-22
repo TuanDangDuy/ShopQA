@@ -6,6 +6,7 @@ import { seed } from './seed.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const schemaSql = fs.readFileSync(path.join(__dirname, 'schema.sql'), 'utf8');
+const returnsSql = fs.readFileSync(path.join(__dirname, 'schema-returns.sql'), 'utf8');
 
 /** Xóa ảnh sản phẩm đã upload (dữ liệu mẫu không dùng file trong uploads/) */
 function removeUploadedImages() {
@@ -22,6 +23,7 @@ export async function resetDatabase() {
     await client.query('SELECT pg_advisory_xact_lock(424242)');
     await client.query('DROP SCHEMA IF EXISTS public CASCADE; CREATE SCHEMA public; GRANT USAGE ON SCHEMA public TO public; REVOKE CREATE ON SCHEMA public FROM public;');
     await client.query(schemaSql);
+    await client.query(returnsSql);
     const stats = await seed(client);
     await client.query('COMMIT');
     removeUploadedImages();
@@ -51,5 +53,8 @@ export async function ensureDatabase() {
     console.log('[db] DB trống -> tạo schema và dữ liệu mẫu');
     const stats = await resetDatabase();
     console.log('[db] seed xong:', stats);
+  } else if (!(await pool.query("SELECT to_regclass('public.returns') AS t")).rows[0].t) {
+    console.log('[db] DB cũ chưa có bảng trả hàng -> áp dụng schema-returns.sql');
+    await pool.query(returnsSql);
   }
 }

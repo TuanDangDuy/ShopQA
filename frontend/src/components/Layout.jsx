@@ -44,7 +44,8 @@ function NotificationBell() {
               onClick={async () => {
                 if (!x.read) await markRead(x.id);
                 setOpen(false);
-                if (x.data?.orderCode) nav(`/orders/${x.data.orderCode}`);
+                if (x.data?.returnCode) nav(`/returns/${x.data.returnCode}`);
+                else if (x.data?.orderCode) nav(`/orders/${x.data.orderCode}`);
               }}
             >
               <div className="notif-title">{x.title}</div>
@@ -80,6 +81,9 @@ function UserMenu() {
           </Link>
           <Link role="menuitem" to="/orders" data-testid="menu-orders">
             Đơn hàng của tôi
+          </Link>
+          <Link role="menuitem" to="/returns" data-testid="menu-returns">
+            Yêu cầu trả hàng
           </Link>
           {user.role !== 'customer' && (
             <Link role="menuitem" to="/admin" data-testid="menu-admin">

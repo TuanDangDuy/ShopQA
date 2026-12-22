@@ -9,6 +9,7 @@ import { getOrCreateCart } from '../routes/cart.js';
 import { mails } from './mailer.js';
 import { notifyOrderPlaced, notifyOrderStatus, notifyRefund } from './notify.js';
 import { sendToStaff, sendToUser } from './ws.js';
+import { returnInfoForOrder } from './returns.js';
 
 // REQ-ORD-10
 export const TRANSITIONS = {
@@ -53,6 +54,7 @@ export async function loadOrderDetail(db, code) {
     ),
     db.query('SELECT * FROM payments WHERE order_id=$1 ORDER BY created_at', [o.id]),
   ]);
+  const ret = await returnInfoForOrder(db, o, items.rows);
   return {
     ...toOrderSummaryDto({ ...o, item_count: items.rows.length, first_item_name: items.rows[0]?.product_name }),
     userId: o.user_id,
@@ -62,10 +64,14 @@ export async function loadOrderDetail(db, code) {
     paidAt: o.paid_at,
     deliveredAt: o.delivered_at,
     cancelledAt: o.cancelled_at,
+    refundedAmount: o.refunded_amount,
+    canReturn: ret.canReturn,
+    returnDeadline: ret.returnDeadline,
+    returns: ret.returns,
     canCancel: ['PENDING_PAYMENT', 'CONFIRMED'].includes(o.status),
     canPay: o.status === 'PENDING_PAYMENT',
     paymentDeadline: o.status === 'PENDING_PAYMENT' ? new Date(new Date(o.created_at).getTime() + config.paymentTimeoutMinutes * 60000) : null,
-    items: items.rows.map((i) => ({ productId: i.product_id, sku: i.sku, name: i.product_name, unitPrice: i.unit_price, quantity: i.quantity, lineTotal: i.line_total })),
+    items: items.rows.map((i) => ({ id: i.id, returnableQty: ret.returnable.get(i.id) ?? 0, productId: i.product_id, sku: i.sku, name: i.product_name, unitPrice: i.unit_price, quantity: i.quantity, lineTotal: i.line_total })),
     history: history.rows.map((h) => ({
       fromStatus: h.from_status,
       toStatus: h.to_status,
@@ -74,7 +80,7 @@ export async function loadOrderDetail(db, code) {
       note: h.note,
       createdAt: h.created_at,
     })),
-    payments: payments.rows.map((p) => ({ id: p.id, amount: p.amount, status: p.status, failureReason: p.failure_reason, cardLast4: p.card_last4, createdAt: p.created_at, updatedAt: p.updated_at })),
+    payments: payments.rows.map((p) => ({ id: p.id, amount: p.amount, status: p.status, failureReason: p.failure_reason, cardLast4: p.card_last4, refundedAmount: p.refunded_amount, createdAt: p.created_at, updatedAt: p.updated_at })),
   };
 }
 

@@ -1,0 +1,1008 @@
+[
+  {
+    "module": "Trả hàng & hoàn tiền",
+    "platform": "Web",
+    "data": "customer02@shopqa.test; đơn có AC-001 x2, AC-004 x1, AC-003 x3; giao cách đây 1 ngày",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Use case",
+    "automation": "Manual",
+    "layer": "",
+    "suite": "Smoke, Regression",
+    "noAutoReason": "Kiểm tra nhãn và bố cục một lần khi giao diện thay đổi; luồng tạo yêu cầu đã có case E2E",
+    "notes": "",
+    "level": "Junior",
+    "skills": "UI: đối chiếu nhãn, hạn trả với requirement",
+    "catchesBugs": [],
+    "title": "Khách có đơn thẻ đã giao 1 ngày trước - Mở chi tiết đơn rồi mở form yêu cầu trả hàng - Thấy nút, hạn trả và bảng sản phẩm với số lượng có thể trả",
+    "req": "REQ-RET-02, REQ-RET-03, REQ-RET-14",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Tạo đơn thẻ đã giao cho customer02: gửi POST http://localhost:4000/api/v1/test/orders/delivered, header X-Test-Key: qa-secret-key, Content-Type: application/json, body {\"email\":\"customer02@shopqa.test\",\"paymentMethod\":\"CARD\",\"couponCode\":\"WELCOME10\",\"items\":[{\"sku\":\"AC-001\",\"quantity\":2},{\"sku\":\"AC-004\",\"quantity\":1},{\"sku\":\"AC-003\",\"quantity\":3}],\"deliveredDaysAgo\":1}; lưu code vào {{code}} và id của từng dòng trong items theo SKU vào {{idAC001}}, {{idAC004}}, {{idAC003}}. Đơn có tạm tính 1.496.000 ₫, giảm 50.000 ₫ (WELCOME10), miễn phí vận chuyển, tổng 1.446.000 ₫",
+      "Đã đăng nhập customer02@shopqa.test / Customer@123 tại http://localhost:3000/login"
+    ],
+    "steps": [
+      "Truy cập http://localhost:3000/orders/{{code}}",
+      "Quan sát khối bên phải, bên dưới phần tóm tắt tiền",
+      "Chọn nút \"Yêu cầu trả hàng\"",
+      "Quan sát bảng sản phẩm trong cửa sổ \"Yêu cầu trả hàng – đơn <mã đơn>\"",
+      "Chọn nút \"Đóng\""
+    ],
+    "expected": [
+      {
+        "step": 2,
+        "text": "Có nút \"Yêu cầu trả hàng\"; chưa có dòng \"Yêu cầu trả hàng:\" và chưa có dòng \"Đã hoàn tiền:\""
+      },
+      {
+        "step": 3,
+        "text": "Mở cửa sổ \"Yêu cầu trả hàng – đơn <mã đơn>\"; có dòng \"Hạn trả hàng:\" hiện ngày giờ bằng thời điểm giao + 7 ngày (giờ Việt Nam, dạng dd/MM/yyyy HH:mm) và câu \"Phí vận chuyển không được hoàn.\""
+      },
+      {
+        "step": 4,
+        "text": "3 dòng: \"Tai nghe Bluetooth Sóng Âm X5\" 500.000 ₫ có thể trả 2; \"Chuột không dây Orion M1\" 199.000 ₫ có thể trả 1; \"Cáp USB-C bện dù 1m\" 99.000 ₫ có thể trả 3; mỗi dòng có ô số lượng trả đang trống (gợi ý 0); chưa hiện khối \"Dự kiến hoàn\""
+      },
+      {
+        "step": 5,
+        "text": "Cửa sổ đóng, chưa có yêu cầu nào được tạo (trang /returns hiện \"Bạn chưa có yêu cầu trả hàng nào\")"
+      }
+    ],
+    "id": "TC-RET-001"
+  },
+  {
+    "module": "Trả hàng & hoàn tiền",
+    "platform": "Web",
+    "data": "Không nhập mô tả",
+    "priority": "Trung bình",
+    "testType": "Chức năng",
+    "scenarioType": "Negative",
+    "technique": "Phân vùng tương đương",
+    "automation": "Cần tự động hóa",
+    "layer": "UI",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Junior",
+    "skills": "Kiểm tra form phía client và thông báo lỗi tiếng Việt",
+    "catchesBugs": [],
+    "title": "Khách mở form trả hàng - Gửi khi chưa chọn sản phẩm và chưa chọn lý do - Hiện lỗi từng trường, không gọi tạo yêu cầu",
+    "req": "REQ-RET-04, REQ-RET-14",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Tạo đơn thẻ đã giao cho customer02: gửi POST http://localhost:4000/api/v1/test/orders/delivered, header X-Test-Key: qa-secret-key, Content-Type: application/json, body {\"email\":\"customer02@shopqa.test\",\"paymentMethod\":\"CARD\",\"couponCode\":\"WELCOME10\",\"items\":[{\"sku\":\"AC-001\",\"quantity\":2},{\"sku\":\"AC-004\",\"quantity\":1},{\"sku\":\"AC-003\",\"quantity\":3}],\"deliveredDaysAgo\":1}; lưu code vào {{code}} và id của từng dòng trong items theo SKU vào {{idAC001}}, {{idAC004}}, {{idAC003}}. Đơn có tạm tính 1.496.000 ₫, giảm 50.000 ₫ (WELCOME10), miễn phí vận chuyển, tổng 1.446.000 ₫",
+      "Đã đăng nhập customer02@shopqa.test / Customer@123 và đang ở http://localhost:3000/orders/{{code}}"
+    ],
+    "steps": [
+      "Chọn nút \"Yêu cầu trả hàng\"",
+      "Chọn nút \"Gửi yêu cầu\" khi chưa nhập gì",
+      "Nhập 1 vào ô số lượng trả của \"Tai nghe Bluetooth Sóng Âm X5\", chọn nút \"Gửi yêu cầu\"",
+      "Chọn lý do \"Đổi ý\", xóa số lượng ở ô vừa nhập, chọn nút \"Gửi yêu cầu\""
+    ],
+    "expected": [
+      {
+        "step": 2,
+        "text": "Hiện lỗi \"Chọn ít nhất một sản phẩm để trả\" dưới bảng và \"Vui lòng chọn lý do trả hàng\" dưới ô lý do; cửa sổ vẫn mở; chưa có yêu cầu nào được tạo"
+      },
+      {
+        "step": 3,
+        "text": "Khối \"Dự kiến hoàn\" hiện Tiền hàng trả lại 500.000 ₫, Trừ phần giảm giá đã hưởng -16.711 ₫, Dự kiến hoàn 483.289 ₫; chỉ còn lỗi \"Vui lòng chọn lý do trả hàng\"; chưa tạo yêu cầu"
+      },
+      {
+        "step": 4,
+        "text": "Khối \"Dự kiến hoàn\" biến mất; hiện lỗi \"Chọn ít nhất một sản phẩm để trả\"; chưa tạo yêu cầu"
+      }
+    ],
+    "id": "TC-RET-002"
+  },
+  {
+    "module": "Trả hàng & hoàn tiền",
+    "platform": "Web, API",
+    "data": "Tai nghe 500.000 ₫ x1; giảm giá phân bổ floor(50.000 × 500.000 / 1.496.000) = 16.711 ₫; tiền hoàn 483.289 ₫",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Use case",
+    "automation": "Cần tự động hóa",
+    "layer": "E2E",
+    "suite": "Smoke, Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Junior",
+    "skills": "E2E UI + API: đối chiếu số hiển thị với dữ liệu trả về",
+    "catchesBugs": [
+      "B31"
+    ],
+    "title": "Khách có đơn thẻ đã giao có mã giảm giá - Trả 1 trong 2 tai nghe với lý do \"Sản phẩm lỗi\" trên giao diện - Tạo yêu cầu \"Chờ duyệt\" với tiền hoàn đã trừ phần giảm giá",
+    "req": "REQ-RET-04, REQ-RET-05, REQ-RET-06, REQ-RET-14",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Tạo đơn thẻ đã giao cho customer02: gửi POST http://localhost:4000/api/v1/test/orders/delivered, header X-Test-Key: qa-secret-key, Content-Type: application/json, body {\"email\":\"customer02@shopqa.test\",\"paymentMethod\":\"CARD\",\"couponCode\":\"WELCOME10\",\"items\":[{\"sku\":\"AC-001\",\"quantity\":2},{\"sku\":\"AC-004\",\"quantity\":1},{\"sku\":\"AC-003\",\"quantity\":3}],\"deliveredDaysAgo\":1}; lưu code vào {{code}} và id của từng dòng trong items theo SKU vào {{idAC001}}, {{idAC004}}, {{idAC003}}. Đơn có tạm tính 1.496.000 ₫, giảm 50.000 ₫ (WELCOME10), miễn phí vận chuyển, tổng 1.446.000 ₫",
+      "Đã đăng nhập customer02@shopqa.test / Customer@123 tại http://localhost:3000/login"
+    ],
+    "steps": [
+      "Truy cập http://localhost:3000/orders/{{code}}, chọn nút \"Yêu cầu trả hàng\"",
+      "Nhập 1 vào ô số lượng trả của \"Tai nghe Bluetooth Sóng Âm X5\"; chọn lý do \"Sản phẩm lỗi\"; nhập mô tả \"Loa bên trái không kêu\"",
+      "Chọn nút \"Gửi yêu cầu\"",
+      "Gửi GET http://localhost:4000/api/v1/returns/<mã yêu cầu ở bước 3>, header Authorization: Bearer {{tokenC}}",
+      "Quay lại http://localhost:3000/orders/{{code}}"
+    ],
+    "expected": [
+      {
+        "step": 2,
+        "text": "Khối \"Dự kiến hoàn\": Tiền hàng trả lại 500.000 ₫, Trừ phần giảm giá đã hưởng -16.711 ₫, Dự kiến hoàn 483.289 ₫"
+      },
+      {
+        "step": 3,
+        "text": "Toast \"Đã gửi yêu cầu trả hàng\"; chuyển tới /returns/<mã dạng RT + yyMMdd + 5 chữ số>; trạng thái \"Chờ duyệt\"; Số tiền hoàn 483.289 ₫; lịch sử có 1 dòng \"Chờ duyệt\" bởi Trần Thị Bình; có nút \"Hủy yêu cầu\""
+      },
+      {
+        "step": 4,
+        "text": "HTTP 200: status REQUESTED, reason DEFECTIVE, note \"Loa bên trái không kêu\", itemsValue 500000, discountShare 16711, refundAmount 483289, items 1 dòng quantity 1 restock null, refund null, canCancel true, canRetryRefund false"
+      },
+      {
+        "step": 5,
+        "text": "Mục \"Yêu cầu trả hàng:\" liệt kê mã yêu cầu với nhãn \"Chờ duyệt\"; vẫn còn nút \"Yêu cầu trả hàng\" (còn 1 tai nghe, 1 chuột, 3 cáp có thể trả)"
+      }
+    ],
+    "id": "TC-RET-003"
+  },
+  {
+    "module": "Trả hàng & hoàn tiền",
+    "platform": "API, Database",
+    "data": "Mã đơn không tồn tại: SQ000000000000",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Negative",
+    "technique": "Bảng quyết định",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Mid",
+    "skills": "Thứ tự kiểm tra 401 → 404 → 409; không lộ sự tồn tại của tài nguyên",
+    "catchesBugs": [],
+    "title": "Đơn chưa giao, đơn của người khác và đơn không tồn tại - Tạo yêu cầu trả hàng qua API - 409 ORDER_NOT_RETURNABLE hoặc 404, không tạo dữ liệu",
+    "req": "REQ-RET-02, REQ-RET-01",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Đăng nhập customer02@shopqa.test / Customer@123 bằng POST http://localhost:4000/api/v1/auth/login; lưu accessToken vào {{tokenC}}",
+      "Đăng nhập customer03@shopqa.test / Customer@123; lưu accessToken vào {{tokenC3}}",
+      "customer02 có 1 đơn COD \"Đã xác nhận\" {{codeConfirmed}} (đặt bằng POST /orders với AC-003 x1) và 1 đơn đã giao {{code}} (tạo bằng /test/orders/delivered, AC-003 x1, COD)",
+      "Kết nối được DB shopqa (localhost:5432) bằng user chỉ đọc qa_readonly / Readonly@123 (Adminer http://localhost:8080 hoặc DBeaver)"
+    ],
+    "steps": [
+      "Với đơn {{codeConfirmed}}: gửi POST http://localhost:4000/api/v1/orders/{{codeConfirmed}}/returns, header Authorization: Bearer {{tokenC}}, body {\"reason\":\"CHANGED_MIND\",\"items\":[{\"orderItemId\":1,\"quantity\":1}]}",
+      "Với đơn {{code}} nhưng dùng {{tokenC3}} (customer03), cùng dạng body",
+      "Gửi tới /orders/SQ000000000000/returns bằng {{tokenC}}",
+      "Gửi như bước 1 nhưng không có header Authorization",
+      "Chạy SELECT count(*) FROM returns"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "HTTP 409, error.code ORDER_NOT_RETURNABLE, message \"Chỉ đơn hàng đã giao mới được yêu cầu trả hàng\""
+      },
+      {
+        "step": 2,
+        "text": "HTTP 404, error.code NOT_FOUND, message \"Không tìm thấy đơn hàng\" (không lộ việc đơn tồn tại)"
+      },
+      {
+        "step": 3,
+        "text": "HTTP 404, error.code NOT_FOUND, message \"Không tìm thấy đơn hàng\""
+      },
+      {
+        "step": 4,
+        "text": "HTTP 401, error.code UNAUTHORIZED"
+      },
+      {
+        "step": 5,
+        "text": "Kết quả 0 dòng"
+      }
+    ],
+    "id": "TC-RET-004"
+  },
+  {
+    "module": "Trả hàng & hoàn tiền",
+    "platform": "API",
+    "data": "Đơn vừa được tạo hôm nay nhưng deliveredAt bị lùi; hạn trả = deliveredAt + 7 ngày",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Edge case",
+    "technique": "Giá trị biên",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Mid",
+    "skills": "Phân biệt mốc thời gian (ngày đặt, ngày giao); test biên theo giờ",
+    "catchesBugs": [
+      "B32"
+    ],
+    "title": "Đơn đã giao quanh mốc 7 ngày - Tạo yêu cầu trả khi còn 1 giờ, đúng mốc rồi quá 1 giờ - Còn hạn thì 201, quá hạn thì 422 RETURN_WINDOW_EXPIRED",
+    "req": "REQ-RET-03",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Tạo đơn COD đã giao cho customer02: POST http://localhost:4000/api/v1/test/orders/delivered, header X-Test-Key: qa-secret-key, body {\"email\":\"customer02@shopqa.test\",\"paymentMethod\":\"COD\",\"items\":[{\"sku\":\"AC-005\",\"quantity\":1},{\"sku\":\"AC-007\",\"quantity\":2}],\"deliveredDaysAgo\":2}; lưu code vào {{code}}, id dòng vào {{idAC005}}, {{idAC007}}. Tổng đơn 2.190.000 ₫",
+      "Đăng nhập customer02@shopqa.test / Customer@123 bằng POST http://localhost:4000/api/v1/auth/login; lưu accessToken vào {{tokenC}}"
+    ],
+    "steps": [
+      "Lùi ngày giao: POST http://localhost:4000/api/v1/test/orders/{{code}}/age, header X-Test-Key, body {\"deliveredDaysAgo\":7,\"hoursOffset\":1} (còn 1 giờ nữa mới hết hạn); gửi GET /orders/{{code}} bằng {{tokenC}}",
+      "Gửi POST /orders/{{code}}/returns bằng {{tokenC}}, body {\"reason\":\"CHANGED_MIND\",\"items\":[{\"orderItemId\":{{idAC005}},\"quantity\":1}]}; sau đó gửi POST /returns/<mã>/cancel để trả lại số lượng",
+      "Lùi ngày giao: body {\"deliveredDaysAgo\":7,\"hoursOffset\":-1} (đã quá hạn 1 giờ); gửi GET /orders/{{code}}",
+      "Gửi lại POST /orders/{{code}}/returns như bước 2",
+      "Lùi ngày giao: body {\"deliveredDaysAgo\":8}; gửi GET /orders/{{code}} rồi POST /orders/{{code}}/returns",
+      "Chạy SELECT count(*) FROM returns WHERE status = 'REQUESTED'"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "canReturn true; returnDeadline = deliveredAt + 7 ngày, còn khoảng 1 giờ nữa"
+      },
+      {
+        "step": 2,
+        "text": "HTTP 201, status REQUESTED; yêu cầu thứ hai sau khi hủy cho kết quả CANCELLED"
+      },
+      {
+        "step": 3,
+        "text": "canReturn false; returnDeadline là thời điểm đã qua 1 giờ"
+      },
+      {
+        "step": 4,
+        "text": "HTTP 422, error.code RETURN_WINDOW_EXPIRED, message \"Đã quá 7 ngày kể từ khi giao hàng, không thể yêu cầu trả hàng\""
+      },
+      {
+        "step": 5,
+        "text": "GET trả canReturn false; POST trả HTTP 422 RETURN_WINDOW_EXPIRED (hạn tính theo ngày giao, không phải ngày đặt hàng)"
+      },
+      {
+        "step": 6,
+        "text": "Kết quả 0"
+      }
+    ],
+    "id": "TC-RET-005"
+  },
+  {
+    "module": "Trả hàng & hoàn tiền",
+    "platform": "API",
+    "data": "Ghi chú 500 và 501 ký tự",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Negative",
+    "technique": "Phân vùng tương đương",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Mid",
+    "skills": "Phân vùng dữ liệu; thứ tự và mã lỗi 400 so với 422",
+    "catchesBugs": [],
+    "title": "Đơn thẻ đã giao có AC-001 x2, AC-004 x1, AC-003 x3 - Gửi dữ liệu sai: số lượng vượt, dòng lạ, dòng lặp, lý do sai, ghi chú dài - 400 hoặc 422 đúng mã lỗi, không tạo yêu cầu",
+    "req": "REQ-RET-04",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Tạo đơn thẻ đã giao cho customer02: gửi POST http://localhost:4000/api/v1/test/orders/delivered, header X-Test-Key: qa-secret-key, Content-Type: application/json, body {\"email\":\"customer02@shopqa.test\",\"paymentMethod\":\"CARD\",\"couponCode\":\"WELCOME10\",\"items\":[{\"sku\":\"AC-001\",\"quantity\":2},{\"sku\":\"AC-004\",\"quantity\":1},{\"sku\":\"AC-003\",\"quantity\":3}],\"deliveredDaysAgo\":1}; lưu code vào {{code}} và id của từng dòng trong items theo SKU vào {{idAC001}}, {{idAC004}}, {{idAC003}}. Đơn có tạm tính 1.496.000 ₫, giảm 50.000 ₫ (WELCOME10), miễn phí vận chuyển, tổng 1.446.000 ₫",
+      "Đăng nhập customer02@shopqa.test / Customer@123 bằng POST http://localhost:4000/api/v1/auth/login; lưu accessToken vào {{tokenC}}"
+    ],
+    "steps": [
+      "POST http://localhost:4000/api/v1/orders/{{code}}/returns, Authorization: Bearer {{tokenC}}, body {\"reason\":\"DEFECTIVE\",\"items\":[{\"orderItemId\":{{idAC001}},\"quantity\":3}]}",
+      "Body {\"reason\":\"DEFECTIVE\",\"items\":[{\"orderItemId\":99999999,\"quantity\":1}]}",
+      "Body {\"reason\":\"DEFECTIVE\",\"items\":[{\"orderItemId\":{{idAC001}},\"quantity\":1},{\"orderItemId\":{{idAC001}},\"quantity\":1}]}",
+      "Body {\"reason\":\"LY_DO_LA\",\"items\":[{\"orderItemId\":{{idAC001}},\"quantity\":1}]}",
+      "Body {\"reason\":\"DEFECTIVE\",\"items\":[]}",
+      "Body {\"reason\":\"DEFECTIVE\",\"items\":[{\"orderItemId\":{{idAC001}},\"quantity\":0}]} rồi quantity 1.5 rồi quantity 11",
+      "Body {\"reason\":\"DEFECTIVE\",\"note\":\"<chuỗi 501 ký tự a>\",\"items\":[{\"orderItemId\":{{idAC001}},\"quantity\":1}]}",
+      "Body {\"reason\":\"DEFECTIVE\",\"note\":\"<chuỗi đúng 500 ký tự a>\",\"items\":[{\"orderItemId\":{{idAC001}},\"quantity\":2}]}"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "HTTP 422, error.code RETURN_QTY_EXCEEDED, message \"Sản phẩm \"Tai nghe Bluetooth Sóng Âm X5\" chỉ còn 2 có thể trả\""
+      },
+      {
+        "step": 2,
+        "text": "HTTP 422, error.code RETURN_ITEM_NOT_IN_ORDER"
+      },
+      {
+        "step": 3,
+        "text": "HTTP 400, error.code VALIDATION_ERROR, message \"Mỗi sản phẩm chỉ xuất hiện một lần trong yêu cầu\""
+      },
+      {
+        "step": 4,
+        "text": "HTTP 400, VALIDATION_ERROR, details có field reason với message bắt đầu \"Giá trị không hợp lệ, chỉ chấp nhận:\""
+      },
+      {
+        "step": 5,
+        "text": "HTTP 400, VALIDATION_ERROR, details có field items với message \"Chọn ít nhất một sản phẩm để trả\""
+      },
+      {
+        "step": 6,
+        "text": "Cả 3 lần HTTP 400, details có field items.0.quantity: \"Số lượng tối thiểu là 1\", \"Số lượng phải là số nguyên\", \"Số lượng tối đa là 10\""
+      },
+      {
+        "step": 7,
+        "text": "HTTP 400, details có field note với message \"Ghi chú tối đa 500 ký tự\""
+      },
+      {
+        "step": 8,
+        "text": "HTTP 201 (ghi chú 500 ký tự hợp lệ, trả đủ 2 tai nghe); đây là yêu cầu duy nhất được tạo trong case"
+      }
+    ],
+    "id": "TC-RET-006"
+  },
+  {
+    "module": "Trả hàng & hoàn tiền",
+    "platform": "API, Database",
+    "data": "AC-007 450.000 ₫ x2 = 900.000 ₫, đơn không có giảm giá nên tiền hoàn 900.000 ₫",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Chuyển trạng thái",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Mid",
+    "skills": "Máy trạng thái; đối chiếu API với DB",
+    "catchesBugs": [],
+    "title": "Đơn COD đã giao - Duyệt, nhận hàng với hàng không lỗi - Yêu cầu sang \"Đã hoàn tiền\" ngay, giao dịch hoàn thủ công, kho cộng lại",
+    "req": "REQ-RET-07, REQ-RET-08, REQ-RET-09",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Tạo đơn COD đã giao cho customer02: POST http://localhost:4000/api/v1/test/orders/delivered, header X-Test-Key: qa-secret-key, body {\"email\":\"customer02@shopqa.test\",\"paymentMethod\":\"COD\",\"items\":[{\"sku\":\"AC-005\",\"quantity\":1},{\"sku\":\"AC-007\",\"quantity\":2}],\"deliveredDaysAgo\":2}; lưu code vào {{code}}, id dòng vào {{idAC005}}, {{idAC007}}. Tổng đơn 2.190.000 ₫",
+      "Đăng nhập customer02@shopqa.test / Customer@123 bằng POST http://localhost:4000/api/v1/auth/login; lưu accessToken vào {{tokenC}}",
+      "Đăng nhập staff@shopqa.test / Staff@123; lưu accessToken vào {{tokenS}}",
+      "Kết nối được DB shopqa (localhost:5432) bằng user chỉ đọc qa_readonly / Readonly@123 (Adminer http://localhost:8080 hoặc DBeaver)",
+      "Ghi lại tồn kho AC-007 trước khi test: SELECT stock FROM products WHERE sku='AC-007' (stock0)"
+    ],
+    "steps": [
+      "Tạo yêu cầu: POST http://localhost:4000/api/v1/orders/{{code}}/returns, Bearer {{tokenC}}, body {\"reason\":\"NOT_AS_DESCRIBED\",\"items\":[{\"orderItemId\":{{idAC007}},\"quantity\":2}]}; lưu code vào {{rt}}",
+      "Gửi POST /admin/returns/{{rt}}/receive bằng {{tokenS}} khi yêu cầu còn \"Chờ duyệt\"",
+      "Gửi POST /admin/returns/{{rt}}/approve bằng {{tokenS}}",
+      "Gửi POST /admin/returns/{{rt}}/receive bằng {{tokenS}}, không có body",
+      "Gửi GET /orders/{{code}} bằng {{tokenC}}",
+      "Chạy SELECT stock FROM products WHERE sku='AC-007' và SELECT change, reason, note FROM inventory_movements WHERE product_id = (SELECT id FROM products WHERE sku='AC-007') ORDER BY id DESC LIMIT 1"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "HTTP 201, status REQUESTED, refundAmount 900000, discountShare 0, paymentMethod COD"
+      },
+      {
+        "step": 2,
+        "text": "HTTP 409, error.code INVALID_RETURN_TRANSITION, message \"Không thể xác nhận đã nhận hàng cho yêu cầu đang ở trạng thái \"Chờ duyệt\"\""
+      },
+      {
+        "step": 3,
+        "text": "HTTP 200, status APPROVED; history có dòng REQUESTED → APPROVED bởi Nhân Viên Kho"
+      },
+      {
+        "step": 4,
+        "text": "HTTP 200, status REFUNDED ngay (không chờ webhook); items[0].restock true; refund.method MANUAL, refund.status SUCCEEDED, amount 900000"
+      },
+      {
+        "step": 5,
+        "text": "refundedAmount 900000; returns có 1 yêu cầu status REFUNDED; payments rỗng (đơn COD); items[AC-007].returnableQty 0"
+      },
+      {
+        "step": 6,
+        "text": "stock = stock0 + 2; dòng movement mới nhất: change 2, reason RETURN, note \"Trả hàng <mã yêu cầu>\""
+      }
+    ],
+    "id": "TC-RET-007"
+  },
+  {
+    "module": "Trả hàng & hoàn tiền",
+    "platform": "Web, API",
+    "data": "Lý do 4 ký tự và 5+ ký tự",
+    "priority": "Trung bình",
+    "testType": "Chức năng",
+    "scenarioType": "Negative",
+    "technique": "Giá trị biên",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Mid",
+    "skills": "Quy tắc số lượng còn có thể trả khi yêu cầu bị từ chối",
+    "catchesBugs": [],
+    "title": "Yêu cầu chờ duyệt - staff từ chối khi để trống lý do, lý do 4 ký tự, rồi lý do hợp lệ; sau đó khách tạo lại - Chỉ lý do 5-200 ký tự được nhận, số lượng được trả lại cho đơn",
+    "req": "REQ-RET-04, REQ-RET-07, REQ-RET-08",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Tạo đơn thẻ đã giao cho customer02: gửi POST http://localhost:4000/api/v1/test/orders/delivered, header X-Test-Key: qa-secret-key, Content-Type: application/json, body {\"email\":\"customer02@shopqa.test\",\"paymentMethod\":\"CARD\",\"couponCode\":\"WELCOME10\",\"items\":[{\"sku\":\"AC-001\",\"quantity\":2},{\"sku\":\"AC-004\",\"quantity\":1},{\"sku\":\"AC-003\",\"quantity\":3}],\"deliveredDaysAgo\":1}; lưu code vào {{code}} và id của từng dòng trong items theo SKU vào {{idAC001}}, {{idAC004}}, {{idAC003}}. Đơn có tạm tính 1.496.000 ₫, giảm 50.000 ₫ (WELCOME10), miễn phí vận chuyển, tổng 1.446.000 ₫",
+      "Đăng nhập customer02@shopqa.test / Customer@123 bằng POST http://localhost:4000/api/v1/auth/login; lưu accessToken vào {{tokenC}}",
+      "Đăng nhập staff@shopqa.test / Staff@123; lưu accessToken vào {{tokenS}}",
+      "customer02 có 1 yêu cầu {{rt}} \"Chờ duyệt\" trả AC-001 x2 (tạo bằng POST /orders/{{code}}/returns, lý do CHANGED_MIND)",
+      "Đã đăng nhập staff@shopqa.test / Staff@123 trên trình duyệt tại http://localhost:3000/login"
+    ],
+    "steps": [
+      "Truy cập http://localhost:3000/admin/returns, mở yêu cầu {{rt}}, chọn \"Từ chối\", để trống lý do, chọn \"Xác nhận từ chối\"",
+      "Nhập lý do \"abcd\" (4 ký tự), chọn \"Xác nhận từ chối\"",
+      "Nhập lý do \"Sản phẩm đã qua sử dụng\", chọn \"Xác nhận từ chối\"",
+      "Gửi POST /returns, Bearer {{tokenC}}, tạo lại yêu cầu trả AC-001 x2 cho cùng đơn",
+      "Gửi GET /returns/{{rt}} bằng {{tokenC}}"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "Hiện lỗi \"Lý do từ chối từ 5–200 ký tự\"; yêu cầu vẫn \"Chờ duyệt\""
+      },
+      {
+        "step": 2,
+        "text": "Hiện lỗi \"Lý do từ chối từ 5–200 ký tự\"; yêu cầu vẫn \"Chờ duyệt\""
+      },
+      {
+        "step": 3,
+        "text": "Toast \"Đã từ chối yêu cầu\"; trạng thái \"Bị từ chối\"; không còn nút \"Duyệt\" và \"Từ chối\""
+      },
+      {
+        "step": 4,
+        "text": "HTTP 201: số lượng của yêu cầu bị từ chối được trả lại cho đơn nên trả được AC-001 x2 lần nữa"
+      },
+      {
+        "step": 5,
+        "text": "status REJECTED, rejectReason \"Sản phẩm đã qua sử dụng\", history có dòng REQUESTED → REJECTED với ghi chú là lý do; canCancel false"
+      }
+    ],
+    "id": "TC-RET-008"
+  },
+  {
+    "module": "Trả hàng & hoàn tiền",
+    "platform": "API",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Bảo mật",
+    "scenarioType": "Negative",
+    "technique": "Bảng quyết định",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Mid",
+    "skills": "IDOR, kiểm thử phân quyền theo vai trò",
+    "catchesBugs": [
+      "B36"
+    ],
+    "title": "Khách A và khách B, staff và admin - Truy cập, hủy, duyệt yêu cầu trả hàng sai quyền - 404 cho yêu cầu của người khác, 403 cho thao tác quản trị, retry-refund chỉ admin",
+    "req": "REQ-RET-01, REQ-RET-11, REQ-RET-13, REQ-RBAC-02",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Tạo đơn thẻ đã giao cho customer02: gửi POST http://localhost:4000/api/v1/test/orders/delivered, header X-Test-Key: qa-secret-key, Content-Type: application/json, body {\"email\":\"customer02@shopqa.test\",\"paymentMethod\":\"CARD\",\"couponCode\":\"WELCOME10\",\"items\":[{\"sku\":\"AC-001\",\"quantity\":2},{\"sku\":\"AC-004\",\"quantity\":1},{\"sku\":\"AC-003\",\"quantity\":3}],\"deliveredDaysAgo\":1}; lưu code vào {{code}} và id của từng dòng trong items theo SKU vào {{idAC001}}, {{idAC004}}, {{idAC003}}. Đơn có tạm tính 1.496.000 ₫, giảm 50.000 ₫ (WELCOME10), miễn phí vận chuyển, tổng 1.446.000 ₫",
+      "Đăng nhập customer02@shopqa.test / Customer@123 bằng POST http://localhost:4000/api/v1/auth/login; lưu accessToken vào {{tokenC}}",
+      "Đăng nhập customer03@shopqa.test / Customer@123; lưu accessToken vào {{tokenC3}}",
+      "Đăng nhập staff@shopqa.test / Staff@123; lưu accessToken vào {{tokenS}}",
+      "customer02 có yêu cầu {{rt}} \"Chờ duyệt\" (trả AC-001 x1)"
+    ],
+    "steps": [
+      "customer03 gửi GET http://localhost:4000/api/v1/returns/{{rt}} (Bearer {{tokenC3}})",
+      "customer03 gửi POST /returns/{{rt}}/cancel",
+      "customer03 gửi GET /returns",
+      "customer02 (Bearer {{tokenC}}) gửi POST /admin/returns/{{rt}}/approve và GET /admin/returns",
+      "staff gửi POST /admin/returns/{{rt}}/retry-refund (Bearer {{tokenS}})",
+      "Gửi GET /admin/returns/{{rt}} không có header Authorization"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "HTTP 404, error.code NOT_FOUND, message \"Không tìm thấy yêu cầu trả hàng\" (không phải 403, không lộ dữ liệu)"
+      },
+      {
+        "step": 2,
+        "text": "HTTP 404 NOT_FOUND; yêu cầu của customer02 vẫn \"Chờ duyệt\""
+      },
+      {
+        "step": 3,
+        "text": "HTTP 200 với items rỗng, meta.total 0 (chỉ thấy yêu cầu của chính mình)"
+      },
+      {
+        "step": 4,
+        "text": "Cả hai HTTP 403, error.code FORBIDDEN, message \"Bạn không có quyền thực hiện thao tác này\""
+      },
+      {
+        "step": 5,
+        "text": "HTTP 403 FORBIDDEN (chỉ admin được thử lại hoàn tiền), kể cả khi yêu cầu chưa ở trạng thái thất bại"
+      },
+      {
+        "step": 6,
+        "text": "HTTP 401, error.code UNAUTHORIZED"
+      }
+    ],
+    "id": "TC-RET-009"
+  },
+  {
+    "module": "Trả hàng & hoàn tiền",
+    "platform": "API, Database",
+    "data": "Giảm giá đơn 50.000 ₫ trên tạm tính 1.496.000 ₫",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Edge case",
+    "technique": "Giá trị biên",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Mid",
+    "skills": "Tính tiền, làm tròn và phân bổ phần dư",
+    "catchesBugs": [
+      "B31"
+    ],
+    "title": "Đơn thẻ có mã giảm giá - Xem trước số tiền hoàn cho trả một phần, trả nốt phần còn lại và vượt số lượng - Số tiền đúng quy tắc phân bổ, không ghi dữ liệu, tổng hai lần bằng số đã thanh toán",
+    "req": "REQ-RET-05, REQ-RET-06, REQ-RET-12",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Tạo đơn thẻ đã giao cho customer02: gửi POST http://localhost:4000/api/v1/test/orders/delivered, header X-Test-Key: qa-secret-key, Content-Type: application/json, body {\"email\":\"customer02@shopqa.test\",\"paymentMethod\":\"CARD\",\"couponCode\":\"WELCOME10\",\"items\":[{\"sku\":\"AC-001\",\"quantity\":2},{\"sku\":\"AC-004\",\"quantity\":1},{\"sku\":\"AC-003\",\"quantity\":3}],\"deliveredDaysAgo\":1}; lưu code vào {{code}} và id của từng dòng trong items theo SKU vào {{idAC001}}, {{idAC004}}, {{idAC003}}. Đơn có tạm tính 1.496.000 ₫, giảm 50.000 ₫ (WELCOME10), miễn phí vận chuyển, tổng 1.446.000 ₫",
+      "Đăng nhập customer02@shopqa.test / Customer@123 bằng POST http://localhost:4000/api/v1/auth/login; lưu accessToken vào {{tokenC}}",
+      "Đăng nhập staff@shopqa.test / Staff@123; lưu accessToken vào {{tokenS}}",
+      "Kết nối được DB shopqa (localhost:5432) bằng user chỉ đọc qa_readonly / Readonly@123 (Adminer http://localhost:8080 hoặc DBeaver)"
+    ],
+    "steps": [
+      "POST http://localhost:4000/api/v1/orders/{{code}}/returns/preview, Bearer {{tokenC}}, body {\"items\":[{\"orderItemId\":{{idAC001}},\"quantity\":1}]}",
+      "Preview với AC-004 x1",
+      "Tạo yêu cầu thật trả AC-001 x1 (POST /orders/{{code}}/returns, lý do CHANGED_MIND); lưu {{rt1}}",
+      "Preview trả nốt phần còn lại: AC-001 x1, AC-004 x1, AC-003 x3",
+      "Preview với AC-001 x2 (khi AC-001 chỉ còn 1 có thể trả)",
+      "Chạy SELECT code, items_value, discount_share, refund_amount FROM returns"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "HTTP 200: itemsValue 500000, discountShare 16711, refundAmount 483289, shippingFeeRefunded 0, items 1 dòng lineValue 500000"
+      },
+      {
+        "step": 2,
+        "text": "itemsValue 199000, discountShare 6651, refundAmount 192349 (floor(50.000 × 199.000 / 1.496.000) = 6.651)"
+      },
+      {
+        "step": 3,
+        "text": "HTTP 201 với refundAmount 483289"
+      },
+      {
+        "step": 4,
+        "text": "Là lần trả cuối nên nhận phần giảm giá còn dư: itemsValue 996000, discountShare 33289 (50.000 − 16.711), refundAmount 962711; 483.289 + 962.711 = 1.446.000 = tổng đơn"
+      },
+      {
+        "step": 5,
+        "text": "HTTP 422, error.code RETURN_QTY_EXCEEDED, message \"Sản phẩm \"Tai nghe Bluetooth Sóng Âm X5\" chỉ còn 1 có thể trả\""
+      },
+      {
+        "step": 6,
+        "text": "Chỉ có 1 dòng (yêu cầu ở bước 3); các lần preview không tạo dữ liệu"
+      }
+    ],
+    "id": "TC-RET-010"
+  },
+  {
+    "module": "Trả hàng & hoàn tiền",
+    "platform": "Web",
+    "data": "customer02@shopqa.test; yêu cầu trả 1 tai nghe",
+    "priority": "Trung bình",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Use case",
+    "automation": "Manual",
+    "layer": "",
+    "suite": "Regression",
+    "noAutoReason": "Cần hai phiên trình duyệt song song và quan sát toast, thông báo, email; chi phí tự động hóa cao hơn giá trị",
+    "notes": "",
+    "level": "Mid",
+    "skills": "Realtime WebSocket, thông báo, email Mailpit",
+    "catchesBugs": [],
+    "title": "Quản trị viên duyệt yêu cầu của khách trên giao diện - Staff xử lý yêu cầu, khách đang mở trang chi tiết đơn - Khách nhận thông báo realtime và email, trạng thái đổi không cần tải lại",
+    "req": "REQ-RET-08, REQ-RET-14, REQ-NTF-01, REQ-NTF-03",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Tạo đơn thẻ đã giao cho customer02: gửi POST http://localhost:4000/api/v1/test/orders/delivered, header X-Test-Key: qa-secret-key, Content-Type: application/json, body {\"email\":\"customer02@shopqa.test\",\"paymentMethod\":\"CARD\",\"couponCode\":\"WELCOME10\",\"items\":[{\"sku\":\"AC-001\",\"quantity\":2},{\"sku\":\"AC-004\",\"quantity\":1},{\"sku\":\"AC-003\",\"quantity\":3}],\"deliveredDaysAgo\":1}; lưu code vào {{code}} và id của từng dòng trong items theo SKU vào {{idAC001}}, {{idAC004}}, {{idAC003}}. Đơn có tạm tính 1.496.000 ₫, giảm 50.000 ₫ (WELCOME10), miễn phí vận chuyển, tổng 1.446.000 ₫",
+      "Mailpit chạy tại http://localhost:8025 và đã xóa hết thư (DELETE http://localhost:8025/api/v1/messages)",
+      "Cửa sổ 1: đăng nhập customer02@shopqa.test / Customer@123 và mở trang chi tiết yêu cầu /returns/{{rt}} (đã tạo yêu cầu trả AC-001 x1, \"Chờ duyệt\")",
+      "Cửa sổ 2 (ẩn danh): đăng nhập staff@shopqa.test / Staff@123 tại http://localhost:3000/login"
+    ],
+    "steps": [
+      "Ở cửa sổ 2 truy cập http://localhost:3000/admin/returns, mở yêu cầu {{rt}}, chọn \"Duyệt\"",
+      "Ở cửa sổ 1 quan sát toast, biểu tượng chuông và trạng thái yêu cầu (không tải lại trang)",
+      "Mở biểu tượng chuông, chọn thông báo mới nhất",
+      "Mở Mailpit http://localhost:8025 và xem thư mới nhất gửi tới customer02@shopqa.test"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "Toast \"Đã duyệt yêu cầu\"; trạng thái \"Đã duyệt, chờ nhận hàng\"; xuất hiện nút \"Đã nhận hàng và hoàn tiền\""
+      },
+      {
+        "step": 2,
+        "text": "Toast \"Yêu cầu trả hàng <mã> đã được duyệt\"; chuông tăng 1 thông báo chưa đọc; trạng thái trang chuyển thành \"Đã duyệt, chờ nhận hàng\" và nút \"Hủy yêu cầu\" biến mất"
+      },
+      {
+        "step": 3,
+        "text": "Thông báo \"Yêu cầu trả hàng <mã> đã được duyệt\" với nội dung \"Vui lòng gửi hàng về cho shop. Khi nhận được hàng, shop sẽ hoàn tiền cho bạn.\"; chọn thì chuyển tới /returns/<mã> và thông báo thành đã đọc"
+      },
+      {
+        "step": 4,
+        "text": "Có 1 thư tiêu đề \"[ShopQA] Yêu cầu trả hàng <mã> đã được duyệt (<mã>)\" gửi tới customer02@shopqa.test, nội dung giống thông báo"
+      }
+    ],
+    "id": "TC-RET-011"
+  },
+  {
+    "module": "Trả hàng & hoàn tiền",
+    "platform": "API, Database",
+    "data": "Tạm tính 198.000 ₫, phí ship 30.000 ₫, tổng 228.000 ₫; trả toàn bộ sản phẩm",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Edge case",
+    "technique": "Chuyển trạng thái",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Senior",
+    "skills": "Đối soát tiền giữa API và DB; trạng thái thanh toán một phần",
+    "catchesBugs": [
+      "B35"
+    ],
+    "title": "Đơn thẻ không mã giảm giá, có phí vận chuyển - Trả toàn bộ, duyệt, nhận hàng rồi chờ webhook - Hoàn 198.000 ₫ (không hoàn phí ship), giao dịch thanh toán thành \"Đã hoàn một phần\"",
+    "req": "REQ-RET-05, REQ-RET-09, REQ-RET-10, REQ-RET-12",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Tạo đơn thẻ đã giao cho customer02: POST http://localhost:4000/api/v1/test/orders/delivered, header X-Test-Key: qa-secret-key, body {\"email\":\"customer02@shopqa.test\",\"paymentMethod\":\"CARD\",\"items\":[{\"sku\":\"AC-003\",\"quantity\":2}],\"deliveredDaysAgo\":1}; lưu code vào {{code}}, id dòng vào {{idAC003}}. Đơn có tạm tính 198.000 ₫, phí vận chuyển 30.000 ₫, tổng 228.000 ₫",
+      "Đăng nhập customer02@shopqa.test / Customer@123 bằng POST http://localhost:4000/api/v1/auth/login; lưu accessToken vào {{tokenC}}",
+      "Đăng nhập staff@shopqa.test / Staff@123; lưu accessToken vào {{tokenS}}",
+      "Kết nối được DB shopqa (localhost:5432) bằng user chỉ đọc qa_readonly / Readonly@123 (Adminer http://localhost:8080 hoặc DBeaver)"
+    ],
+    "steps": [
+      "Tạo yêu cầu trả AC-003 x2, lý do WRONG_ITEM (POST /orders/{{code}}/returns, Bearer {{tokenC}}); lưu {{rt}}",
+      "Gửi POST /admin/returns/{{rt}}/approve rồi POST /admin/returns/{{rt}}/receive (Bearer {{tokenS}}); ghi lại response của receive",
+      "chờ 2 giây để webhook MockPay được xử lý",
+      "Gửi GET /admin/returns/{{rt}} bằng {{tokenS}}",
+      "Gửi GET /orders/{{code}} bằng {{tokenC}}",
+      "Chạy SELECT status, amount, refunded_amount FROM payments WHERE order_id = (SELECT id FROM orders WHERE code = '{{code}}') và SELECT refunded_amount FROM orders WHERE code = '{{code}}'"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "HTTP 201: itemsValue 198000, discountShare 0, refundAmount 198000 (phí vận chuyển 30.000 ₫ không được hoàn)"
+      },
+      {
+        "step": 2,
+        "text": "receive trả HTTP 200, status REFUNDING, refund.method CARD, refund.status PENDING, amount 198000; items[0].restock true"
+      },
+      {
+        "step": 4,
+        "text": "status REFUNDED, refund.status SUCCEEDED; history kết thúc bằng REFUNDING → REFUNDED bởi \"Hệ thống\" với ghi chú \"MockPay xác nhận hoàn tiền thành công\""
+      },
+      {
+        "step": 5,
+        "text": "refundedAmount 198000; payments[0].status PARTIALLY_REFUNDED, payments[0].refundedAmount 198000 (còn 30.000 ₫ phí ship chưa hoàn); items[0].returnableQty 0; canReturn false"
+      },
+      {
+        "step": 6,
+        "text": "payments: status PARTIALLY_REFUNDED, amount 228000, refunded_amount 198000; orders.refunded_amount 198000"
+      }
+    ],
+    "id": "TC-RET-012"
+  },
+  {
+    "module": "Trả hàng & hoàn tiền",
+    "platform": "API, Database",
+    "data": "Lý do DEFECTIVE mặc định không nhập lại kho; các lý do khác mặc định nhập lại",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Bảng quyết định",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Senior",
+    "skills": "Bảng quyết định mặc định và ghi đè; đối chiếu tồn kho với sổ kho",
+    "catchesBugs": [
+      "B33"
+    ],
+    "title": "Trả hàng lỗi và trả hàng giao nhầm cùng đơn - Nhận hàng với mặc định và với ghi đè restock - Chỉ dòng restock=true được cộng kho và ghi movement RETURN",
+    "req": "REQ-RET-09",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Tạo đơn thẻ đã giao cho customer02: gửi POST http://localhost:4000/api/v1/test/orders/delivered, header X-Test-Key: qa-secret-key, Content-Type: application/json, body {\"email\":\"customer02@shopqa.test\",\"paymentMethod\":\"CARD\",\"couponCode\":\"WELCOME10\",\"items\":[{\"sku\":\"AC-001\",\"quantity\":2},{\"sku\":\"AC-004\",\"quantity\":1},{\"sku\":\"AC-003\",\"quantity\":3}],\"deliveredDaysAgo\":1}; lưu code vào {{code}} và id của từng dòng trong items theo SKU vào {{idAC001}}, {{idAC004}}, {{idAC003}}. Đơn có tạm tính 1.496.000 ₫, giảm 50.000 ₫ (WELCOME10), miễn phí vận chuyển, tổng 1.446.000 ₫",
+      "Đăng nhập customer02@shopqa.test / Customer@123 bằng POST http://localhost:4000/api/v1/auth/login; lưu accessToken vào {{tokenC}}",
+      "Đăng nhập staff@shopqa.test / Staff@123; lưu accessToken vào {{tokenS}}",
+      "Kết nối được DB shopqa (localhost:5432) bằng user chỉ đọc qa_readonly / Readonly@123 (Adminer http://localhost:8080 hoặc DBeaver)",
+      "Ghi lại tồn kho AC-001, AC-004, AC-003 trước khi test (s1, s4, s3): SELECT sku, stock FROM products WHERE sku IN ('AC-001','AC-004','AC-003')"
+    ],
+    "steps": [
+      "Yêu cầu 1: trả AC-001 x1, lý do DEFECTIVE; duyệt; nhận hàng không có body (Bearer {{tokenS}})",
+      "Yêu cầu 2: trả AC-004 x1, lý do WRONG_ITEM; duyệt; nhận hàng không có body",
+      "Yêu cầu 3: trả AC-003 x2, lý do DEFECTIVE; duyệt; nhận hàng với body {\"items\":[{\"id\":<id dòng trả>,\"restock\":true}]}",
+      "Yêu cầu 4: trả AC-003 x1, lý do CHANGED_MIND; duyệt; nhận hàng với body {\"items\":[{\"id\":999999,\"restock\":true}]}",
+      "Nhận hàng yêu cầu 4 với body {\"items\":[{\"id\":<id dòng trả>,\"restock\":false}]}",
+      "Chạy SELECT sku, stock FROM products WHERE sku IN ('AC-001','AC-004','AC-003') và SELECT p.sku, m.change, m.reason, m.note FROM inventory_movements m JOIN products p ON p.id = m.product_id WHERE m.reason = 'RETURN' ORDER BY m.id"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "HTTP 200; items[0].restock false"
+      },
+      {
+        "step": 2,
+        "text": "HTTP 200; items[0].restock true"
+      },
+      {
+        "step": 3,
+        "text": "HTTP 200; items[0].restock true (ghi đè mặc định của lý do DEFECTIVE)"
+      },
+      {
+        "step": 4,
+        "text": "HTTP 422, error.code RETURN_ITEM_NOT_FOUND, message \"Dòng trả hàng 999999 không thuộc yêu cầu này\"; yêu cầu 4 vẫn \"Đã duyệt, chờ nhận hàng\", kho không đổi"
+      },
+      {
+        "step": 5,
+        "text": "HTTP 200; items[0].restock false"
+      },
+      {
+        "step": 6,
+        "text": "AC-001: stock = s1 (không đổi); AC-004: stock = s4 + 1; AC-003: stock = s3 + 2 (chỉ yêu cầu 3); đúng 2 dòng movement RETURN: AC-004 change 1, AC-003 change 2, ghi chú \"Trả hàng <mã yêu cầu>\""
+      }
+    ],
+    "id": "TC-RET-013"
+  },
+  {
+    "module": "Trả hàng & hoàn tiền",
+    "platform": "API, Database",
+    "data": "refund.* dùng chung endpoint và cách ký với payment.*",
+    "priority": "Cao",
+    "testType": "Bảo mật",
+    "scenarioType": "Negative",
+    "technique": "Đoán lỗi",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Senior",
+    "skills": "Bảo mật webhook, idempotency theo event id, sự kiện đến muộn",
+    "catchesBugs": [],
+    "title": "Đơn thẻ đã giao có yêu cầu đang chờ hoàn tiền - Gửi webhook hoàn tiền sai chữ ký, sai số tiền, trùng event và đến muộn - Từ chối hoặc bỏ qua đúng quy tắc, số tiền chỉ cộng một lần",
+    "req": "REQ-RET-10, REQ-PAY-05",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Tạo đơn thẻ đã giao cho customer02: POST http://localhost:4000/api/v1/test/orders/delivered, header X-Test-Key: qa-secret-key, body {\"email\":\"customer02@shopqa.test\",\"paymentMethod\":\"CARD\",\"items\":[{\"sku\":\"AC-003\",\"quantity\":2}],\"deliveredDaysAgo\":1}; lưu code vào {{code}}, id dòng vào {{idAC003}}. Đơn có tạm tính 198.000 ₫, phí vận chuyển 30.000 ₫, tổng 228.000 ₫",
+      "Đăng nhập customer02@shopqa.test / Customer@123 bằng POST http://localhost:4000/api/v1/auth/login; lưu accessToken vào {{tokenC}}",
+      "Đăng nhập staff@shopqa.test / Staff@123; lưu accessToken vào {{tokenS}}",
+      "Kết nối được DB shopqa (localhost:5432) bằng user chỉ đọc qa_readonly / Readonly@123 (Adminer http://localhost:8080 hoặc DBeaver)",
+      "Khóa ký webhook mặc định whsec_shopqa_local; Postman có thể ký bằng CryptoJS.HmacSHA256(timestamp + \".\" + rawBody, secret)",
+      "Tạo lại đơn bằng thẻ treo webhook hoàn tiền: POST /test/orders/delivered với body {\"email\":\"customer02@shopqa.test\",\"paymentMethod\":\"CARD\",\"items\":[{\"sku\":\"AC-003\",\"quantity\":2}],\"deliveredDaysAgo\":1,\"cardLast4\":\"0308\"} (thẻ 4000 0000 0000 0308: lệnh hoàn tiền không bao giờ gửi webhook về); tạo yêu cầu trả AC-003 x2, duyệt, nhận hàng; yêu cầu {{rt}} ở trạng thái \"Đang hoàn tiền\"; lưu refunds[0].id vào {{refundId}}, payments[0].id vào {{paymentId}} (lấy qua SELECT id FROM payments WHERE order_id = ...)"
+    ],
+    "steps": [
+      "Gửi POST http://localhost:4000/api/v1/payments/webhook với event refund.succeeded hợp lệ nhưng thiếu header X-MockPay-Signature",
+      "Gửi event refund.succeeded có amount 1 (khác 198000), ký đúng secret",
+      "Gửi event refund.succeeded có refundId không tồn tại (00000000-0000-0000-0000-000000000000), ký đúng secret",
+      "Gửi event refund.succeeded hợp lệ (amount 198000), ký đúng secret; ghi lại id event {{evt}}",
+      "Gửi lại đúng event ở bước 4 (cùng id)",
+      "Gửi event refund.failed mới (id khác) cho cùng refundId, amount 198000",
+      "Chạy SELECT status FROM refunds WHERE id = '{{refundId}}'; SELECT refunded_amount FROM payments WHERE id = '{{paymentId}}'; SELECT result, error FROM webhook_events ORDER BY id DESC LIMIT 6"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "HTTP 401, error.code INVALID_SIGNATURE; webhook_events có dòng REJECTED / INVALID_SIGNATURE"
+      },
+      {
+        "step": 2,
+        "text": "HTTP 422, error.code AMOUNT_MISMATCH, message bắt đầu \"Số tiền không khớp: hoàn tiền 198000, webhook 1\"; giao dịch hoàn vẫn PENDING"
+      },
+      {
+        "step": 3,
+        "text": "HTTP 404, error.code NOT_FOUND, message \"Không tìm thấy giao dịch hoàn tiền\""
+      },
+      {
+        "step": 4,
+        "text": "HTTP 200 {\"received\":true}; refund → SUCCEEDED, yêu cầu → REFUNDED"
+      },
+      {
+        "step": 5,
+        "text": "HTTP 200 {\"received\":true,\"duplicate\":true}; không xử lý lại, số tiền không cộng lần hai"
+      },
+      {
+        "step": 6,
+        "text": "HTTP 200 {\"received\":true} nhưng không đổi dữ liệu vì giao dịch hoàn không còn PENDING (yêu cầu vẫn REFUNDED, không thành REFUND_FAILED)"
+      },
+      {
+        "step": 7,
+        "text": "refunds.status SUCCEEDED; payments.refunded_amount 198000 (cộng đúng 1 lần); webhook_events có các kết quả REJECTED, REJECTED, REJECTED, PROCESSED, DUPLICATE, PROCESSED"
+      }
+    ],
+    "id": "TC-RET-014"
+  },
+  {
+    "module": "Trả hàng & hoàn tiền",
+    "platform": "API, Database",
+    "data": "Thẻ 4000 0000 0000 0259: thanh toán được nhưng hoàn tiền lần đầu bị từ chối",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Edge case",
+    "technique": "Chuyển trạng thái",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Senior",
+    "skills": "Luồng thất bại và thử lại; phân quyền theo vai trò; tiền không cộng khi giao dịch thất bại",
+    "catchesBugs": [],
+    "title": "Đơn thanh toán bằng thẻ 4000 0000 0000 0259 - Nhận hàng trả về rồi thử lại hoàn tiền bằng staff và admin - Lần đầu bị từ chối, staff bị 403, admin thử lại thành công",
+    "req": "REQ-RET-10, REQ-RET-11",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Tạo đơn thẻ đã giao cho customer02: POST http://localhost:4000/api/v1/test/orders/delivered, header X-Test-Key: qa-secret-key, body {\"email\":\"customer02@shopqa.test\",\"paymentMethod\":\"CARD\",\"items\":[{\"sku\":\"AC-001\",\"quantity\":2}],\"deliveredDaysAgo\":1,\"cardLast4\":\"0259\"}; lưu code vào {{code}}, id dòng vào {{idAC001}}. Tổng đơn 1.000.000 ₫",
+      "Đăng nhập customer02@shopqa.test / Customer@123 bằng POST http://localhost:4000/api/v1/auth/login; lưu accessToken vào {{tokenC}}",
+      "Đăng nhập staff@shopqa.test / Staff@123; lưu accessToken vào {{tokenS}}",
+      "Đăng nhập admin@shopqa.test / Admin@123; lưu accessToken vào {{tokenA}}",
+      "Kết nối được DB shopqa (localhost:5432) bằng user chỉ đọc qa_readonly / Readonly@123 (Adminer http://localhost:8080 hoặc DBeaver)"
+    ],
+    "steps": [
+      "Tạo yêu cầu trả AC-001 x2 (lý do WRONG_ITEM), duyệt, nhận hàng bằng {{tokenS}}; lưu {{rt}}",
+      "chờ 2 giây để webhook MockPay được xử lý",
+      "Gửi GET /admin/returns/{{rt}} bằng {{tokenS}}",
+      "Gửi POST /admin/returns/{{rt}}/retry-refund bằng {{tokenS}}",
+      "Gửi POST /admin/returns/{{rt}}/retry-refund bằng {{tokenA}}",
+      "chờ 2 giây để webhook MockPay được xử lý",
+      "Gửi GET /admin/returns/{{rt}} bằng {{tokenA}}",
+      "Gửi lại POST /admin/returns/{{rt}}/retry-refund bằng {{tokenA}}",
+      "Chạy SELECT status, failure_reason, amount FROM refunds ORDER BY created_at; SELECT status, refunded_amount FROM payments WHERE order_id = (SELECT id FROM orders WHERE code = '{{code}}')"
+    ],
+    "expected": [
+      {
+        "step": 3,
+        "text": "status REFUND_FAILED, canRetryRefund true; refunds có 1 dòng status FAILED, failureReason REFUND_REJECTED; history có dòng REFUNDING → REFUND_FAILED bởi \"Hệ thống\""
+      },
+      {
+        "step": 4,
+        "text": "HTTP 403, error.code FORBIDDEN"
+      },
+      {
+        "step": 5,
+        "text": "HTTP 200, status REFUNDING, refunds có 2 dòng (dòng mới PENDING, method CARD, amount 1000000)"
+      },
+      {
+        "step": 7,
+        "text": "status REFUNDED; dòng hoàn mới SUCCEEDED, dòng cũ vẫn FAILED; canRetryRefund false"
+      },
+      {
+        "step": 8,
+        "text": "HTTP 409, error.code INVALID_RETURN_TRANSITION, message \"Không thể thử lại hoàn tiền cho yêu cầu đang ở trạng thái \"Đã hoàn tiền\"\""
+      },
+      {
+        "step": 9,
+        "text": "refunds: 1 FAILED + 1 SUCCEEDED (đều amount 1000000); payments: status REFUNDED, refunded_amount 1000000 (chỉ tính lần thành công)"
+      }
+    ],
+    "id": "TC-RET-015"
+  },
+  {
+    "module": "Trả hàng & hoàn tiền",
+    "platform": "API, Database",
+    "data": "AC-001 đã mua 2; hai yêu cầu cùng trả 2",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Edge case",
+    "technique": "Đoán lỗi",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Lead",
+    "skills": "Kiểm thử đồng thời, race condition, khóa dòng trong transaction",
+    "catchesBugs": [
+      "B34"
+    ],
+    "title": "Đơn đã giao có AC-001 x2 - Gửi đồng thời 2 yêu cầu trả cùng 2 tai nghe - Đúng 1 yêu cầu thành công, yêu cầu còn lại 422, tổng số lượng trả không vượt số đã mua",
+    "req": "REQ-RET-04, REQ-RET-12",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Tạo đơn thẻ đã giao cho customer02: gửi POST http://localhost:4000/api/v1/test/orders/delivered, header X-Test-Key: qa-secret-key, Content-Type: application/json, body {\"email\":\"customer02@shopqa.test\",\"paymentMethod\":\"CARD\",\"couponCode\":\"WELCOME10\",\"items\":[{\"sku\":\"AC-001\",\"quantity\":2},{\"sku\":\"AC-004\",\"quantity\":1},{\"sku\":\"AC-003\",\"quantity\":3}],\"deliveredDaysAgo\":1}; lưu code vào {{code}} và id của từng dòng trong items theo SKU vào {{idAC001}}, {{idAC004}}, {{idAC003}}. Đơn có tạm tính 1.496.000 ₫, giảm 50.000 ₫ (WELCOME10), miễn phí vận chuyển, tổng 1.446.000 ₫",
+      "Đăng nhập customer02@shopqa.test / Customer@123 bằng POST http://localhost:4000/api/v1/auth/login; lưu accessToken vào {{tokenC}}",
+      "Kết nối được DB shopqa (localhost:5432) bằng user chỉ đọc qa_readonly / Readonly@123 (Adminer http://localhost:8080 hoặc DBeaver)",
+      "Công cụ gửi song song: Postman Runner với 2 request chạy đồng thời, hoặc script chạy 2 lệnh curl nền cùng lúc (&)"
+    ],
+    "steps": [
+      "Chuẩn bị 2 request giống hệt: POST http://localhost:4000/api/v1/orders/{{code}}/returns, Bearer {{tokenC}}, body {\"reason\":\"CHANGED_MIND\",\"items\":[{\"orderItemId\":{{idAC001}},\"quantity\":2}]}",
+      "Gửi cả hai cùng lúc; ghi lại mã HTTP và body của từng request",
+      "Chạy SELECT r.code, r.status, sum(ri.quantity) FROM returns r JOIN return_items ri ON ri.return_id = r.id GROUP BY r.code, r.status",
+      "Lặp lại các bước 1-2 năm lần (reset giữa các lần), ghi lại số lần cả hai cùng thành công"
+    ],
+    "expected": [
+      {
+        "step": 2,
+        "text": "Một request HTTP 201 và một request HTTP 422, error.code RETURN_QTY_EXCEEDED, message \"Sản phẩm \"Tai nghe Bluetooth Sóng Âm X5\" chỉ còn 0 có thể trả\" (thứ tự hai request có thể khác nhau)"
+      },
+      {
+        "step": 3,
+        "text": "Chỉ 1 yêu cầu REQUESTED với tổng số lượng 2"
+      },
+      {
+        "step": 4,
+        "text": "Năm lần đều chỉ có 1 yêu cầu thành công; không lần nào cả hai cùng 201"
+      }
+    ],
+    "id": "TC-RET-016"
+  },
+  {
+    "module": "Trả hàng & hoàn tiền",
+    "platform": "API, Database",
+    "data": "Tạm tính 1.496.000 ₫, giảm 50.000 ₫, đã trả 1.446.000 ₫; trả hết 3 sản phẩm qua 3 yêu cầu",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Kinh nghiệm",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Lead",
+    "skills": "Đối soát tiền và kho bằng SQL; tư duy bất biến (tổng các lần hoàn = số đã trả)",
+    "catchesBugs": [
+      "B31",
+      "B35"
+    ],
+    "title": "Đơn thẻ có mã giảm giá, qua nhiều lần trả và có một lần hoàn tiền thất bại rồi thử lại - Đối soát tiền hàng, giảm giá, hoàn tiền, kho và giao dịch bằng SQL - Mọi tổng khớp nhau và khớp số khách đã trả",
+    "req": "REQ-RET-05, REQ-RET-09, REQ-RET-12",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Tạo đơn thẻ đã giao cho customer02: gửi POST http://localhost:4000/api/v1/test/orders/delivered, header X-Test-Key: qa-secret-key, Content-Type: application/json, body {\"email\":\"customer02@shopqa.test\",\"paymentMethod\":\"CARD\",\"couponCode\":\"WELCOME10\",\"items\":[{\"sku\":\"AC-001\",\"quantity\":2},{\"sku\":\"AC-004\",\"quantity\":1},{\"sku\":\"AC-003\",\"quantity\":3}],\"deliveredDaysAgo\":1}; lưu code vào {{code}} và id của từng dòng trong items theo SKU vào {{idAC001}}, {{idAC004}}, {{idAC003}}. Đơn có tạm tính 1.496.000 ₫, giảm 50.000 ₫ (WELCOME10), miễn phí vận chuyển, tổng 1.446.000 ₫",
+      "Đăng nhập customer02@shopqa.test / Customer@123 bằng POST http://localhost:4000/api/v1/auth/login; lưu accessToken vào {{tokenC}}",
+      "Đăng nhập staff@shopqa.test / Staff@123; lưu accessToken vào {{tokenS}}",
+      "Đăng nhập admin@shopqa.test / Admin@123; lưu accessToken vào {{tokenA}}",
+      "Kết nối được DB shopqa (localhost:5432) bằng user chỉ đọc qa_readonly / Readonly@123 (Adminer http://localhost:8080 hoặc DBeaver)",
+      "Ghi lại tồn kho AC-001, AC-004, AC-003 trước khi test (s1, s4, s3)"
+    ],
+    "steps": [
+      "Yêu cầu 1: trả AC-001 x1 (WRONG_ITEM), duyệt, nhận hàng, chờ webhook (kết quả REFUNDED)",
+      "Yêu cầu 2: trả AC-004 x1 (CHANGED_MIND), duyệt, nhận hàng, chờ webhook",
+      "Yêu cầu 3: trả nốt AC-001 x1 và AC-003 x3 (DEFECTIVE), duyệt, nhận hàng với restock false cho cả hai dòng (id dòng trả lấy từ response tạo yêu cầu), chờ webhook",
+      "Chạy SELECT sum(refund_amount) AS refunded, sum(discount_share) AS dshare, sum(items_value) AS iv FROM returns WHERE status = 'REFUNDED'",
+      "Chạy SELECT sum(amount) FROM refunds WHERE status = 'SUCCEEDED'; SELECT refunded_amount FROM orders WHERE code = '{{code}}'; SELECT status, amount, refunded_amount FROM payments WHERE order_id = (SELECT id FROM orders WHERE code = '{{code}}')",
+      "Chạy SELECT p.sku, p.stock, sum(m.change) FILTER (WHERE m.reason = 'RETURN') AS returned FROM products p LEFT JOIN inventory_movements m ON m.product_id = p.id WHERE p.sku IN ('AC-001','AC-004','AC-003') GROUP BY p.sku, p.stock",
+      "Gửi GET /orders/{{code}} bằng {{tokenC}} và GET /admin/audit-logs?entity=return bằng {{tokenA}}"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "Yêu cầu 1: refundAmount 483289, status REFUNDED"
+      },
+      {
+        "step": 2,
+        "text": "Yêu cầu 2: refundAmount 192349, status REFUNDED"
+      },
+      {
+        "step": 3,
+        "text": "Yêu cầu 3 là lần trả nốt toàn bộ phần còn lại: itemsValue 797000, discountShare 26638 (50.000 − 16.711 − 6.651), refundAmount 770362; 483.289 + 192.349 + 770.362 = 1.446.000; status REFUNDED"
+      },
+      {
+        "step": 4,
+        "text": "refunded = 1446000; dshare = 50000; iv = 1496000"
+      },
+      {
+        "step": 5,
+        "text": "sum(refunds SUCCEEDED) = 1446000; orders.refunded_amount = 1446000; payments: status REFUNDED, amount 1446000, refunded_amount 1446000"
+      },
+      {
+        "step": 6,
+        "text": "AC-001 = s1 + 1 (chỉ yêu cầu 1 nhập lại kho); AC-004 = s4 + 1; AC-003 = s3 (yêu cầu 3 restock false); returned: AC-001 là 1, AC-004 là 1, AC-003 là NULL"
+      },
+      {
+        "step": 7,
+        "text": "Chi tiết đơn: refundedAmount 1446000, canReturn false, returns có 3 yêu cầu REFUNDED; audit log có 3 dòng RETURN_APPROVE và 3 dòng RETURN_RECEIVE do staff thực hiện"
+      }
+    ],
+    "id": "TC-RET-017"
+  }
+]

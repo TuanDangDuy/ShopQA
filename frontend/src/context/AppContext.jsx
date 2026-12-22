@@ -104,6 +104,16 @@ export function AppProvider({ children }) {
           toast(msg.data.title, 'info');
         } else if (msg.type === 'order.updated') {
           window.dispatchEvent(new CustomEvent('order:updated', { detail: msg.data }));
+        } else if (msg.type === 'return.updated') {
+          window.dispatchEvent(new CustomEvent('return:updated', { detail: msg.data }));
+        } else if (msg.type === 'admin.return.updated') {
+          window.dispatchEvent(new CustomEvent('admin:return-changed', { detail: msg.data }));
+        } else if (msg.type === 'admin.return.created') {
+          window.dispatchEvent(new CustomEvent('admin:return-changed', { detail: msg.data }));
+          toast(`Có yêu cầu trả hàng mới ${msg.data.returnCode}`, 'info');
+        } else if (msg.type === 'admin.refund.failed') {
+          window.dispatchEvent(new CustomEvent('admin:return-changed', { detail: msg.data }));
+          toast(`Hoàn tiền thất bại ${msg.data.returnCode}`, 'error');
         } else if (msg.type === 'admin.order.created') {
           window.dispatchEvent(new CustomEvent('admin:order-created', { detail: msg.data }));
           toast(`Có đơn hàng mới ${msg.data.orderCode}`, 'info');

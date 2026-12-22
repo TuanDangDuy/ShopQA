@@ -198,7 +198,7 @@ Token nằm trong liên kết `http://localhost:3000/verify-email?token=...` ho�
 
 Collection này kiểm tra ứng dụng chạy **đúng SPEC** khi bug mode tắt. Để luyện tìm lỗi:
 
-1. Gửi `PUT /test/bugs` với body `{"mode":"on"}` để bật toàn bộ 30 lỗi cố ý. Có thể bật từng lỗi, ví dụ `{"enable":["B07","B12"]}`.
+1. Gửi `PUT /test/bugs` với body `{"mode":"on"}` để bật toàn bộ 36 lỗi cố ý. Có thể bật từng lỗi, ví dụ `{"enable":["B07","B12"]}`.
 2. Chạy lại collection. Mỗi test fail là một manh mối. Đọc tên test và mã REQ để viết bug report.
 3. Tự tìm trước, sau đó mới đối chiếu với `docs/BUGS_ANSWER_KEY.md`.
 4. Tắt lại bằng `{"mode":"off"}`. Request `00 Setup / Tắt bug mode` làm việc này.

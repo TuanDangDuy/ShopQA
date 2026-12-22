@@ -4,6 +4,7 @@ import { api } from '../api.js';
 import { useApp } from '../context/AppContext.jsx';
 import { Alert, ConfirmDialog, Field, Modal, Money, NotFoundPage, Pagination, ProductImage, Spinner, StatusBadge } from '../components/ui.jsx';
 import { PAYMENT_LABELS, PAYMENT_STATUS_LABELS, STATUS_LABELS, formatDateTime, formatVnd, newKey } from '../utils/format.js';
+import { ReturnRequestModal, ReturnStatusBadge } from './Returns.jsx';
 
 // ---------------- Tóm tắt tiền (dùng ở giỏ hàng & thanh toán) ----------------
 function Summary({ summary, comma, couponCode }) {
@@ -471,6 +472,8 @@ export function OrderDetailPage() {
   const [cancelOpen, setCancelOpen] = useState(false);
   const [reason, setReason] = useState('');
   const [cancelError, setCancelError] = useState('');
+  const [returnOpen, setReturnOpen] = useState(false);
+  const nav = useNavigate();
   const [busy, setBusy] = useState(false);
   const [paymentState, setPaymentState] = useState(sp.get('payment'));
   const utc = flag('B06');
@@ -513,8 +516,13 @@ export function OrderDetailPage() {
   // realtime
   useEffect(() => {
     const onUpd = (e) => e.detail.orderCode === code && load();
+    const onRet = () => load();
     window.addEventListener('order:updated', onUpd);
-    return () => window.removeEventListener('order:updated', onUpd);
+    window.addEventListener('return:updated', onRet);
+    return () => {
+      window.removeEventListener('order:updated', onUpd);
+      window.removeEventListener('return:updated', onRet);
+    };
   }, [code, load]);
 
   if (notFound) return <NotFoundPage message="Không tìm thấy đơn hàng" />;
@@ -655,6 +663,36 @@ export function OrderDetailPage() {
             </div>
           )}
           <Summary summary={{ subtotal: o.subtotal, discount: o.discount, shippingFee: o.shippingFee, total: o.total }} couponCode={o.couponCode} />
+          {o.refundedAmount > 0 && (
+            <div data-testid="order-refunded">
+              <b>Đã hoàn tiền:</b> {formatVnd(o.refundedAmount)}
+            </div>
+          )}
+          {o.returns?.length > 0 && (
+            <div data-testid="order-returns">
+              <b>Yêu cầu trả hàng:</b>
+              <ul className="plain-list">
+                {o.returns.map((x) => (
+                  <li key={x.code} data-testid="order-return-item">
+                    <Link to={`/returns/${x.code}`}>{x.code}</Link> <ReturnStatusBadge status={x.status} />
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+          {o.status === 'DELIVERED' && (
+            <>
+              {o.canReturn ? (
+                <button type="button" className="btn btn-block" onClick={() => setReturnOpen(true)} data-testid="return-request">
+                  Yêu cầu trả hàng
+                </button>
+              ) : (
+                <p className="muted" data-testid="return-unavailable">
+                  Không thể yêu cầu trả hàng (đã hết hạn {formatDateTime(o.returnDeadline)} hoặc đã trả hết sản phẩm).
+                </p>
+              )}
+            </>
+          )}
           {o.canPay && (
             <button type="button" className="btn btn-primary btn-block" disabled={busy} onClick={payNow} data-testid="pay-now">
               Thanh toán ngay
@@ -687,6 +725,16 @@ export function OrderDetailPage() {
             <textarea id="cancel-reason-input" rows="3" value={reason} onChange={(e) => setReason(e.target.value)} data-testid="cancel-reason-input" />
           </Field>
         </Modal>
+      )}
+      {returnOpen && (
+        <ReturnRequestModal
+          order={o}
+          onClose={() => setReturnOpen(false)}
+          onCreated={(ret) => {
+            setReturnOpen(false);
+            nav(`/returns/${ret.code}`);
+          }}
+        />
       )}
       {paymentState && paymentState !== 'success' && (
         <button type="button" className="link-btn" onClick={() => { setPaymentState(null); setSp({}); }} data-testid="dismiss-payment-banner">

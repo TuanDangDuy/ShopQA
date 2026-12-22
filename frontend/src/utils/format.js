@@ -16,6 +16,24 @@ export const PAYMENT_STATUS_LABELS = {
   SUCCEEDED: 'Thành công',
   FAILED: 'Thất bại',
   REFUNDED: 'Đã hoàn tiền',
+  PARTIALLY_REFUNDED: 'Đã hoàn một phần',
+};
+
+export const RETURN_STATUS_LABELS = {
+  REQUESTED: 'Chờ duyệt',
+  APPROVED: 'Đã duyệt, chờ nhận hàng',
+  REJECTED: 'Bị từ chối',
+  CANCELLED: 'Khách đã hủy',
+  REFUNDING: 'Đang hoàn tiền',
+  REFUNDED: 'Đã hoàn tiền',
+  REFUND_FAILED: 'Hoàn tiền thất bại',
+};
+
+export const RETURN_REASON_LABELS = {
+  DEFECTIVE: 'Sản phẩm lỗi',
+  WRONG_ITEM: 'Giao sai sản phẩm',
+  NOT_AS_DESCRIBED: 'Không đúng mô tả',
+  CHANGED_MIND: 'Đổi ý',
 };
 
 /** 1250000 -> "1.250.000 ₫". commaStyle dùng cho lỗi cố ý B04 */

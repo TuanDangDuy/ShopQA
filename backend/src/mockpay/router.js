@@ -13,6 +13,8 @@ export const TEST_CARDS = {
   '4111111111111111': { ok: true },
   '4000000000000077': { ok: true, delayMs: 10000 },
   '4000000000000119': { ok: true, duplicate: true },
+  '4000000000000259': { ok: true }, // thanh toán được, nhưng khi hoàn tiền sẽ bị từ chối (REQ-RET-11)
+  '4000000000000308': { ok: true }, // thanh toán được, nhưng webhook hoàn tiền không bao giờ được gửi (REQ-RET-11)
   '4000000000000002': { ok: false, reason: 'CARD_DECLINED' },
   '4000000000009995': { ok: false, reason: 'INSUFFICIENT_FUNDS' },
 };
@@ -64,7 +66,7 @@ function form(p, values = {}, errors = []) {
     <table aria-label="Thẻ test"><tr><td colspan="2"><b>Thẻ test</b></td></tr>
       <tr><td>4111 1111 1111 1111</td><td>Thành công</td></tr><tr><td>4000 0000 0000 0077</td><td>Thành công, webhook trễ 10s</td></tr>
       <tr><td>4000 0000 0000 0119</td><td>Thành công, webhook gửi 2 lần</td></tr><tr><td>4000 0000 0000 0002</td><td>Bị từ chối</td></tr>
-      <tr><td>4000 0000 0000 9995</td><td>Không đủ số dư</td></tr></table>`
+      <tr><td>4000 0000 0000 9995</td><td>Không đủ số dư</td></tr><tr><td>4000 0000 0000 0259</td><td>Thành công, nhưng hoàn tiền bị từ chối</td></tr><tr><td>4000 0000 0000 0308</td><td>Thành công, nhưng webhook hoàn tiền không được gửi</td></tr></table>`
   );
 }
 
