@@ -1,0 +1,798 @@
+[
+  {
+    "module": "App mobile – Sản phẩm",
+    "platform": "iOS, Android",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Use case",
+    "automation": "Cần tự động hóa",
+    "layer": "UI",
+    "suite": "Smoke, Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Junior",
+    "skills": "Locator lặp lại (product-card), đối chiếu UI với API",
+    "catchesBugs": [],
+    "title": "Khách chưa đăng nhập - Mở tab Sản phẩm - Có lưới sản phẩm mới nhất trước",
+    "req": "REQ-MOB-14, REQ-MOB-15",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+      "App đang ở trạng thái chưa đăng nhập (nếu đã đăng nhập: tab Tài khoản > \"Đăng xuất\")"
+    ],
+    "steps": [
+      "Chọn tab \"Sản phẩm\"",
+      "Gọi GET http://localhost:4000/api/v2/products?limit=4 rồi so với 4 thẻ đầu, đọc từ trái sang phải, từ trên xuống"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "Có ô tìm kiếm, nút \"Tìm\", nút \"Bộ lọc\" và lưới 2 cột; không bị yêu cầu đăng nhập"
+      },
+      {
+        "step": 2,
+        "text": "Tên và giá của 4 thẻ trùng thứ tự với API; giá dạng \"450.000 ₫\""
+      }
+    ],
+    "id": "TC-MOBP-001"
+  },
+  {
+    "module": "App mobile – Sản phẩm",
+    "platform": "iOS, Android",
+    "data": "dien thoai",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Phân vùng tương đương",
+    "automation": "Cần tự động hóa",
+    "layer": "UI",
+    "suite": "Smoke, Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Junior",
+    "skills": "Nhập liệu, phím Tìm trên bàn phím",
+    "catchesBugs": [],
+    "title": "Khách ở tab Sản phẩm - Tìm từ khóa không dấu - Có đủ 7 sản phẩm chứa \"điện thoại\"",
+    "req": "REQ-MOB-17, REQ-CAT-05",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\""
+    ],
+    "steps": [
+      "Chọn tab \"Sản phẩm\", nhập từ khóa ở cột Dữ liệu test, bấm phím Tìm trên bàn phím",
+      "Cuộn tới cuối danh sách",
+      "Chọn \"Xóa\" trong ô tìm kiếm"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "Bàn phím đóng; thẻ đầu tiên là \"Giá đỡ điện thoại <Inox> & \"Cao cấp\"\""
+      },
+      {
+        "step": 2,
+        "text": "Có \"Đã hiện hết 7 sản phẩm\""
+      },
+      {
+        "step": 3,
+        "text": "Ô tìm kiếm trống; danh sách về đầy đủ, thẻ đầu là sách có SKU BK-105"
+      }
+    ],
+    "id": "TC-MOBP-002"
+  },
+  {
+    "module": "App mobile – Sản phẩm",
+    "platform": "iOS, Android",
+    "data": "zzzkhongco",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Negative",
+    "technique": "Phân vùng tương đương",
+    "automation": "Cần tự động hóa",
+    "layer": "UI",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Junior",
+    "skills": "Trạng thái rỗng",
+    "catchesBugs": [],
+    "title": "Khách ở tab Sản phẩm - Tìm từ khóa không có sản phẩm nào - Có thông báo và nút xóa tìm kiếm",
+    "req": "REQ-MOB-16, REQ-MOB-17",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\""
+    ],
+    "steps": [
+      "Tìm từ khóa ở cột Dữ liệu test",
+      "Chọn \"Xóa tìm kiếm và bộ lọc\""
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "Có \"Không tìm thấy sản phẩm phù hợp\", không có thẻ sản phẩm"
+      },
+      {
+        "step": 2,
+        "text": "Ô tìm kiếm trống, danh sách đầy đủ trở lại"
+      }
+    ],
+    "id": "TC-MOBP-003"
+  },
+  {
+    "module": "App mobile – Sản phẩm",
+    "platform": "iOS, Android",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Use case",
+    "automation": "Cần tự động hóa",
+    "layer": "UI",
+    "suite": "Smoke, Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Junior",
+    "skills": "Điều hướng giữa màn hình",
+    "catchesBugs": [],
+    "title": "Khách ở tab Sản phẩm - Chạm sản phẩm đang giảm giá - Trang chi tiết có đủ thông tin",
+    "req": "REQ-MOB-19, REQ-MOB-14, REQ-CAT-03",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\""
+    ],
+    "steps": [
+      "Tìm \"PH-003\"",
+      "Chạm thẻ sản phẩm"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "1 thẻ \"Điện thoại Lumi X1 Pro 512GB\": giá 22.990.000 ₫, giá gốc 24.990.000 ₫ gạch ngang, nhãn \"-8%\""
+      },
+      {
+        "step": 2,
+        "text": "Màn hình \"Chi tiết sản phẩm\" có cùng tên và giá, SKU PH-003, danh mục Điện thoại, \"Còn 12 sản phẩm\", mô tả, điểm trung bình có 1 chữ số thập phân và số lượt đánh giá"
+      }
+    ],
+    "id": "TC-MOBP-004"
+  },
+  {
+    "module": "App mobile – Sản phẩm",
+    "platform": "iOS, Android",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Negative",
+    "technique": "Phân vùng tương đương",
+    "automation": "Cần tự động hóa",
+    "layer": "UI",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Junior",
+    "skills": "Kiểm tra trạng thái phần tử",
+    "catchesBugs": [],
+    "title": "Sản phẩm hết hàng - Xem trên danh sách và chi tiết - Có nhãn Hết hàng ở cả hai nơi",
+    "req": "REQ-MOB-14, REQ-MOB-19, REQ-CAT-04",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\""
+    ],
+    "steps": [
+      "Tìm \"PH-005\"",
+      "Chạm thẻ sản phẩm"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "Thẻ \"Điện thoại Orion Mini\" có nhãn \"Hết hàng\", giá 2.190.000 ₫"
+      },
+      {
+        "step": 2,
+        "text": "Phần tồn kho là \"Hết hàng\", không có dòng \"Còn N sản phẩm\""
+      }
+    ],
+    "id": "TC-MOBP-005"
+  },
+  {
+    "module": "App mobile – Sản phẩm",
+    "platform": "iOS, Android",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Use case",
+    "automation": "Cần tự động hóa",
+    "layer": "UI",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Junior",
+    "skills": "Modal, radio",
+    "catchesBugs": [],
+    "title": "Khách mở bộ lọc - Chọn một danh mục rồi Áp dụng - Chỉ còn sản phẩm của danh mục đó",
+    "req": "REQ-MOB-18",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\""
+    ],
+    "steps": [
+      "Tab \"Sản phẩm\" > \"Bộ lọc\" > chọn \"Điện thoại\"",
+      "Chọn \"Áp dụng\"",
+      "Cuộn tới cuối danh sách"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "\"Điện thoại\" được chọn thay cho \"Tất cả\"; danh sách phía sau chưa đổi"
+      },
+      {
+        "step": 2,
+        "text": "Bộ lọc đóng, nút thành \"Bộ lọc (1)\""
+      },
+      {
+        "step": 3,
+        "text": "Có \"Đã hiện hết 6 sản phẩm\", tất cả là điện thoại"
+      }
+    ],
+    "id": "TC-MOBP-006"
+  },
+  {
+    "module": "App mobile – Sản phẩm",
+    "platform": "iOS, Android",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Giá trị biên",
+    "automation": "Cần tự động hóa",
+    "layer": "UI",
+    "suite": "Smoke, Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Mid",
+    "skills": "Cuộn vô hạn, danh sách ảo hóa (phần tử bị gỡ khi ra khỏi màn hình)",
+    "catchesBugs": [],
+    "title": "47 sản phẩm đang bán - Cuộn tới cuối danh sách - Đủ 47, không trùng, chỉ 3 yêu cầu",
+    "req": "REQ-MOB-15, REQ-APV-11",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+      "Mở log backend: docker logs -f shopqa-backend (mỗi dòng là một request: phương thức, đường dẫn, mã HTTP)"
+    ],
+    "steps": [
+      "Chọn tab \"Sản phẩm\", cuộn chậm tới cuối và ghi lại tên từng sản phẩm",
+      "Xem log backend từ lúc mở tab"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "Cuối danh sách có \"Đã hiện hết 47 sản phẩm\"; 47 tên, không tên nào lặp lại"
+      },
+      {
+        "step": 2,
+        "text": "Có đúng 3 dòng GET /api/v2/products: dòng đầu không có cursor, 2 dòng sau có cursor khác nhau"
+      }
+    ],
+    "id": "TC-MOBP-007"
+  },
+  {
+    "module": "App mobile – Sản phẩm",
+    "platform": "iOS, Android",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Bảng quyết định",
+    "automation": "Cần tự động hóa",
+    "layer": "UI",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Mid",
+    "skills": "Kết hợp điều kiện, biên giá",
+    "catchesBugs": [],
+    "title": "Khách mở bộ lọc - Kết hợp giá, còn hàng, danh mục và sắp xếp - Kết quả thỏa mọi điều kiện",
+    "req": "REQ-MOB-18, REQ-CAT-06, REQ-CAT-09",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\""
+    ],
+    "steps": [
+      "Mở \"Bộ lọc\": chọn \"Giá tăng dần\", Từ 2190000, Đến 9990000, \"Chỉ hiện sản phẩm còn hàng\", danh mục \"Điện thoại\"",
+      "Chọn \"Áp dụng\""
+    ],
+    "expected": [
+      {
+        "step": 2,
+        "text": "Nút là \"Bộ lọc (4)\"; đúng 3 sản phẩm theo thứ tự 3.490.000 ₫ (PH-004), 6.490.000 ₫ (PH-001), 9.990.000 ₫ (PH-002); không có PH-005 vì hết hàng"
+      }
+    ],
+    "id": "TC-MOBP-008"
+  },
+  {
+    "module": "App mobile – Sản phẩm",
+    "platform": "iOS, Android",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Negative",
+    "technique": "Giá trị biên",
+    "automation": "Cần tự động hóa",
+    "layer": "UI",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Mid",
+    "skills": "Biên khoảng giá, dán dữ liệu",
+    "catchesBugs": [],
+    "title": "Khách lọc theo giá - Nhập Từ lớn hơn, bằng, rồi chữ trong ô giá - Chặn khoảng sai, nhận khoảng bằng nhau",
+    "req": "REQ-MOB-18, REQ-CAT-06",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\""
+    ],
+    "steps": [
+      "Mở \"Bộ lọc\", nhập Từ 500001, Đến 500000, chọn \"Áp dụng\"",
+      "Sửa Từ thành 500000, chọn \"Áp dụng\"",
+      "Mở lại \"Bộ lọc\", dán \"12abc.5\" vào ô Từ"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "Có \"Giá tối thiểu không được lớn hơn giá tối đa\", bộ lọc vẫn mở"
+      },
+      {
+        "step": 2,
+        "text": "Còn đúng 1 sản phẩm: AC-001 giá 500.000 ₫"
+      },
+      {
+        "step": 3,
+        "text": "Ô Từ chỉ giữ chữ số: 125"
+      }
+    ],
+    "id": "TC-MOBP-009"
+  },
+  {
+    "module": "App mobile – Sản phẩm",
+    "platform": "iOS, Android",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Edge case",
+    "technique": "Chuyển trạng thái",
+    "automation": "Cần tự động hóa",
+    "layer": "UI",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Mid",
+    "skills": "Trạng thái nháp và trạng thái đã áp dụng",
+    "catchesBugs": [],
+    "title": "Đang có bộ lọc - Mở lại, xóa hết lựa chọn rồi Đóng - Bộ lọc cũ vẫn còn hiệu lực",
+    "req": "REQ-MOB-18",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\""
+    ],
+    "steps": [
+      "Lọc \"Chỉ hiện sản phẩm còn hàng\", \"Áp dụng\"",
+      "Mở \"Bộ lọc\", chọn \"Xóa bộ lọc\", chọn \"Đóng\"",
+      "Mở \"Bộ lọc\", chọn \"Xóa bộ lọc\", chọn \"Áp dụng\""
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "Nút là \"Bộ lọc (1)\""
+      },
+      {
+        "step": 2,
+        "text": "Nút vẫn là \"Bộ lọc (1)\"; mở lại thì ô còn hàng vẫn được chọn"
+      },
+      {
+        "step": 3,
+        "text": "Nút là \"Bộ lọc\", danh sách đầy đủ"
+      }
+    ],
+    "id": "TC-MOBP-010"
+  },
+  {
+    "module": "App mobile – Sản phẩm",
+    "platform": "iOS, Android",
+    "data": "",
+    "priority": "Trung bình",
+    "testType": "Chức năng",
+    "scenarioType": "Edge case",
+    "technique": "Giá trị biên",
+    "automation": "Cần tự động hóa",
+    "layer": "UI",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Mid",
+    "skills": "Biên độ dài",
+    "catchesBugs": [],
+    "title": "Khách tìm sản phẩm - Nhập từ khóa 100 và 101 ký tự - 100 được tìm, 101 báo lỗi",
+    "req": "REQ-MOB-17, REQ-CAT-05",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\""
+    ],
+    "steps": [
+      "Tìm chuỗi 100 chữ \"a\"",
+      "Thêm 1 chữ \"a\", chọn \"Tìm\""
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "Có \"Không tìm thấy sản phẩm phù hợp\""
+      },
+      {
+        "step": 2,
+        "text": "Có \"Từ khóa tối đa 100 ký tự\" và nút \"Thử lại\""
+      }
+    ],
+    "id": "TC-MOBP-011"
+  },
+  {
+    "module": "App mobile – Sản phẩm",
+    "platform": "iOS, Android",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Chuyển trạng thái",
+    "automation": "Cần tự động hóa",
+    "layer": "UI",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Mid",
+    "skills": "Nút Back, cử chỉ vuốt",
+    "catchesBugs": [],
+    "title": "Khách đã cuộn xa và đang lọc - Mở chi tiết rồi quay lại - Giữ vị trí cuộn, từ khóa và bộ lọc",
+    "req": "REQ-MOB-19",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\""
+    ],
+    "steps": [
+      "Lọc \"Giá tăng dần\", cuộn qua khoảng 25 sản phẩm, ghi tên thẻ trên cùng",
+      "Chạm một sản phẩm, quay lại (iOS: vuốt từ mép trái; Android: nút Back)"
+    ],
+    "expected": [
+      {
+        "step": 2,
+        "text": "Thẻ trên cùng vẫn như bước 1, nút vẫn là \"Bộ lọc (1)\""
+      }
+    ],
+    "id": "TC-MOBP-012"
+  },
+  {
+    "module": "App mobile – Sản phẩm",
+    "platform": "iOS, Android",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Use case",
+    "automation": "Cần tự động hóa",
+    "layer": "UI",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Mid",
+    "skills": "Phân trang bằng nút, đối chiếu API",
+    "catchesBugs": [],
+    "title": "Sản phẩm có hơn 5 đánh giá - Chọn Xem thêm đánh giá - Hiện đủ, mới nhất trước, rồi ẩn nút",
+    "req": "REQ-MOB-20, REQ-REV-05",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+      "Tìm sản phẩm KB-003; gọi GET http://localhost:4000/api/v1/products/34/reviews?limit=50, ghi lại meta.total và thứ tự"
+    ],
+    "steps": [
+      "Mở chi tiết KB-003, cuộn tới \"Đánh giá sản phẩm\"",
+      "Chọn \"Xem thêm đánh giá\" tới khi nút biến mất"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "Có 5 đánh giá và nút \"Xem thêm đánh giá\"; tên dạng \"Nguyễn V***\""
+      },
+      {
+        "step": 2,
+        "text": "Số đánh giá bằng meta.total, thứ tự như API, không lặp"
+      }
+    ],
+    "id": "TC-MOBP-013"
+  },
+  {
+    "module": "App mobile – Sản phẩm",
+    "platform": "iOS, Android",
+    "data": "",
+    "priority": "Trung bình",
+    "testType": "Khả dụng",
+    "scenarioType": "Edge case",
+    "technique": "Giá trị biên",
+    "automation": "Manual",
+    "layer": "",
+    "suite": "Regression",
+    "noAutoReason": "Cần nhìn bố cục thực tế trên từng cỡ màn hình",
+    "notes": "",
+    "level": "Mid",
+    "skills": "Kiểm thử bố cục",
+    "catchesBugs": [],
+    "title": "Tên sản phẩm dài 200 ký tự - Xem trên thẻ và chi tiết - Thẻ cắt 2 dòng, chi tiết hiện đủ",
+    "req": "REQ-MOB-14, REQ-MOB-19",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\""
+    ],
+    "steps": [
+      "Tìm \"BK-105\"",
+      "Mở chi tiết"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "Tên tối đa 2 dòng, kết thúc bằng dấu \"…\"; giá 450.000 ₫ không bị đẩy ra ngoài thẻ"
+      },
+      {
+        "step": 2,
+        "text": "Tên đủ 200 ký tự, xuống dòng trong khung"
+      }
+    ],
+    "id": "TC-MOBP-014"
+  },
+  {
+    "module": "App mobile – Sản phẩm",
+    "platform": "iOS, Android",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Tương thích",
+    "scenarioType": "Positive",
+    "technique": "Kinh nghiệm",
+    "automation": "Manual",
+    "layer": "",
+    "suite": "Regression",
+    "noAutoReason": "Cần nhìn vùng bị che trên máy thật có tai thỏ và thanh điều hướng 3 nút",
+    "notes": "",
+    "level": "Mid",
+    "skills": "Safe area, xoay màn hình",
+    "catchesBugs": [],
+    "title": "App ở tab Sản phẩm - Xoay ngang máy - Thêm cột, giữ bộ lọc, không nút nào bị che",
+    "req": "REQ-MOB-21",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+      "Bật xoay màn hình trên máy"
+    ],
+    "steps": [
+      "Lọc danh mục \"Điện tử\", xoay ngang máy",
+      "Chạm một sản phẩm, quay lại, mở \"Bộ lọc\"",
+      "Xoay dọc, mở chi tiết PH-003, cuộn hết trang"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "Lưới có từ 3 cột; nút vẫn là \"Bộ lọc (1)\" và bấm được; tai thỏ, thanh điều hướng không che thẻ nào"
+      },
+      {
+        "step": 2,
+        "text": "Trang chi tiết và bộ lọc không bị che hai bên; thấy trọn nút \"Áp dụng\""
+      },
+      {
+        "step": 3,
+        "text": "Đọc được trọn đánh giá cuối cùng, không nằm dưới thanh điều hướng"
+      }
+    ],
+    "id": "TC-MOBP-015"
+  },
+  {
+    "module": "App mobile – Sản phẩm",
+    "platform": "iOS, Android",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Negative",
+    "technique": "Chuyển trạng thái",
+    "automation": "Manual",
+    "layer": "",
+    "suite": "Regression",
+    "noAutoReason": "Cần tắt, bật backend giữa lúc cuộn",
+    "notes": "",
+    "level": "Senior",
+    "skills": "Kiểm thử mất mạng, đọc log",
+    "catchesBugs": [],
+    "title": "Đã hiện trang đầu, backend tắt - Cuộn tiếp - Giữ sản phẩm đã có, chỉ tải lại khi bấm Thử lại",
+    "req": "REQ-MOB-15, REQ-MOB-16",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+      "Mở log backend: docker logs -f shopqa-backend (mỗi dòng là một request: phương thức, đường dẫn, mã HTTP)",
+      "Chọn tab \"Sản phẩm\", chờ có sản phẩm, chưa cuộn"
+    ],
+    "steps": [
+      "Chạy docker stop shopqa-backend, cuộn tới cuối trang đầu",
+      "Chạy docker start shopqa-backend, chờ 10 giây, cuộn lên xuống vài lần",
+      "Chọn \"Thử lại\" ở cuối danh sách"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "20 sản phẩm vẫn còn; cuối danh sách có \"Không kết nối được máy chủ. Vui lòng kiểm tra mạng và thử lại\" và nút \"Thử lại\""
+      },
+      {
+        "step": 2,
+        "text": "Log không có dòng GET /api/v2/products mới"
+      },
+      {
+        "step": 3,
+        "text": "Danh sách có thêm sản phẩm; log có đúng 1 dòng GET /api/v2/products có cursor cho lần bấm này"
+      }
+    ],
+    "id": "TC-MOBP-016"
+  },
+  {
+    "module": "App mobile – Sản phẩm",
+    "platform": "iOS, Android",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Edge case",
+    "technique": "Chuyển trạng thái",
+    "automation": "Cần tự động hóa",
+    "layer": "E2E",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Senior",
+    "skills": "Dữ liệu cũ trên máy khách",
+    "catchesBugs": [],
+    "title": "Sản phẩm đang hiện trên danh sách - Admin xóa rồi khách chạm vào - Báo không tìm thấy sản phẩm",
+    "req": "REQ-MOB-19, REQ-CAT-02",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+      "Đăng nhập admin@shopqa.test / Admin@123 bằng POST http://localhost:4000/api/v1/auth/login; lưu accessToken vào {{tokenA}}",
+      "Trên app tìm \"AC-006\", chưa chạm vào thẻ"
+    ],
+    "steps": [
+      "Gọi DELETE http://localhost:4000/api/v1/admin/products/17, header Authorization: Bearer {{tokenA}}",
+      "Trên app chạm thẻ \"Ốp lưng silicon Nova A5\"",
+      "Chọn \"Xem sản phẩm khác\""
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "API trả mã 2xx"
+      },
+      {
+        "step": 2,
+        "text": "Có \"Không tìm thấy sản phẩm\" và nút \"Xem sản phẩm khác\""
+      },
+      {
+        "step": 3,
+        "text": "Về tab Sản phẩm"
+      }
+    ],
+    "id": "TC-MOBP-017"
+  },
+  {
+    "module": "App mobile – Sản phẩm",
+    "platform": "iOS, Android",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Use case",
+    "automation": "Cần tự động hóa",
+    "layer": "E2E",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Senior",
+    "skills": "Chuẩn bị dữ liệu bằng API admin",
+    "catchesBugs": [],
+    "title": "Sản phẩm đang có flash sale - Xem trên app - Giá bán là giá flash, giá gốc gạch ngang",
+    "req": "REQ-MOB-14, REQ-MOB-19, REQ-APV-07",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+      "Đăng nhập admin@shopqa.test / Admin@123 bằng POST http://localhost:4000/api/v1/auth/login; lưu accessToken vào {{tokenA}}",
+      "Tạo flash sale: POST http://localhost:4000/api/v1/admin/flash-sales, header Authorization: Bearer {{tokenA}}, body {\"productId\":14,\"name\":\"Flash trên app\",\"flashPrice\":59000,\"quota\":5,\"perUserLimit\":2,\"startsAt\":<1 phút trước, ISO 8601>,\"endsAt\":<1 giờ sau, ISO 8601>}"
+    ],
+    "steps": [
+      "Trên app tìm \"AC-003\"",
+      "Chạm thẻ sản phẩm"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "Giá 59.000 ₫, giá gốc 99.000 ₫ gạch ngang, nhãn \"-40%\""
+      },
+      {
+        "step": 2,
+        "text": "Trang chi tiết có cùng ba giá trị"
+      }
+    ],
+    "id": "TC-MOBP-018"
+  },
+  {
+    "module": "App mobile – Sản phẩm",
+    "platform": "iOS, Android",
+    "data": "",
+    "priority": "Trung bình",
+    "testType": "Chức năng",
+    "scenarioType": "Edge case",
+    "technique": "Giá trị biên",
+    "automation": "Manual",
+    "layer": "",
+    "suite": "Regression",
+    "noAutoReason": "Cần đổi múi giờ của máy",
+    "notes": "Xong thì trả múi giờ của máy về tự động",
+    "level": "Senior",
+    "skills": "Múi giờ, ranh giới ngày",
+    "catchesBugs": [],
+    "title": "Đánh giá viết lúc 17:00–23:59 UTC - Xem ngày trên máy đặt múi giờ khác - Vẫn là ngày theo giờ Việt Nam",
+    "req": "REQ-MOB-20",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+      "Gọi GET http://localhost:4000/api/v1/products/{id}/reviews?limit=50 với các id 1–47, chọn một đánh giá có giờ trong createdAt từ 17:00 đến 23:59 (UTC)",
+      "Đổi múi giờ của điện thoại sang London, mở lại app"
+    ],
+    "steps": [
+      "Mở chi tiết sản phẩm đó, tìm đánh giá đã chọn"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "Ngày hiển thị là ngày kế tiếp của phần ngày trong createdAt, dạng dd/MM/yyyy"
+      }
+    ],
+    "id": "TC-MOBP-019"
+  },
+  {
+    "module": "App mobile – Sản phẩm",
+    "platform": "iOS, Android",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Edge case",
+    "technique": "Đoán lỗi",
+    "automation": "Manual",
+    "layer": "",
+    "suite": "Regression",
+    "noAutoReason": "Cần proxy làm chậm riêng một yêu cầu",
+    "notes": "",
+    "level": "Lead",
+    "skills": "Race condition ở phía app",
+    "catchesBugs": [],
+    "title": "Phản hồi của lần tìm trước về muộn - Tìm hai từ khóa liên tiếp - Kết quả thuộc từ khóa sau",
+    "req": "REQ-MOB-17",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Cài Charles, Proxyman hoặc mitmproxy; đặt proxy trên điện thoại trỏ về máy tính",
+      "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\""
+    ],
+    "steps": [
+      "Tạo luật trên proxy: làm chậm 5 giây các yêu cầu có q=laptop",
+      "Trên app tìm \"laptop\", trong vòng 5 giây đổi thành \"PH-005\" và tìm",
+      "Chờ thêm 10 giây"
+    ],
+    "expected": [
+      {
+        "step": 2,
+        "text": "Có đúng 1 thẻ \"Điện thoại Orion Mini\""
+      },
+      {
+        "step": 3,
+        "text": "Danh sách không đổi, không xuất hiện laptop; ô tìm kiếm là \"PH-005\""
+      }
+    ],
+    "id": "TC-MOBP-020"
+  }
+]

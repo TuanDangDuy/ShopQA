@@ -1,0 +1,864 @@
+[
+  {
+    "module": "App mobile – Giỏ hàng",
+    "platform": "iOS, Android",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Use case",
+    "automation": "Cần tự động hóa",
+    "layer": "UI",
+    "suite": "Smoke, Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Junior",
+    "skills": "Bắt thông báo tự ẩn, huy hiệu trên tab",
+    "catchesBugs": [],
+    "title": "Khách đã đăng nhập - Chọn Thêm vào giỏ trên thẻ sản phẩm - Có thông báo và số trên tab Giỏ hàng tăng",
+    "req": "REQ-MOB-22, REQ-MOB-23, REQ-MOB-24",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Tạo user: POST http://localhost:4000/api/v1/test/users (header X-Test-Key: qa-secret-key) body {\"email\":\"tc.mobc001@shopqa.test\",\"fullName\":\"Khách Di Động\"}; mật khẩu Customer@123; lưu accessToken trong phản hồi vào {{token}}",
+      "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+      "App đang đăng nhập bằng tc.mobc001@shopqa.test / Customer@123"
+    ],
+    "steps": [
+      "Tab \"Sản phẩm\", tìm \"AC-004\", chọn \"Thêm vào giỏ\"",
+      "Chờ 5 giây",
+      "Chọn tab \"Giỏ hàng\""
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "Có \"Đã thêm vào giỏ hàng\" ở đầu màn hình; tab Giỏ hàng có số 1"
+      },
+      {
+        "step": 2,
+        "text": "Thông báo tự ẩn"
+      },
+      {
+        "step": 3,
+        "text": "1 dòng \"Chuột không dây Orion M1\", 199.000 ₫, số lượng 1"
+      }
+    ],
+    "id": "TC-MOBC-001"
+  },
+  {
+    "module": "App mobile – Giỏ hàng",
+    "platform": "iOS, Android",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Chuyển trạng thái",
+    "automation": "Cần tự động hóa",
+    "layer": "UI",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Junior",
+    "skills": "Điều hướng qua đăng nhập",
+    "catchesBugs": [],
+    "title": "Khách chưa đăng nhập - Chọn Thêm vào giỏ rồi đăng nhập - Quay lại đúng danh sách đang xem, chưa thêm gì",
+    "req": "REQ-MOB-22, REQ-CART-01",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Tạo user: POST http://localhost:4000/api/v1/test/users (header X-Test-Key: qa-secret-key) body {\"email\":\"tc.mobc002@shopqa.test\",\"fullName\":\"Khách Di Động\"}; mật khẩu Customer@123",
+      "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+      "App đang ở trạng thái chưa đăng nhập (nếu đã đăng nhập: tab Tài khoản > \"Đăng xuất\")"
+    ],
+    "steps": [
+      "Tab \"Sản phẩm\", tìm \"AC-004\", chọn \"Thêm vào giỏ\"",
+      "Đăng nhập tc.mobc002@shopqa.test / Customer@123",
+      "Chọn \"Thêm vào giỏ\""
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "Mở màn hình Đăng nhập"
+      },
+      {
+        "step": 2,
+        "text": "Về tab Sản phẩm, ô tìm kiếm vẫn là \"AC-004\"; tab Giỏ hàng không có số"
+      },
+      {
+        "step": 3,
+        "text": "Có \"Đã thêm vào giỏ hàng\", tab Giỏ hàng có số 1"
+      }
+    ],
+    "id": "TC-MOBC-002"
+  },
+  {
+    "module": "App mobile – Giỏ hàng",
+    "platform": "iOS, Android",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Negative",
+    "technique": "Use case",
+    "automation": "Cần tự động hóa",
+    "layer": "UI",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Junior",
+    "skills": "Trạng thái khách",
+    "catchesBugs": [],
+    "title": "Khách chưa đăng nhập - Mở tab Giỏ hàng - Được mời đăng nhập",
+    "req": "REQ-MOB-25",
+    "preconditions": [
+      "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+      "App đang ở trạng thái chưa đăng nhập (nếu đã đăng nhập: tab Tài khoản > \"Đăng xuất\")"
+    ],
+    "steps": [
+      "Chọn tab \"Giỏ hàng\"",
+      "Chọn \"Đăng nhập\""
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "Có \"Bạn chưa đăng nhập\" và nút \"Đăng nhập\"; tab không có số"
+      },
+      {
+        "step": 2,
+        "text": "Mở màn hình Đăng nhập"
+      }
+    ],
+    "id": "TC-MOBC-003"
+  },
+  {
+    "module": "App mobile – Giỏ hàng",
+    "platform": "iOS, Android",
+    "data": "",
+    "priority": "Trung bình",
+    "testType": "Chức năng",
+    "scenarioType": "Edge case",
+    "technique": "Use case",
+    "automation": "Cần tự động hóa",
+    "layer": "UI",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Junior",
+    "skills": "Trạng thái rỗng",
+    "catchesBugs": [],
+    "title": "Giỏ hàng trống - Mở tab Giỏ hàng - Có nút Tiếp tục mua sắm",
+    "req": "REQ-MOB-25",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Tạo user: POST http://localhost:4000/api/v1/test/users (header X-Test-Key: qa-secret-key) body {\"email\":\"tc.mobc004@shopqa.test\",\"fullName\":\"Khách Di Động\"}; mật khẩu Customer@123; lưu accessToken trong phản hồi vào {{token}}",
+      "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+      "App đang đăng nhập bằng tc.mobc004@shopqa.test / Customer@123"
+    ],
+    "steps": [
+      "Chọn tab \"Giỏ hàng\"",
+      "Chọn \"Tiếp tục mua sắm\""
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "Có \"Giỏ hàng của bạn đang trống\"; không có nút \"Thanh toán\""
+      },
+      {
+        "step": 2,
+        "text": "Mở tab Sản phẩm"
+      }
+    ],
+    "id": "TC-MOBC-004"
+  },
+  {
+    "module": "App mobile – Giỏ hàng",
+    "platform": "iOS, Android",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Use case",
+    "automation": "Cần tự động hóa",
+    "layer": "UI",
+    "suite": "Smoke, Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Junior",
+    "skills": "Tìm phần tử trong một dòng của danh sách",
+    "catchesBugs": [],
+    "title": "Giỏ có 2 sản phẩm - Tăng, giảm số lượng và xóa một dòng - Thành tiền và tổng cập nhật theo",
+    "req": "REQ-MOB-26, REQ-MOB-28, REQ-PRC-01, REQ-PRC-04",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Tạo user: POST http://localhost:4000/api/v1/test/users (header X-Test-Key: qa-secret-key) body {\"email\":\"tc.mobc005@shopqa.test\",\"fullName\":\"Khách Di Động\"}; mật khẩu Customer@123; lưu accessToken trong phản hồi vào {{token}}",
+      "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+      "App đang đăng nhập bằng tc.mobc005@shopqa.test / Customer@123",
+      "Chuẩn bị giỏ: với từng sản phẩm gọi POST http://localhost:4000/api/v1/cart/items, header Authorization: Bearer {{token}}, body {\"productId\":<id>,\"quantity\":<số lượng>}: AC-003 (id 14) số lượng 2, AC-004 (id 15) số lượng 1"
+    ],
+    "steps": [
+      "Chọn tab \"Giỏ hàng\"",
+      "Chạm \"+\" của AC-003",
+      "Chạm \"−\" của AC-003 hai lần, mỗi lần chờ số đổi",
+      "Chọn \"Xóa\" ở dòng AC-004"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "Tạm tính 397.000 ₫, phí vận chuyển 30.000 ₫, tổng 427.000 ₫; tab có số 3"
+      },
+      {
+        "step": 2,
+        "text": "Số lượng 3, thành tiền 297.000 ₫, tạm tính 496.000 ₫, phí vận chuyển 30.000 ₫, tổng 526.000 ₫"
+      },
+      {
+        "step": 3,
+        "text": "Số lượng 1, nút \"−\" bị khóa"
+      },
+      {
+        "step": 4,
+        "text": "Còn 1 dòng AC-003; tổng 129.000 ₫; tab có số 1"
+      }
+    ],
+    "id": "TC-MOBC-005"
+  },
+  {
+    "module": "App mobile – Giỏ hàng",
+    "platform": "iOS, Android",
+    "data": "welcome10",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Use case",
+    "automation": "Cần tự động hóa",
+    "layer": "UI",
+    "suite": "Smoke, Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Junior",
+    "skills": "Kiểm tra tính tiền",
+    "catchesBugs": [],
+    "title": "Giỏ từ 200.000 ₫ - Áp dụng WELCOME10 viết thường rồi gỡ - Giảm 10% rồi trở về giá cũ",
+    "req": "REQ-MOB-27, REQ-MOB-28, REQ-CPN-01, REQ-PRC-02",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Tạo user: POST http://localhost:4000/api/v1/test/users (header X-Test-Key: qa-secret-key) body {\"email\":\"tc.mobc006@shopqa.test\",\"fullName\":\"Khách Di Động\"}; mật khẩu Customer@123; lưu accessToken trong phản hồi vào {{token}}",
+      "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+      "App đang đăng nhập bằng tc.mobc006@shopqa.test / Customer@123",
+      "Chuẩn bị giỏ: với từng sản phẩm gọi POST http://localhost:4000/api/v1/cart/items, header Authorization: Bearer {{token}}, body {\"productId\":<id>,\"quantity\":<số lượng>}: AC-003 (id 14) số lượng 2, AC-004 (id 15) số lượng 1"
+    ],
+    "steps": [
+      "Tab \"Giỏ hàng\", nhập mã ở cột Dữ liệu test, chọn \"Áp dụng\"",
+      "Chọn \"Gỡ mã\""
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "Có \"Áp dụng mã giảm giá thành công\"; hiện mã WELCOME10, \"Giảm giá (WELCOME10)\" -39.700 ₫, tổng 387.300 ₫"
+      },
+      {
+        "step": 2,
+        "text": "Có lại ô nhập mã; giảm giá 0 ₫, tổng 427.000 ₫"
+      }
+    ],
+    "id": "TC-MOBC-006"
+  },
+  {
+    "module": "App mobile – Giỏ hàng",
+    "platform": "iOS, Android",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Giá trị biên",
+    "automation": "Cần tự động hóa",
+    "layer": "UI",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Mid",
+    "skills": "Biên số lượng theo tồn kho",
+    "catchesBugs": [],
+    "title": "Trang chi tiết - Đổi số lượng tới biên - Dừng ở 1 và ở số nhỏ hơn trong 10 và tồn kho",
+    "req": "REQ-MOB-22, REQ-CART-02",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Tạo user: POST http://localhost:4000/api/v1/test/users (header X-Test-Key: qa-secret-key) body {\"email\":\"tc.mobc007@shopqa.test\",\"fullName\":\"Khách Di Động\"}; mật khẩu Customer@123; lưu accessToken trong phản hồi vào {{token}}",
+      "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+      "App đang đăng nhập bằng tc.mobc007@shopqa.test / Customer@123"
+    ],
+    "steps": [
+      "Mở chi tiết AC-003, chạm \"+\" tới khi bị khóa",
+      "Mở chi tiết AC-006 (còn 3), chạm \"+\" tới khi bị khóa",
+      "Mở chi tiết PH-006 (còn 1)",
+      "Mở chi tiết PH-005 (hết hàng)"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "Dừng ở 10; ban đầu là 1 và nút \"−\" bị khóa"
+      },
+      {
+        "step": 2,
+        "text": "Dừng ở 3"
+      },
+      {
+        "step": 3,
+        "text": "Số lượng 1, cả hai nút bị khóa, \"Thêm vào giỏ\" bấm được"
+      },
+      {
+        "step": 4,
+        "text": "Nút chọn số lượng và \"Thêm vào giỏ\" đều bị khóa"
+      }
+    ],
+    "id": "TC-MOBC-007"
+  },
+  {
+    "module": "App mobile – Giỏ hàng",
+    "platform": "iOS, Android",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Negative",
+    "technique": "Giá trị biên",
+    "automation": "Cần tự động hóa",
+    "layer": "UI",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Mid",
+    "skills": "Cộng dồn, biên trên",
+    "catchesBugs": [],
+    "title": "Giỏ đã có 8 sản phẩm AC-003 - Thêm 3 rồi thêm 2 - Lần đầu bị từ chối, lần sau thành 10",
+    "req": "REQ-MOB-22, REQ-CART-02",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Tạo user: POST http://localhost:4000/api/v1/test/users (header X-Test-Key: qa-secret-key) body {\"email\":\"tc.mobc008@shopqa.test\",\"fullName\":\"Khách Di Động\"}; mật khẩu Customer@123; lưu accessToken trong phản hồi vào {{token}}",
+      "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+      "App đang đăng nhập bằng tc.mobc008@shopqa.test / Customer@123",
+      "Chuẩn bị giỏ: với từng sản phẩm gọi POST http://localhost:4000/api/v1/cart/items, header Authorization: Bearer {{token}}, body {\"productId\":<id>,\"quantity\":<số lượng>}: AC-003 (id 14) số lượng 8"
+    ],
+    "steps": [
+      "Mở chi tiết AC-003, chọn số lượng 3, chọn \"Thêm vào giỏ\"",
+      "Giảm số lượng còn 2, chọn \"Thêm vào giỏ\"",
+      "Mở tab \"Giỏ hàng\""
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "Có \"Mỗi sản phẩm chỉ được mua tối đa 10\"; tab vẫn là 8"
+      },
+      {
+        "step": 2,
+        "text": "Có \"Đã thêm vào giỏ hàng\"; tab là 10"
+      },
+      {
+        "step": 3,
+        "text": "Số lượng 10, nút \"+\" bị khóa"
+      }
+    ],
+    "id": "TC-MOBC-008"
+  },
+  {
+    "module": "App mobile – Giỏ hàng",
+    "platform": "iOS, Android",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Negative",
+    "technique": "Bảng quyết định",
+    "automation": "Cần tự động hóa",
+    "layer": "UI",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Mid",
+    "skills": "Data-driven test",
+    "catchesBugs": [],
+    "title": "Khách nhập mã giảm giá không dùng được - Áp dụng từng mã - Đúng thông báo cho từng lý do",
+    "req": "REQ-MOB-27, REQ-CPN-03",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Tạo user: POST http://localhost:4000/api/v1/test/users (header X-Test-Key: qa-secret-key) body {\"email\":\"tc.mobc009@shopqa.test\",\"fullName\":\"Khách Di Động\"}; mật khẩu Customer@123; lưu accessToken trong phản hồi vào {{token}}",
+      "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+      "App đang đăng nhập bằng tc.mobc009@shopqa.test / Customer@123",
+      "Chuẩn bị giỏ: với từng sản phẩm gọi POST http://localhost:4000/api/v1/cart/items, header Authorization: Bearer {{token}}, body {\"productId\":<id>,\"quantity\":<số lượng>}: AC-003 (id 14) số lượng 1"
+    ],
+    "steps": [
+      "Tab \"Giỏ hàng\", để trống ô mã, chọn \"Áp dụng\"",
+      "Lần lượt áp dụng: KHONGCO, NGUNG, SAPTOI, HETHAN, HETLUOT, WELCOME10"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "Có \"Vui lòng nhập mã giảm giá\""
+      },
+      {
+        "step": 2,
+        "text": "Theo thứ tự, ngay dưới ô nhập: \"Mã giảm giá không tồn tại\"; \"Mã giảm giá đã ngừng áp dụng\"; \"Mã giảm giá chưa đến thời gian áp dụng\"; \"Mã giảm giá đã hết hạn\"; \"Mã giảm giá đã hết lượt sử dụng\"; \"Đơn hàng chưa đạt giá trị tối thiểu 200.000 ₫ để dùng mã này\". Mã vừa nhập vẫn còn trong ô, giảm giá 0 ₫"
+      }
+    ],
+    "id": "TC-MOBC-009"
+  },
+  {
+    "module": "App mobile – Giỏ hàng",
+    "platform": "iOS, Android",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Giá trị biên",
+    "automation": "Cần tự động hóa",
+    "layer": "UI",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Mid",
+    "skills": "Biên ngưỡng miễn phí",
+    "catchesBugs": [],
+    "title": "Giỏ quanh ngưỡng 500.000 ₫ - Xem phí vận chuyển và gợi ý - Ngưỡng tính sau khi trừ giảm giá",
+    "req": "REQ-MOB-28, REQ-PRC-03",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Tạo user: POST http://localhost:4000/api/v1/test/users (header X-Test-Key: qa-secret-key) body {\"email\":\"tc.mobc010@shopqa.test\",\"fullName\":\"Khách Di Động\"}; mật khẩu Customer@123; lưu accessToken trong phản hồi vào {{token}}",
+      "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+      "App đang đăng nhập bằng tc.mobc010@shopqa.test / Customer@123",
+      "Chuẩn bị giỏ: với từng sản phẩm gọi POST http://localhost:4000/api/v1/cart/items, header Authorization: Bearer {{token}}, body {\"productId\":<id>,\"quantity\":<số lượng>}: AC-002 (id 13) số lượng 1"
+    ],
+    "steps": [
+      "Mở tab \"Giỏ hàng\"",
+      "Xóa AC-002, thêm 1 sản phẩm AC-001 (500.000 ₫), mở lại tab \"Giỏ hàng\"",
+      "Áp dụng mã GIAM50K"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "Phí 30.000 ₫, có \"Mua thêm 1.000 ₫ để được miễn phí vận chuyển\", tổng 529.000 ₫"
+      },
+      {
+        "step": 2,
+        "text": "Phí vận chuyển \"Miễn phí\", không có gợi ý mua thêm, tổng 500.000 ₫"
+      },
+      {
+        "step": 3,
+        "text": "Giảm 50.000 ₫, phí 30.000 ₫, gợi ý mua thêm 50.000 ₫, tổng 480.000 ₫"
+      }
+    ],
+    "id": "TC-MOBC-010"
+  },
+  {
+    "module": "App mobile – Giỏ hàng",
+    "platform": "iOS, Android",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Edge case",
+    "technique": "Chuyển trạng thái",
+    "automation": "Cần tự động hóa",
+    "layer": "UI",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Mid",
+    "skills": "Trạng thái mã giảm giá",
+    "catchesBugs": [],
+    "title": "Đang dùng WELCOME10 - Bớt hàng xuống dưới 200.000 ₫ - Mã báo không còn hợp lệ, giảm giá về 0",
+    "req": "REQ-MOB-27, REQ-CPN-04",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Tạo user: POST http://localhost:4000/api/v1/test/users (header X-Test-Key: qa-secret-key) body {\"email\":\"tc.mobc011@shopqa.test\",\"fullName\":\"Khách Di Động\"}; mật khẩu Customer@123; lưu accessToken trong phản hồi vào {{token}}",
+      "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+      "App đang đăng nhập bằng tc.mobc011@shopqa.test / Customer@123",
+      "Chuẩn bị giỏ: với từng sản phẩm gọi POST http://localhost:4000/api/v1/cart/items, header Authorization: Bearer {{token}}, body {\"productId\":<id>,\"quantity\":<số lượng>}: AC-003 (id 14) số lượng 2, AC-004 (id 15) số lượng 1"
+    ],
+    "steps": [
+      "Tab \"Giỏ hàng\", áp dụng WELCOME10",
+      "Chọn \"Xóa\" ở dòng AC-004"
+    ],
+    "expected": [
+      {
+        "step": 2,
+        "text": "Cạnh mã có \"Đơn hàng chưa đạt giá trị tối thiểu 200.000 ₫ để dùng mã này\"; giảm giá 0 ₫; tổng 228.000 ₫; vẫn có nút \"Gỡ mã\""
+      }
+    ],
+    "id": "TC-MOBC-011"
+  },
+  {
+    "module": "App mobile – Giỏ hàng",
+    "platform": "iOS, Android",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Use case",
+    "automation": "Cần tự động hóa",
+    "layer": "UI",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Mid",
+    "skills": "Hộp thoại của hệ điều hành",
+    "catchesBugs": [],
+    "title": "Giỏ có sản phẩm - Chọn Xóa tất cả, thử Hủy rồi đồng ý - Chỉ xóa khi đồng ý",
+    "req": "REQ-MOB-26",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Tạo user: POST http://localhost:4000/api/v1/test/users (header X-Test-Key: qa-secret-key) body {\"email\":\"tc.mobc012@shopqa.test\",\"fullName\":\"Khách Di Động\"}; mật khẩu Customer@123; lưu accessToken trong phản hồi vào {{token}}",
+      "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+      "App đang đăng nhập bằng tc.mobc012@shopqa.test / Customer@123",
+      "Chuẩn bị giỏ: với từng sản phẩm gọi POST http://localhost:4000/api/v1/cart/items, header Authorization: Bearer {{token}}, body {\"productId\":<id>,\"quantity\":<số lượng>}: AC-003 (id 14) số lượng 2, AC-004 (id 15) số lượng 1"
+    ],
+    "steps": [
+      "Tab \"Giỏ hàng\", chọn \"Xóa tất cả\", chọn \"Hủy\"",
+      "Chọn \"Xóa tất cả\", chọn \"Xóa tất cả\" trong hộp thoại"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "Hộp thoại có \"Bạn chắc chắn muốn xóa tất cả sản phẩm trong giỏ hàng?\"; giỏ vẫn còn 2 dòng"
+      },
+      {
+        "step": 2,
+        "text": "Có \"Giỏ hàng của bạn đang trống\"; tab không còn số"
+      }
+    ],
+    "id": "TC-MOBC-012"
+  },
+  {
+    "module": "App mobile – Giỏ hàng",
+    "platform": "iOS, Android",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Bảo mật",
+    "scenarioType": "Positive",
+    "technique": "Chuyển trạng thái",
+    "automation": "Cần tự động hóa",
+    "layer": "UI",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Mid",
+    "skills": "Cách ly dữ liệu giữa các tài khoản",
+    "catchesBugs": [],
+    "title": "Khách đăng xuất rồi tài khoản khác đăng nhập - Xem tab Giỏ hàng - Không thấy giỏ của người trước",
+    "req": "REQ-MOB-24, REQ-MOB-25",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Tạo user: POST http://localhost:4000/api/v1/test/users (header X-Test-Key: qa-secret-key) body {\"email\":\"tc.mobc013@shopqa.test\",\"fullName\":\"Khách Di Động\"}; mật khẩu Customer@123; lưu accessToken trong phản hồi vào {{token}}",
+      "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+      "App đang đăng nhập bằng tc.mobc013@shopqa.test / Customer@123",
+      "Chuẩn bị giỏ: với từng sản phẩm gọi POST http://localhost:4000/api/v1/cart/items, header Authorization: Bearer {{token}}, body {\"productId\":<id>,\"quantity\":<số lượng>}: AC-003 (id 14) số lượng 2, AC-004 (id 15) số lượng 1"
+    ],
+    "steps": [
+      "Tab \"Tài khoản\" > \"Đăng xuất\" > \"Đăng xuất\"",
+      "Đăng nhập customer01@shopqa.test / Customer@123, mở tab \"Giỏ hàng\""
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "Tab Giỏ hàng không có số"
+      },
+      {
+        "step": 2,
+        "text": "Tab có số 3; giỏ gồm AC-004 số lượng 1 và FM-001 số lượng 2"
+      }
+    ],
+    "id": "TC-MOBC-013"
+  },
+  {
+    "module": "App mobile – Giỏ hàng",
+    "platform": "iOS, Android, Web",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Use case",
+    "automation": "Cần tự động hóa",
+    "layer": "E2E",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Mid",
+    "skills": "Đồng bộ nhiều thiết bị",
+    "catchesBugs": [],
+    "title": "Giỏ được sửa trên website - Mở lại tab Giỏ hàng trên app - App hiện giỏ mới",
+    "req": "REQ-MOB-24, REQ-MOB-25",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Tạo user: POST http://localhost:4000/api/v1/test/users (header X-Test-Key: qa-secret-key) body {\"email\":\"tc.mobc014@shopqa.test\",\"fullName\":\"Khách Di Động\"}; mật khẩu Customer@123; lưu accessToken trong phản hồi vào {{token}}",
+      "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+      "App đang đăng nhập bằng tc.mobc014@shopqa.test / Customer@123",
+      "Chuẩn bị giỏ: với từng sản phẩm gọi POST http://localhost:4000/api/v1/cart/items, header Authorization: Bearer {{token}}, body {\"productId\":<id>,\"quantity\":<số lượng>}: AC-003 (id 14) số lượng 2, AC-004 (id 15) số lượng 1"
+    ],
+    "steps": [
+      "Mở tab \"Giỏ hàng\" rồi chuyển sang \"Trang chủ\"",
+      "Trên http://localhost:3000 đăng nhập cùng tài khoản, đổi AC-003 thành 5",
+      "Trên app chọn tab \"Giỏ hàng\""
+    ],
+    "expected": [
+      {
+        "step": 3,
+        "text": "AC-003 số lượng 5; tab có số 6; tổng 694.000 ₫"
+      }
+    ],
+    "id": "TC-MOBC-014"
+  },
+  {
+    "module": "App mobile – Giỏ hàng",
+    "platform": "iOS, Android",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Edge case",
+    "technique": "Đoán lỗi",
+    "automation": "Cần tự động hóa",
+    "layer": "UI",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "Nếu máy chủ trả lời xong trước cú chạm thứ hai thì thêm 2 lần là đúng; làm chậm mạng bằng proxy để chắc chắn",
+    "level": "Senior",
+    "skills": "Chạm liên tiếp, đối chiếu log",
+    "catchesBugs": [],
+    "title": "Khách chạm Thêm vào giỏ nhiều lần thật nhanh - Xem giỏ và log - Chỉ thêm một lần, không mở trang chi tiết",
+    "req": "REQ-MOB-22",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Tạo user: POST http://localhost:4000/api/v1/test/users (header X-Test-Key: qa-secret-key) body {\"email\":\"tc.mobc015@shopqa.test\",\"fullName\":\"Khách Di Động\"}; mật khẩu Customer@123; lưu accessToken trong phản hồi vào {{token}}",
+      "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+      "App đang đăng nhập bằng tc.mobc015@shopqa.test / Customer@123",
+      "Mở log backend: docker logs -f shopqa-backend (mỗi dòng là một request: phương thức, đường dẫn, mã HTTP)"
+    ],
+    "steps": [
+      "Tab \"Sản phẩm\", tìm \"AC-004\", chạm \"Thêm vào giỏ\" 3 lần trong khoảng 0,3 giây",
+      "Xem log backend"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "Vẫn ở danh sách; tab Giỏ hàng có số 1"
+      },
+      {
+        "step": 2,
+        "text": "Có đúng 1 dòng POST /api/v1/cart/items"
+      }
+    ],
+    "id": "TC-MOBC-015"
+  },
+  {
+    "module": "App mobile – Giỏ hàng",
+    "platform": "iOS, Android",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Edge case",
+    "technique": "Chuyển trạng thái",
+    "automation": "Cần tự động hóa",
+    "layer": "E2E",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Senior",
+    "skills": "Chuẩn bị dữ liệu bằng SQL",
+    "catchesBugs": [],
+    "title": "Sản phẩm trong giỏ giảm tồn kho và ngừng bán - Mở lại giỏ - Đánh dấu từng dòng, khóa Thanh toán tới khi sửa xong",
+    "req": "REQ-MOB-25, REQ-MOB-26, REQ-MOB-28, REQ-CART-07",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Tạo user: POST http://localhost:4000/api/v1/test/users (header X-Test-Key: qa-secret-key) body {\"email\":\"tc.mobc016@shopqa.test\",\"fullName\":\"Khách Di Động\"}; mật khẩu Customer@123; lưu accessToken trong phản hồi vào {{token}}",
+      "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+      "App đang đăng nhập bằng tc.mobc016@shopqa.test / Customer@123",
+      "Chuẩn bị giỏ: với từng sản phẩm gọi POST http://localhost:4000/api/v1/cart/items, header Authorization: Bearer {{token}}, body {\"productId\":<id>,\"quantity\":<số lượng>}: AC-006 (id 17) số lượng 3, AC-007 (id 18) số lượng 1",
+      "Mở Adminer http://localhost:8080 (hệ PostgreSQL, tài khoản trong README), chạy: UPDATE products SET stock=2 WHERE id=17; UPDATE products SET status='inactive' WHERE id=18;"
+    ],
+    "steps": [
+      "Chọn tab \"Giỏ hàng\"",
+      "Chạm \"−\" của AC-006, chọn \"Xóa\" ở dòng AC-007"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "AC-006 có \"Không đủ hàng (còn 2)\", \"−\" bấm được, \"+\" bị khóa; AC-007 có \"Ngừng kinh doanh\", cả hai nút bị khóa; \"Thanh toán\" bị khóa kèm \"Một số sản phẩm trong giỏ không còn đủ hàng. Vui lòng cập nhật giỏ hàng\""
+      },
+      {
+        "step": 2,
+        "text": "Hết cảnh báo, \"Thanh toán\" bấm được"
+      }
+    ],
+    "id": "TC-MOBC-016"
+  },
+  {
+    "module": "App mobile – Giỏ hàng",
+    "platform": "iOS, Android",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Giá trị biên",
+    "automation": "Cần tự động hóa",
+    "layer": "E2E",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Senior",
+    "skills": "Hạn mức theo khách",
+    "catchesBugs": [],
+    "title": "Sản phẩm đang flash sale giới hạn 2/khách - Thêm 3 rồi thêm 2 - Chặn khi vượt hạn mức, giỏ dùng giá flash",
+    "req": "REQ-MOB-22, REQ-MOB-25, REQ-FLS-05, REQ-FLS-04",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Tạo user: POST http://localhost:4000/api/v1/test/users (header X-Test-Key: qa-secret-key) body {\"email\":\"tc.mobc017@shopqa.test\",\"fullName\":\"Khách Di Động\"}; mật khẩu Customer@123; lưu accessToken trong phản hồi vào {{token}}",
+      "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+      "App đang đăng nhập bằng tc.mobc017@shopqa.test / Customer@123",
+      "Đăng nhập admin@shopqa.test / Admin@123 bằng POST http://localhost:4000/api/v1/auth/login; lưu accessToken vào {{tokenA}}",
+      "Tạo flash sale: POST http://localhost:4000/api/v1/admin/flash-sales, header Authorization: Bearer {{tokenA}}, body {\"productId\":14,\"name\":\"Flash giỏ hàng\",\"flashPrice\":59000,\"quota\":5,\"perUserLimit\":2,\"startsAt\":<1 phút trước, ISO 8601>,\"endsAt\":<1 giờ sau, ISO 8601>}"
+    ],
+    "steps": [
+      "Mở chi tiết AC-003, chọn số lượng 3, chọn \"Thêm vào giỏ\"",
+      "Giảm còn 2, chọn \"Thêm vào giỏ\", mở tab \"Giỏ hàng\""
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "Có \"Bạn chỉ được mua tối đa 2 sản phẩm trong flash sale \"Flash giỏ hàng\" (đã mua 0)\"; tab không có số"
+      },
+      {
+        "step": 2,
+        "text": "Đơn giá 59.000 ₫, có \"Flash sale · còn 5 suất · tối đa 2/khách\", thành tiền 118.000 ₫"
+      }
+    ],
+    "id": "TC-MOBC-017"
+  },
+  {
+    "module": "App mobile – Giỏ hàng",
+    "platform": "iOS, Android",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Negative",
+    "technique": "Chuyển trạng thái",
+    "automation": "Manual",
+    "layer": "",
+    "suite": "Regression",
+    "noAutoReason": "Cần tắt, bật backend giữa các bước",
+    "notes": "",
+    "level": "Senior",
+    "skills": "Kiểm thử mất mạng",
+    "catchesBugs": [],
+    "title": "Đang xem giỏ, backend tắt - Tăng số lượng rồi mở lại tab - Giữ giỏ đang có, báo lỗi, có mạng thì tự đúng lại",
+    "req": "REQ-MOB-25, REQ-MOB-26",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Tạo user: POST http://localhost:4000/api/v1/test/users (header X-Test-Key: qa-secret-key) body {\"email\":\"tc.mobc018@shopqa.test\",\"fullName\":\"Khách Di Động\"}; mật khẩu Customer@123; lưu accessToken trong phản hồi vào {{token}}",
+      "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+      "App đang đăng nhập bằng tc.mobc018@shopqa.test / Customer@123",
+      "Chuẩn bị giỏ: với từng sản phẩm gọi POST http://localhost:4000/api/v1/cart/items, header Authorization: Bearer {{token}}, body {\"productId\":<id>,\"quantity\":<số lượng>}: AC-003 (id 14) số lượng 2, AC-004 (id 15) số lượng 1",
+      "App đang ở tab \"Giỏ hàng\", thấy 2 dòng"
+    ],
+    "steps": [
+      "Chạy docker stop shopqa-backend, chạm \"+\" của AC-003",
+      "Chọn tab \"Trang chủ\" rồi \"Giỏ hàng\"",
+      "Chạy docker start shopqa-backend, chờ 10 giây, kéo xuống để tải lại"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "Có \"Không kết nối được máy chủ. Vui lòng kiểm tra mạng và thử lại\"; số lượng vẫn là 2"
+      },
+      {
+        "step": 2,
+        "text": "2 dòng vẫn còn, đầu màn hình có thông báo lỗi"
+      },
+      {
+        "step": 3,
+        "text": "Hết thông báo lỗi; số lượng AC-003 là 2"
+      }
+    ],
+    "id": "TC-MOBC-018"
+  },
+  {
+    "module": "App mobile – Giỏ hàng",
+    "platform": "iOS, Android",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Edge case",
+    "technique": "Giá trị biên",
+    "automation": "Cần tự động hóa",
+    "layer": "E2E",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Senior",
+    "skills": "Chuẩn bị dữ liệu bằng SQL",
+    "catchesBugs": [],
+    "title": "Tồn kho tụt từ nhiều xuống 2 khi giỏ đang có 8 - Chạm nút giảm một lần - Về thẳng 2, thanh toán được",
+    "req": "REQ-MOB-26, REQ-CART-05, REQ-CART-07",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Tạo user: POST http://localhost:4000/api/v1/test/users (header X-Test-Key: qa-secret-key) body {\"email\":\"tc.mobc019@shopqa.test\",\"fullName\":\"Khách Di Động\"}; mật khẩu Customer@123; lưu accessToken trong phản hồi vào {{token}}",
+      "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+      "App đang đăng nhập bằng tc.mobc019@shopqa.test / Customer@123",
+      "Chuẩn bị giỏ: với từng sản phẩm gọi POST http://localhost:4000/api/v1/cart/items, header Authorization: Bearer {{token}}, body {\"productId\":<id>,\"quantity\":<số lượng>}: AC-003 (id 14) số lượng 8, AC-006 (id 17) số lượng 1",
+      "Mở Adminer http://localhost:8080 (hệ PostgreSQL, tài khoản trong README), chạy: UPDATE products SET stock=2 WHERE id=14; UPDATE products SET stock=0 WHERE id=17;"
+    ],
+    "steps": [
+      "Chọn tab \"Giỏ hàng\"",
+      "Chạm \"−\" của AC-003 một lần",
+      "Chọn \"Xóa\" ở dòng AC-006"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "AC-003 số lượng 8, có \"Không đủ hàng (còn 2)\", \"−\" bấm được, \"+\" bị khóa; AC-006 có \"Không đủ hàng (còn 0)\", \"−\" và \"+\" đều bị khóa"
+      },
+      {
+        "step": 2,
+        "text": "Số lượng AC-003 là 2, dòng này hết cảnh báo, thành tiền 198.000 ₫; không có thông báo lỗi"
+      },
+      {
+        "step": 3,
+        "text": "Còn 1 dòng, \"Thanh toán\" bấm được"
+      }
+    ],
+    "id": "TC-MOBC-019"
+  },
+  {
+    "module": "App mobile – Giỏ hàng",
+    "platform": "iOS, Android",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Edge case",
+    "technique": "Đoán lỗi",
+    "automation": "Manual",
+    "layer": "",
+    "suite": "Regression",
+    "noAutoReason": "Cần proxy làm chậm riêng một phản hồi",
+    "notes": "",
+    "level": "Lead",
+    "skills": "Thứ tự phản hồi, race condition ở phía app",
+    "catchesBugs": [],
+    "title": "Phản hồi của thao tác thêm về chậm - Thêm tiếp sản phẩm khác - Giỏ cuối cùng đủ cả hai, số trên tab đúng",
+    "req": "REQ-MOB-24, REQ-MOB-22",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Tạo user: POST http://localhost:4000/api/v1/test/users (header X-Test-Key: qa-secret-key) body {\"email\":\"tc.mobc020@shopqa.test\",\"fullName\":\"Khách Di Động\"}; mật khẩu Customer@123; lưu accessToken trong phản hồi vào {{token}}",
+      "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+      "App đang đăng nhập bằng tc.mobc020@shopqa.test / Customer@123",
+      "Mở log backend: docker logs -f shopqa-backend (mỗi dòng là một request: phương thức, đường dẫn, mã HTTP)",
+      "Cài Charles, Proxyman hoặc mitmproxy; đặt proxy trên điện thoại trỏ về máy tính"
+    ],
+    "steps": [
+      "Tạo luật trên proxy: làm chậm 3 giây phản hồi của lần POST /api/v1/cart/items đầu tiên",
+      "Tìm \"AC-00\", chạm \"Thêm vào giỏ\" của hai sản phẩm khác nhau liên tiếp",
+      "Chờ 5 giây, xem số trên tab và mở tab \"Giỏ hàng\""
+    ],
+    "expected": [
+      {
+        "step": 2,
+        "text": "Cả hai nút đều nhận cú chạm"
+      },
+      {
+        "step": 3,
+        "text": "Tab có số 2, giỏ có đủ 2 sản phẩm; log có 2 dòng POST, dòng thứ hai chỉ xuất hiện sau khi lần đầu xong"
+      }
+    ],
+    "id": "TC-MOBC-020"
+  }
+]

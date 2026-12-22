@@ -1,0 +1,940 @@
+[
+  {
+    "module": "App mobile – Đơn hàng",
+    "platform": "iOS, Android",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Use case",
+    "automation": "Cần tự động hóa",
+    "layer": "UI",
+    "suite": "Smoke, Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Junior",
+    "skills": "Đối chiếu dữ liệu mẫu",
+    "catchesBugs": [],
+    "title": "Khách có đơn hàng - Mở tab Đơn hàng - Đơn mới nhất ở trên, đủ thông tin mỗi đơn",
+    "req": "REQ-MOB-35, REQ-ORD-09, REQ-ORD-13",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+      "App đang đăng nhập bằng customer01@shopqa.test / Customer@123"
+    ],
+    "steps": [
+      "Mở tab \"Đơn hàng\"",
+      "Xem từng đơn và cuối danh sách"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "Có 5 đơn, mới nhất trước, tổng tiền lần lượt: 650.000 ₫, 507.000 ₫, 549.000 ₫, 350.000 ₫, 725.000 ₫"
+      },
+      {
+        "step": 2,
+        "text": "Mỗi đơn có mã, nhãn trạng thái, ngày đặt dạng dd/MM/yyyy HH:mm, số sản phẩm, tổng tiền; đơn 507.000 ₫ ghi \"2 sản phẩm\"; cuối danh sách có \"Đã hiện hết 5 đơn hàng\""
+      }
+    ],
+    "id": "TC-MOBD-001"
+  },
+  {
+    "module": "App mobile – Đơn hàng",
+    "platform": "iOS, Android",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Use case",
+    "automation": "Cần tự động hóa",
+    "layer": "UI",
+    "suite": "Smoke, Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Junior",
+    "skills": "Đối chiếu số tiền",
+    "catchesBugs": [],
+    "title": "Khách đang xem danh sách - Mở chi tiết đơn Đã xác nhận - Sản phẩm, địa chỉ, tiền và lịch sử đúng",
+    "req": "REQ-MOB-39, REQ-ORD-14",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+      "App đang đăng nhập bằng customer01@shopqa.test / Customer@123"
+    ],
+    "steps": [
+      "Mở tab \"Đơn hàng\"",
+      "Chọn đơn \"Đã xác nhận\" (507.000 ₫)",
+      "Cuộn tới cuối trang"
+    ],
+    "expected": [
+      {
+        "step": 2,
+        "text": "Mã đơn trùng với đơn đã chọn, trạng thái \"Đã xác nhận\"; có 2 sản phẩm: \"Bình giữ nhiệt 500ml\" 189.000 ₫ × 2, thành tiền 378.000 ₫; \"Cáp USB-C bện dù 1m\" 99.000 ₫ × 1, thành tiền 99.000 ₫"
+      },
+      {
+        "step": 3,
+        "text": "Người nhận Nguyễn Văn An – 0912345601; \"Thanh toán khi nhận hàng (COD)\"; Tạm tính 477.000 ₫, Phí vận chuyển 30.000 ₫, Tổng thanh toán 507.000 ₫; lịch sử có 1 dòng \"Đã xác nhận\"; nút \"Hủy đơn\" ở cuối màn hình"
+      }
+    ],
+    "id": "TC-MOBD-002"
+  },
+  {
+    "module": "App mobile – Đơn hàng",
+    "platform": "iOS, Android",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Use case",
+    "automation": "Cần tự động hóa",
+    "layer": "UI",
+    "suite": "Smoke, Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Junior",
+    "skills": "Luồng nghiệp vụ chính",
+    "catchesBugs": [],
+    "title": "Khách có đơn Đã xác nhận - Hủy đơn với lý do hợp lệ - Đơn chuyển Đã hủy ở chi tiết và danh sách",
+    "req": "REQ-MOB-41, REQ-ORD-11",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+      "App đang đăng nhập bằng customer01@shopqa.test / Customer@123"
+    ],
+    "steps": [
+      "Mở tab \"Đơn hàng\", chọn đơn \"Đã xác nhận\" (507.000 ₫)",
+      "Chọn \"Hủy đơn\"",
+      "Nhập \"Đổi ý không mua nữa\", chọn \"Xác nhận hủy\"",
+      "Quay lại danh sách"
+    ],
+    "expected": [
+      {
+        "step": 2,
+        "text": "Mở hộp thoại \"Hủy đơn <mã đơn>\" với ô \"Lý do hủy\", nút \"Đóng\" và \"Xác nhận hủy\""
+      },
+      {
+        "step": 3,
+        "text": "Có \"Đã hủy đơn hàng\"; trạng thái \"Đã hủy\"; có \"Lý do hủy: Đổi ý không mua nữa\"; hết nút \"Hủy đơn\"; lịch sử thêm dòng \"Đã hủy\""
+      },
+      {
+        "step": 4,
+        "text": "Đơn 507.000 ₫ có nhãn \"Đã hủy\""
+      }
+    ],
+    "id": "TC-MOBD-003"
+  },
+  {
+    "module": "App mobile – Đơn hàng",
+    "platform": "iOS, Android",
+    "data": "",
+    "priority": "Trung bình",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Use case",
+    "automation": "Cần tự động hóa",
+    "layer": "UI",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Junior",
+    "skills": "Bỏ dở thao tác",
+    "catchesBugs": [],
+    "title": "Khách mở hộp thoại hủy - Bấm Đóng - Đơn không bị hủy",
+    "req": "REQ-MOB-41",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+      "App đang đăng nhập bằng customer01@shopqa.test / Customer@123"
+    ],
+    "steps": [
+      "Mở tab \"Đơn hàng\", chọn đơn \"Đã xác nhận\" (507.000 ₫), chọn \"Hủy đơn\"",
+      "Nhập \"Đổi ý không mua nữa\", chọn \"Đóng\""
+    ],
+    "expected": [
+      {
+        "step": 2,
+        "text": "Hộp thoại đóng; trạng thái vẫn \"Đã xác nhận\", vẫn có nút \"Hủy đơn\""
+      }
+    ],
+    "id": "TC-MOBD-004"
+  },
+  {
+    "module": "App mobile – Đơn hàng",
+    "platform": "iOS, Android",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Phân vùng tương đương",
+    "automation": "Cần tự động hóa",
+    "layer": "UI",
+    "suite": "Smoke, Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Junior",
+    "skills": "Bộ lọc",
+    "catchesBugs": [],
+    "title": "Khách đang xem mọi đơn - Chạm từng trạng thái - Danh sách chỉ còn đơn đúng trạng thái",
+    "req": "REQ-MOB-37",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+      "App đang đăng nhập bằng customer01@shopqa.test / Customer@123"
+    ],
+    "steps": [
+      "Mở tab \"Đơn hàng\"",
+      "Chọn \"Đang giao\"",
+      "Chọn \"Đã giao\"",
+      "Chọn \"Tất cả\""
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "\"Tất cả\" đang được chọn"
+      },
+      {
+        "step": 2,
+        "text": "Chỉ có đơn 549.000 ₫, nhãn \"Đang giao\""
+      },
+      {
+        "step": 3,
+        "text": "Chỉ có đơn 725.000 ₫, nhãn \"Đã giao\""
+      },
+      {
+        "step": 4,
+        "text": "Có lại 5 đơn"
+      }
+    ],
+    "id": "TC-MOBD-005"
+  },
+  {
+    "module": "App mobile – Đơn hàng",
+    "platform": "iOS, Android",
+    "data": "",
+    "priority": "Trung bình",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Use case",
+    "automation": "Cần tự động hóa",
+    "layer": "UI",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Junior",
+    "skills": "Trạng thái rỗng",
+    "catchesBugs": [],
+    "title": "Khách vừa đăng ký chưa có đơn - Mở tab Đơn hàng - Có lời nhắc và nút mua sắm",
+    "req": "REQ-MOB-36",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Tạo user: POST http://localhost:4000/api/v1/test/users (header X-Test-Key: qa-secret-key) body {\"email\":\"tc.mobd006@shopqa.test\",\"fullName\":\"Khách Di Động\"}; mật khẩu Customer@123",
+      "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+      "App đang đăng nhập bằng tc.mobd006@shopqa.test / Customer@123"
+    ],
+    "steps": [
+      "Mở tab \"Đơn hàng\"",
+      "Chọn \"Tiếp tục mua sắm\""
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "Có \"Bạn chưa có đơn hàng nào\""
+      },
+      {
+        "step": 2,
+        "text": "Mở tab Sản phẩm"
+      }
+    ],
+    "id": "TC-MOBD-006"
+  },
+  {
+    "module": "App mobile – Đơn hàng",
+    "platform": "iOS, Android",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Use case",
+    "automation": "Cần tự động hóa",
+    "layer": "UI",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Junior",
+    "skills": "Phân quyền xem dữ liệu",
+    "catchesBugs": [],
+    "title": "Khách chưa đăng nhập - Mở tab Đơn hàng và đăng nhập - Thấy đơn của mình",
+    "req": "REQ-MOB-35",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+      "App đang ở trạng thái chưa đăng nhập (nếu đã đăng nhập: tab Tài khoản > \"Đăng xuất\")"
+    ],
+    "steps": [
+      "Mở tab \"Đơn hàng\"",
+      "Chọn \"Đăng nhập\", đăng nhập bằng customer01@shopqa.test / Customer@123"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "Có \"Bạn chưa đăng nhập\" và nút \"Đăng nhập\"; không hiện đơn nào"
+      },
+      {
+        "step": 2,
+        "text": "Quay lại tab Đơn hàng, có 5 đơn"
+      }
+    ],
+    "id": "TC-MOBD-007"
+  },
+  {
+    "module": "App mobile – Đơn hàng",
+    "platform": "iOS, Android",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Negative",
+    "technique": "Giá trị biên",
+    "automation": "Cần tự động hóa",
+    "layer": "UI",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Mid",
+    "skills": "Giá trị biên",
+    "catchesBugs": [],
+    "title": "Khách nhập lý do hủy ở các biên độ dài - Xác nhận hủy - Dưới 5 và trên 200 ký tự bị chặn",
+    "req": "REQ-MOB-41, REQ-ORD-11",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+      "App đang đăng nhập bằng customer01@shopqa.test / Customer@123",
+      "Mở log backend: docker logs -f shopqa-backend (mỗi dòng là một request: phương thức, đường dẫn, mã HTTP)"
+    ],
+    "steps": [
+      "Mở tab \"Đơn hàng\", chọn đơn \"Đã xác nhận\" (507.000 ₫), chọn \"Hủy đơn\"",
+      "Để trống, chọn \"Xác nhận hủy\"",
+      "Nhập \"abcd\" kèm 3 khoảng trắng ở cuối, chọn \"Xác nhận hủy\"",
+      "Dán chuỗi 201 ký tự \"a\" thay cho nội dung cũ, chọn \"Xác nhận hủy\"; xem log",
+      "Xóa 1 ký tự để còn 200, chọn \"Xác nhận hủy\""
+    ],
+    "expected": [
+      {
+        "step": 2,
+        "text": "Dưới ô có \"Lý do hủy từ 5–200 ký tự\""
+      },
+      {
+        "step": 3,
+        "text": "Vẫn có lỗi trên"
+      },
+      {
+        "step": 4,
+        "text": "Vẫn có lỗi trên; log không có dòng POST nào có đuôi /cancel"
+      },
+      {
+        "step": 5,
+        "text": "Có \"Đã hủy đơn hàng\", lý do hiện đủ 200 ký tự"
+      }
+    ],
+    "id": "TC-MOBD-008"
+  },
+  {
+    "module": "App mobile – Đơn hàng",
+    "platform": "iOS, Android",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Bảng quyết định",
+    "automation": "Cần tự động hóa",
+    "layer": "UI",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Mid",
+    "skills": "Bảng quyết định",
+    "catchesBugs": [],
+    "title": "Khách mở đơn ở từng trạng thái - Xem cuối màn hình - Chỉ đơn Chờ thanh toán và Đã xác nhận có nút Hủy đơn",
+    "req": "REQ-MOB-41, REQ-MOB-39, REQ-ORD-11",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+      "App đang đăng nhập bằng customer01@shopqa.test / Customer@123",
+      "Làm trong 15 phút sau khi reset, vì đơn Chờ thanh toán quá hạn sẽ tự hủy"
+    ],
+    "steps": [
+      "Mở tab \"Đơn hàng\", lần lượt mở từng đơn trong 5 đơn"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "Đơn 650.000 ₫ (Chờ thanh toán) và 507.000 ₫ (Đã xác nhận) có nút \"Hủy đơn\"; đơn Đang giao, Đã giao, Đã hủy không có. Chỉ đơn Chờ thanh toán có thêm nút \"Thanh toán ngay\" và thông báo hạn thanh toán"
+      }
+    ],
+    "id": "TC-MOBD-009"
+  },
+  {
+    "module": "App mobile – Đơn hàng",
+    "platform": "iOS, Android",
+    "data": "",
+    "priority": "Trung bình",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Phân vùng tương đương",
+    "automation": "Cần tự động hóa",
+    "layer": "UI",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Mid",
+    "skills": "Dữ liệu tùy chọn",
+    "catchesBugs": [],
+    "title": "Khách mở đơn có mã giảm giá, đơn cũ chưa tính VAT và đơn đã hủy - Xem tiền và lý do - Chỉ hiện phần có dữ liệu",
+    "req": "REQ-MOB-39",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+      "App đang đăng nhập bằng customer01@shopqa.test / Customer@123"
+    ],
+    "steps": [
+      "Mở tab \"Đơn hàng\", mở đơn 725.000 ₫",
+      "Quay lại, mở đơn 350.000 ₫"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "Tạm tính 750.000 ₫, \"Giảm giá (MOTLAN)\" -25.000 ₫, Phí vận chuyển \"Miễn phí\", Tổng thanh toán 725.000 ₫; không có dòng VAT; lịch sử theo thứ tự: Đã xác nhận, Đang giao, Đã giao"
+      },
+      {
+        "step": 2,
+        "text": "Có \"Lý do hủy: Khách đặt nhầm sản phẩm\" và ghi chú \"Giao giờ hành chính\"; không có dòng Giảm giá"
+      }
+    ],
+    "id": "TC-MOBD-010"
+  },
+  {
+    "module": "App mobile – Đơn hàng",
+    "platform": "iOS, Android",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Bảng quyết định",
+    "automation": "Cần tự động hóa",
+    "layer": "UI",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "Đơn 650.000 ₫ cũng thành \"Đã hủy\" nếu đã quá 15 phút sau khi reset.",
+    "level": "Mid",
+    "skills": "Bộ chọn ngày của iOS và Android",
+    "catchesBugs": [],
+    "title": "Khách chọn khoảng ngày - Lọc cùng trạng thái, rồi Xóa ngày - Kết quả thỏa cả hai điều kiện",
+    "req": "REQ-MOB-38, REQ-MOB-37",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+      "App đang đăng nhập bằng customer01@shopqa.test / Customer@123"
+    ],
+    "steps": [
+      "Mở tab \"Đơn hàng\"",
+      "Chọn \"Từ ngày\": 15 ngày trước hôm nay; \"Đến ngày\": hôm nay",
+      "Chọn trạng thái \"Đã hủy\"",
+      "Chọn \"Xóa ngày\""
+    ],
+    "expected": [
+      {
+        "step": 2,
+        "text": "Hai ô hiện ngày dạng dd/MM/yyyy; còn 4 đơn, không có đơn 725.000 ₫"
+      },
+      {
+        "step": 3,
+        "text": "Có đơn 350.000 ₫, không có đơn Đã xác nhận và Đang giao"
+      },
+      {
+        "step": 4,
+        "text": "Hai ô về \"Chọn ngày\"; \"Đã hủy\" vẫn được chọn"
+      }
+    ],
+    "id": "TC-MOBD-011"
+  },
+  {
+    "module": "App mobile – Đơn hàng",
+    "platform": "iOS, Android",
+    "data": "",
+    "priority": "Trung bình",
+    "testType": "Chức năng",
+    "scenarioType": "Negative",
+    "technique": "Đoán lỗi",
+    "automation": "Cần tự động hóa",
+    "layer": "UI",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Mid",
+    "skills": "Kiểm tra dữ liệu ở client",
+    "catchesBugs": [],
+    "title": "Khách mở bộ chọn ngày rồi hủy, sau đó chọn ngày ngược - Xem danh sách - Giữ ngày cũ, báo lỗi khi ngày sai",
+    "req": "REQ-MOB-38",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+      "App đang đăng nhập bằng customer01@shopqa.test / Customer@123",
+      "Mở log backend: docker logs -f shopqa-backend (mỗi dòng là một request: phương thức, đường dẫn, mã HTTP)"
+    ],
+    "steps": [
+      "Mở tab \"Đơn hàng\", chọn \"Từ ngày\", chọn một ngày khác rồi bấm \"Hủy\"",
+      "Chọn \"Từ ngày\": hôm nay",
+      "Chọn \"Đến ngày\": hôm qua; xem log"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "Ô vẫn là \"Chọn ngày\", danh sách không đổi"
+      },
+      {
+        "step": 3,
+        "text": "Có \"Ngày bắt đầu không được sau ngày kết thúc\", không hiện đơn; log không có yêu cầu /api/v2/orders mới"
+      }
+    ],
+    "id": "TC-MOBD-012"
+  },
+  {
+    "module": "App mobile – Đơn hàng",
+    "platform": "iOS, Android",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Use case",
+    "automation": "Cần tự động hóa",
+    "layer": "E2E",
+    "suite": "Smoke, Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Mid",
+    "skills": "Điều hướng giữa các màn hình",
+    "catchesBugs": [],
+    "title": "Khách vừa đặt hàng COD - Chọn Xem đơn hàng - Mở đúng đơn vừa đặt",
+    "req": "REQ-MOB-33, REQ-MOB-39",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+      "App đang đăng nhập bằng customer01@shopqa.test / Customer@123"
+    ],
+    "steps": [
+      "Tab \"Sản phẩm\", tìm \"AC-003\", chọn \"Thêm vào giỏ\"",
+      "Tab \"Giỏ hàng\", chọn \"Thanh toán\", chọn \"Đặt hàng\"; ghi lại mã đơn",
+      "Chọn \"Xem đơn hàng\"",
+      "Chọn nút quay lại, mở tab \"Đơn hàng\""
+    ],
+    "expected": [
+      {
+        "step": 3,
+        "text": "Mở \"Chi tiết đơn hàng\", mã trùng bước 2, trạng thái \"Đã xác nhận\""
+      },
+      {
+        "step": 4,
+        "text": "Không quay lại form đặt hàng; đơn mới ở đầu danh sách"
+      }
+    ],
+    "id": "TC-MOBD-013"
+  },
+  {
+    "module": "App mobile – Đơn hàng",
+    "platform": "iOS, Android",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Edge case",
+    "technique": "Giá trị biên",
+    "automation": "Cần tự động hóa",
+    "layer": "E2E",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Senior",
+    "skills": "Phân trang bằng cursor",
+    "catchesBugs": [],
+    "title": "Khách có 45 đơn - Cuộn hết danh sách, mở một đơn ở cuối rồi quay lại - Không trùng, không sót, giữ vị trí cuộn",
+    "req": "REQ-MOB-35, REQ-MOB-36, REQ-APV-12",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Tạo user: POST http://localhost:4000/api/v1/test/users (header X-Test-Key: qa-secret-key) body {\"email\":\"tc.mobd014@shopqa.test\",\"fullName\":\"Khách Di Động\"}; mật khẩu Customer@123",
+      "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+      "App đang đăng nhập bằng tc.mobd014@shopqa.test / Customer@123",
+      "Mở Adminer http://localhost:8080 (hệ PostgreSQL, tài khoản trong README), mục SQL command",
+      "Chạy SQL tạo đơn: WITH o AS (INSERT INTO orders(code,user_id,status,payment_method,subtotal,total,shipping_address,created_at) SELECT 'SQMOBD14'||lpad(i::text,3,'0'),(SELECT id FROM users WHERE email='tc.mobd014@shopqa.test'),'DELIVERED','COD',99000,99000,'{\"receiverName\":\"Trần Bình\",\"phone\":\"0912345678\",\"street\":\"12 Lê Lợi\",\"ward\":\"Phường 1\",\"district\":\"Quận 1\",\"city\":\"Hà Nội\"}',now()-i*interval '1 hour' FROM generate_series(1,45) i RETURNING id) INSERT INTO order_items(order_id,product_id,product_name,sku,unit_price,quantity,line_total) SELECT id,14,'Cáp USB-C bện dù 1m','AC-003',99000,1,99000 FROM o",
+      "Mở log backend: docker logs -f shopqa-backend (mỗi dòng là một request: phương thức, đường dẫn, mã HTTP)"
+    ],
+    "steps": [
+      "Mở tab \"Đơn hàng\"",
+      "Cuộn chậm tới cuối, ghi lại các mã đơn; xem log",
+      "Mở đơn cuối cùng, chọn nút quay lại"
+    ],
+    "expected": [
+      {
+        "step": 2,
+        "text": "Đủ 45 mã từ SQMOBD14001 đến SQMOBD14045, không trùng; có \"Đã hiện hết 45 đơn hàng\"; log có đúng 3 yêu cầu GET /api/v2/orders: 1 không có cursor, 2 có cursor"
+      },
+      {
+        "step": 3,
+        "text": "Vẫn ở cuối danh sách, đủ 45 đơn"
+      }
+    ],
+    "id": "TC-MOBD-014"
+  },
+  {
+    "module": "App mobile – Đơn hàng",
+    "platform": "iOS, Android",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Edge case",
+    "technique": "Giá trị biên",
+    "automation": "Manual",
+    "layer": "",
+    "suite": "Regression",
+    "noAutoReason": "Cần đổi múi giờ của điện thoại",
+    "notes": "",
+    "level": "Senior",
+    "skills": "Múi giờ, biên ngày",
+    "catchesBugs": [],
+    "title": "Đơn đặt lúc 23:59:59 và 00:00:00 giờ Việt Nam - Lọc đúng một ngày - Mỗi đơn thuộc đúng ngày của nó",
+    "req": "REQ-MOB-38, REQ-ORD-13",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Tạo user: POST http://localhost:4000/api/v1/test/users (header X-Test-Key: qa-secret-key) body {\"email\":\"tc.mobd015@shopqa.test\",\"fullName\":\"Khách Di Động\"}; mật khẩu Customer@123",
+      "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+      "App đang đăng nhập bằng tc.mobd015@shopqa.test / Customer@123",
+      "Mở Adminer http://localhost:8080 (hệ PostgreSQL, tài khoản trong README), mục SQL command",
+      "Chạy SQL tạo đơn: WITH o AS (INSERT INTO orders(code,user_id,status,payment_method,subtotal,total,shipping_address,created_at) SELECT 'SQMOBD15'||lpad(i::text,3,'0'),(SELECT id FROM users WHERE email='tc.mobd015@shopqa.test'),'DELIVERED','COD',99000,99000,'{\"receiverName\":\"Trần Bình\",\"phone\":\"0912345678\",\"street\":\"12 Lê Lợi\",\"ward\":\"Phường 1\",\"district\":\"Quận 1\",\"city\":\"Hà Nội\"}',(ARRAY['2026-01-10T16:59:59Z','2026-01-10T17:00:00Z']::timestamptz[])[i] FROM generate_series(1,2) i RETURNING id) INSERT INTO order_items(order_id,product_id,product_name,sku,unit_price,quantity,line_total) SELECT id,14,'Cáp USB-C bện dù 1m','AC-003',99000,1,99000 FROM o"
+    ],
+    "steps": [
+      "Mở tab \"Đơn hàng\"",
+      "Chọn \"Từ ngày\" và \"Đến ngày\": 10/01/2026",
+      "Đổi \"Đến ngày\" rồi \"Từ ngày\" thành 11/01/2026",
+      "Đổi múi giờ của điện thoại sang GMT+9 (Tokyo), mở lại app và tab \"Đơn hàng\""
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "SQMOBD15001 hiện 10/01/2026 23:59; SQMOBD15002 hiện 11/01/2026 00:00"
+      },
+      {
+        "step": 2,
+        "text": "Chỉ có SQMOBD15001"
+      },
+      {
+        "step": 3,
+        "text": "Chỉ có SQMOBD15002"
+      },
+      {
+        "step": 4,
+        "text": "Ngày giờ của hai đơn không đổi"
+      }
+    ],
+    "id": "TC-MOBD-015"
+  },
+  {
+    "module": "App mobile – Đơn hàng",
+    "platform": "iOS, Android",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Edge case",
+    "technique": "Đoán lỗi",
+    "automation": "Cần tự động hóa",
+    "layer": "UI",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Senior",
+    "skills": "Chạm liên tiếp, đối chiếu tồn kho",
+    "catchesBugs": [],
+    "title": "Khách chạm Xác nhận hủy nhiều lần thật nhanh - Hủy đơn - Chỉ một yêu cầu, tồn kho chỉ hoàn một lần",
+    "req": "REQ-MOB-41, REQ-ORD-11",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+      "App đang đăng nhập bằng customer01@shopqa.test / Customer@123",
+      "Mở log backend: docker logs -f shopqa-backend (mỗi dòng là một request: phương thức, đường dẫn, mã HTTP)",
+      "Ghi lại inventory.quantity của AC-003: GET http://localhost:4000/api/v2/products/14"
+    ],
+    "steps": [
+      "Mở tab \"Đơn hàng\", chọn đơn \"Đã xác nhận\" (507.000 ₫), chọn \"Hủy đơn\", nhập \"Đổi ý không mua nữa\"",
+      "Chạm \"Xác nhận hủy\" 3 lần trong khoảng 0,3 giây; xem log",
+      "Gọi lại API sản phẩm ở điều kiện tiên quyết"
+    ],
+    "expected": [
+      {
+        "step": 2,
+        "text": "Log có đúng 1 dòng POST có đuôi /cancel; đơn \"Đã hủy\""
+      },
+      {
+        "step": 3,
+        "text": "Tồn kho tăng đúng 1"
+      }
+    ],
+    "id": "TC-MOBD-016"
+  },
+  {
+    "module": "App mobile – Đơn hàng",
+    "platform": "iOS, Android",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Negative",
+    "technique": "Chuyển trạng thái",
+    "automation": "Cần tự động hóa",
+    "layer": "E2E",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Senior",
+    "skills": "Xung đột giữa hai người dùng",
+    "catchesBugs": [],
+    "title": "Nhân viên chuyển đơn sang Đang giao khi khách đang nhập lý do - Xác nhận hủy - Bị từ chối, chi tiết cập nhật",
+    "req": "REQ-MOB-41, REQ-ORD-10",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+      "App đang đăng nhập bằng customer01@shopqa.test / Customer@123",
+      "Đăng nhập admin@shopqa.test / Admin@123 bằng POST http://localhost:4000/api/v1/auth/login; lưu accessToken vào {{tokenA}}"
+    ],
+    "steps": [
+      "Mở tab \"Đơn hàng\", chọn đơn \"Đã xác nhận\" (507.000 ₫), chọn \"Hủy đơn\", nhập \"Đổi ý không mua nữa\"",
+      "Gọi PATCH http://localhost:4000/api/v1/admin/orders/<mã đơn>/status, header Authorization: Bearer {{tokenA}}, body {\"status\":\"SHIPPING\"}",
+      "Chọn \"Xác nhận hủy\"",
+      "Quay lại danh sách"
+    ],
+    "expected": [
+      {
+        "step": 3,
+        "text": "Hộp thoại đóng; có \"Không thể chuyển đơn từ \"Đang giao\" sang \"Đã hủy\"\"; trạng thái \"Đang giao\"; hết nút \"Hủy đơn\""
+      },
+      {
+        "step": 4,
+        "text": "Đơn có nhãn \"Đang giao\""
+      }
+    ],
+    "id": "TC-MOBD-017"
+  },
+  {
+    "module": "App mobile – Đơn hàng",
+    "platform": "iOS, Android",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Negative",
+    "technique": "Chuyển trạng thái",
+    "automation": "Manual",
+    "layer": "",
+    "suite": "Regression",
+    "noAutoReason": "Cần tắt, bật backend giữa các bước",
+    "notes": "",
+    "level": "Senior",
+    "skills": "Kiểm thử mất mạng",
+    "catchesBugs": [],
+    "title": "Backend tắt khi xem và hủy đơn - Thử lại sau khi có mạng - Giữ nội dung và lý do đã nhập",
+    "req": "REQ-MOB-36, REQ-MOB-40, REQ-MOB-41",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+      "App đang đăng nhập bằng customer01@shopqa.test / Customer@123",
+      "Mở tab \"Đơn hàng\", thấy 5 đơn"
+    ],
+    "steps": [
+      "Chạy docker stop shopqa-backend, chọn đơn 725.000 ₫",
+      "Chạy docker start shopqa-backend, chờ 10 giây, chọn \"Thử lại\"",
+      "Quay lại, chọn đơn \"Đã xác nhận\" (507.000 ₫), chọn \"Hủy đơn\", nhập \"Đổi ý không mua nữa\"; chạy docker stop shopqa-backend; chọn \"Xác nhận hủy\"",
+      "Chọn \"Đóng\", kéo xuống để tải lại",
+      "Chạy docker start shopqa-backend, chờ 10 giây, hủy lại đơn với cùng lý do"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "Có \"Không kết nối được máy chủ. Vui lòng kiểm tra mạng và thử lại\" và nút \"Thử lại\""
+      },
+      {
+        "step": 2,
+        "text": "Hiện chi tiết đơn 725.000 ₫"
+      },
+      {
+        "step": 3,
+        "text": "Hộp thoại vẫn mở, có \"Không kết nối được máy chủ. Vui lòng kiểm tra mạng và thử lại\", lý do còn nguyên"
+      },
+      {
+        "step": 4,
+        "text": "Chi tiết đơn vẫn hiện, phía trên có thông báo lỗi"
+      },
+      {
+        "step": 5,
+        "text": "Có \"Đã hủy đơn hàng\"; hết thông báo lỗi"
+      }
+    ],
+    "id": "TC-MOBD-018"
+  },
+  {
+    "module": "App mobile – Đơn hàng",
+    "platform": "iOS, Android",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Bảo mật",
+    "scenarioType": "Negative",
+    "technique": "Đoán lỗi",
+    "automation": "Cần tự động hóa",
+    "layer": "UI",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Senior",
+    "skills": "Kiểm tra quyền truy cập (IDOR), deep link",
+    "catchesBugs": [],
+    "title": "Khách mở đơn của người khác bằng đường dẫn - Xem màn hình - Không lộ thông tin đơn",
+    "req": "REQ-MOB-40, REQ-ORD-13",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Tạo user: POST http://localhost:4000/api/v1/test/users (header X-Test-Key: qa-secret-key) body {\"email\":\"tc.mobd019@shopqa.test\",\"fullName\":\"Khách Di Động\"}; mật khẩu Customer@123",
+      "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+      "App đang đăng nhập bằng tc.mobd019@shopqa.test / Customer@123",
+      "Lấy mã một đơn của customer01@shopqa.test: đăng nhập tài khoản đó bằng POST http://localhost:4000/api/v1/auth/login, gọi GET http://localhost:4000/api/v2/orders"
+    ],
+    "steps": [
+      "Mở đường dẫn exp://<IP máy tính>:8081/--/orders/<mã đơn>: Android dùng adb shell am start -a android.intent.action.VIEW -d \"<đường dẫn>\"; iPhone dán vào Safari",
+      "Chọn \"Xem đơn hàng của tôi\""
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "Có \"Không tìm thấy đơn hàng\"; không hiện tên người nhận, địa chỉ, sản phẩm"
+      },
+      {
+        "step": 2,
+        "text": "Mở tab Đơn hàng, có \"Bạn chưa có đơn hàng nào\""
+      }
+    ],
+    "id": "TC-MOBD-019"
+  },
+  {
+    "module": "App mobile – Đơn hàng",
+    "platform": "iOS, Android",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Edge case",
+    "technique": "Đoán lỗi",
+    "automation": "Cần tự động hóa",
+    "layer": "E2E",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "Bước 2 giả lập lần gửi đầu đã tới máy chủ nhưng phản hồi bị mất.",
+    "level": "Lead",
+    "skills": "Phân tích trạng thái không chắc chắn",
+    "catchesBugs": [],
+    "title": "Đơn đã hủy ở lần gửi trước nhưng app không biết - Xác nhận hủy lại - App báo đã hủy, không báo lỗi",
+    "req": "REQ-MOB-41",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+      "App đang đăng nhập bằng customer01@shopqa.test / Customer@123",
+      "Lấy {{token}}: POST http://localhost:4000/api/v1/auth/login body {\"email\":\"customer01@shopqa.test\",\"password\":\"Customer@123\"}, dùng accessToken trong phản hồi"
+    ],
+    "steps": [
+      "Mở tab \"Đơn hàng\", chọn đơn \"Đã xác nhận\" (507.000 ₫), chọn \"Hủy đơn\", nhập \"Đổi ý không mua nữa\"",
+      "Gọi POST http://localhost:4000/api/v2/orders/<mã đơn>/cancel, header Authorization: Bearer {{token}}, body {\"reason\":\"Lần gửi trước\"}",
+      "Chọn \"Xác nhận hủy\""
+    ],
+    "expected": [
+      {
+        "step": 3,
+        "text": "Hộp thoại đóng; có \"Đơn hàng đã được hủy\"; trạng thái \"Đã hủy\", \"Lý do hủy: Lần gửi trước\"; lịch sử chỉ có 1 dòng \"Đã hủy\""
+      }
+    ],
+    "id": "TC-MOBD-020"
+  },
+  {
+    "module": "App mobile – Đơn hàng",
+    "platform": "iOS, Android",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Edge case",
+    "technique": "Đoán lỗi",
+    "automation": "Manual",
+    "layer": "",
+    "suite": "Regression",
+    "noAutoReason": "Cần proxy làm chậm riêng một yêu cầu",
+    "notes": "",
+    "level": "Lead",
+    "skills": "Phản hồi về sai thứ tự",
+    "catchesBugs": [],
+    "title": "Khách đổi trạng thái lọc liên tục khi mạng chậm - Dừng ở một trạng thái - Kết quả thuộc lựa chọn cuối",
+    "req": "REQ-MOB-37",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Tạo user: POST http://localhost:4000/api/v1/test/users (header X-Test-Key: qa-secret-key) body {\"email\":\"tc.mobd021@shopqa.test\",\"fullName\":\"Khách Di Động\"}; mật khẩu Customer@123",
+      "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+      "App đang đăng nhập bằng tc.mobd021@shopqa.test / Customer@123",
+      "Mở Adminer http://localhost:8080 (hệ PostgreSQL, tài khoản trong README), mục SQL command",
+      "Chạy SQL tạo đơn: WITH o AS (INSERT INTO orders(code,user_id,status,payment_method,subtotal,total,shipping_address,created_at) SELECT 'SQMOBD21'||lpad(i::text,3,'0'),(SELECT id FROM users WHERE email='tc.mobd021@shopqa.test'),(ARRAY['CONFIRMED','SHIPPING','DELIVERED'])[i%3+1],'COD',99000,99000,'{\"receiverName\":\"Trần Bình\",\"phone\":\"0912345678\",\"street\":\"12 Lê Lợi\",\"ward\":\"Phường 1\",\"district\":\"Quận 1\",\"city\":\"Hà Nội\"}',now()-i*interval '1 hour' FROM generate_series(1,45) i RETURNING id) INSERT INTO order_items(order_id,product_id,product_name,sku,unit_price,quantity,line_total) SELECT id,14,'Cáp USB-C bện dù 1m','AC-003',99000,1,99000 FROM o",
+      "Làm chậm mạng: đặt proxy của điện thoại vào Charles hoặc mitmproxy trên máy tính, thêm độ trễ 2 giây cho yêu cầu có status=CONFIRMED"
+    ],
+    "steps": [
+      "Mở tab \"Đơn hàng\"",
+      "Chọn \"Đã xác nhận\" rồi chọn ngay \"Đang giao\"",
+      "Chờ 5 giây"
+    ],
+    "expected": [
+      {
+        "step": 2,
+        "text": "Danh sách chuyển sang đơn \"Đang giao\""
+      },
+      {
+        "step": 3,
+        "text": "Vẫn chỉ có đơn \"Đang giao\" sau khi phản hồi chậm về tới"
+      }
+    ],
+    "id": "TC-MOBD-021"
+  },
+  {
+    "module": "App mobile – Đơn hàng",
+    "platform": "iOS, Android",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Edge case",
+    "technique": "Đoán lỗi",
+    "automation": "Manual",
+    "layer": "",
+    "suite": "Regression",
+    "noAutoReason": "Cần proxy làm chậm riêng một phản hồi",
+    "notes": "",
+    "level": "Lead",
+    "skills": "Phân trang bằng cursor, race condition ở phía app",
+    "catchesBugs": [],
+    "title": "Danh sách đang cập nhật lại vì có đơn mới - Cuộn ngay tới cuối - Đủ mọi đơn, không sót, không trùng",
+    "req": "REQ-MOB-15, REQ-MOB-35, REQ-MOB-36",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Tạo user: POST http://localhost:4000/api/v1/test/users (header X-Test-Key: qa-secret-key) body {\"email\":\"tc.mobd022@shopqa.test\",\"fullName\":\"Khách Di Động\"}; mật khẩu Customer@123; lưu accessToken trong phản hồi vào {{token}}",
+      "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+      "App đang đăng nhập bằng tc.mobd022@shopqa.test / Customer@123",
+      "Mở Adminer http://localhost:8080 (hệ PostgreSQL, tài khoản trong README), mục SQL command",
+      "Chạy SQL tạo đơn: WITH o AS (INSERT INTO orders(code,user_id,status,payment_method,subtotal,total,shipping_address,created_at) SELECT 'SQMOBD22'||lpad(i::text,3,'0'),(SELECT id FROM users WHERE email='tc.mobd022@shopqa.test'),(ARRAY['CONFIRMED','SHIPPING','DELIVERED'])[i%3+1],'COD',99000,99000,'{\"receiverName\":\"Trần Bình\",\"phone\":\"0912345678\",\"street\":\"12 Lê Lợi\",\"ward\":\"Phường 1\",\"district\":\"Quận 1\",\"city\":\"Hà Nội\"}',now()-i*interval '1 hour' FROM generate_series(1,45) i RETURNING id) INSERT INTO order_items(order_id,product_id,product_name,sku,unit_price,quantity,line_total) SELECT id,14,'Cáp USB-C bện dù 1m','AC-003',99000,1,99000 FROM o",
+      "Cài Charles, Proxyman hoặc mitmproxy; đặt proxy trên điện thoại trỏ về máy tính"
+    ],
+    "steps": [
+      "Mở tab \"Đơn hàng\", cuộn tới khi có hơn 20 đơn, chạm một đơn để mở chi tiết",
+      "Đặt thêm 1 đơn cho cùng tài khoản trên http://localhost:3000",
+      "Tạo luật trên proxy: làm chậm 4 giây phản hồi của lần GET /api/v2/orders? kế tiếp",
+      "Trên app bấm quay lại rồi cuộn ngay tới cuối",
+      "Chờ 5 giây, cuộn tiếp tới cuối"
+    ],
+    "expected": [
+      {
+        "step": 5,
+        "text": "Có \"Đã hiện hết 46 đơn hàng\"; không mã đơn nào lặp lại, đơn vừa đặt ở đầu danh sách"
+      }
+    ],
+    "id": "TC-MOBD-022"
+  }
+]

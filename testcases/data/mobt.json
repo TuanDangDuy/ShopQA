@@ -1,0 +1,643 @@
+[
+ {
+  "module": "App mobile – Thanh toán thẻ",
+  "platform": "iOS, Android",
+  "data": "",
+  "priority": "Cao",
+  "testType": "Chức năng",
+  "scenarioType": "Positive",
+  "technique": "Use case",
+  "automation": "Cần tự động hóa",
+  "layer": "E2E",
+  "suite": "Smoke, Regression",
+  "noAutoReason": "",
+  "notes": "",
+  "level": "Junior",
+  "skills": "Chuyển ngữ cảnh NATIVE_APP và WEBVIEW khi tự động hóa",
+  "catchesBugs": [],
+  "title": "Khách có giỏ hàng - Đặt hàng và trả bằng thẻ 4111 - Đơn Đã xác nhận",
+  "req": "REQ-MOB-42, REQ-MOB-43, REQ-MOB-44, REQ-PAY-03",
+  "preconditions": [
+   "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+   "Tạo user: POST http://localhost:4000/api/v1/test/users (header X-Test-Key: qa-secret-key) body {\"email\":\"tc.mobt001@shopqa.test\",\"fullName\":\"Khách Di Động\"}; mật khẩu Customer@123; lưu accessToken trong phản hồi vào {{token}}",
+   "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+   "App đang đăng nhập bằng tc.mobt001@shopqa.test / Customer@123",
+   "Chuẩn bị giỏ: với từng sản phẩm gọi POST http://localhost:4000/api/v1/cart/items, header Authorization: Bearer {{token}}, body {\"productId\":<id>,\"quantity\":<số lượng>}: AC-003 (id 14) số lượng 2, AC-004 (id 15) số lượng 1",
+   "Thêm địa chỉ theo thứ tự bằng POST http://localhost:4000/api/v1/addresses, header Authorization: Bearer {{token}}, body {\"receiverName\":\"Trần Bình\",\"phone\":\"0912345678\",\"street\":\"12 Lê Lợi\",\"ward\":\"Phường 1\",\"district\":\"Quận 1\",\"city\":<tỉnh>}: city lần lượt là \"Hà Nội\" (địa chỉ đầu là mặc định)"
+  ],
+  "steps": [
+   "Tab \"Giỏ hàng\", chọn \"Thanh toán\", chọn \"Thẻ tín dụng/ghi nợ (MockPay)\", chọn \"Đặt hàng\"",
+   "Nhập thẻ 4111 1111 1111 1111, tên NGUYEN VAN A, hết hạn 12/30, CVV 123",
+   "Chọn \"Thanh toán\", chờ 5 giây",
+   "Mở tab \"Giỏ hàng\""
+  ],
+  "expected": [
+   {
+    "step": 1,
+    "text": "Mở màn hình \"Thanh toán thẻ\" có trang MockPay với mã đơn dạng SQ + 11 chữ số và số tiền 427.000 ₫"
+   },
+   {
+    "step": 3,
+    "text": "Tự về chi tiết đơn, có \"Thanh toán thành công\"; trạng thái \"Đã xác nhận\"; không còn nút \"Thanh toán ngay\""
+   },
+   {
+    "step": 4,
+    "text": "Giỏ hàng trống, tab Giỏ hàng không có số"
+   }
+  ],
+  "id": "TC-MOBT-001"
+ },
+ {
+  "module": "App mobile – Thanh toán thẻ",
+  "platform": "iOS, Android",
+  "data": "",
+  "priority": "Cao",
+  "testType": "Chức năng",
+  "scenarioType": "Negative",
+  "technique": "Use case",
+  "automation": "Cần tự động hóa",
+  "layer": "UI",
+  "suite": "Regression",
+  "noAutoReason": "",
+  "notes": "",
+  "level": "Junior",
+  "skills": "Luồng hủy giữa chừng",
+  "catchesBugs": [],
+  "title": "Khách đang ở trang MockPay - Chọn Hủy giao dịch - Đơn giữ Chờ thanh toán",
+  "req": "REQ-MOB-44, REQ-PAY-04",
+  "preconditions": [
+   "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+   "Tạo user: POST http://localhost:4000/api/v1/test/users (header X-Test-Key: qa-secret-key) body {\"email\":\"tc.mobt002@shopqa.test\",\"fullName\":\"Khách Di Động\"}; mật khẩu Customer@123; lưu accessToken trong phản hồi vào {{token}}",
+   "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+   "App đang đăng nhập bằng tc.mobt002@shopqa.test / Customer@123",
+   "Chuẩn bị giỏ: với từng sản phẩm gọi POST http://localhost:4000/api/v1/cart/items, header Authorization: Bearer {{token}}, body {\"productId\":<id>,\"quantity\":<số lượng>}: AC-003 (id 14) số lượng 2, AC-004 (id 15) số lượng 1",
+   "Thêm địa chỉ theo thứ tự bằng POST http://localhost:4000/api/v1/addresses, header Authorization: Bearer {{token}}, body {\"receiverName\":\"Trần Bình\",\"phone\":\"0912345678\",\"street\":\"12 Lê Lợi\",\"ward\":\"Phường 1\",\"district\":\"Quận 1\",\"city\":<tỉnh>}: city lần lượt là \"Hà Nội\" (địa chỉ đầu là mặc định)",
+   "Tạo đơn thẻ: POST http://localhost:4000/api/v2/orders, header Authorization: Bearer {{token}}, body {\"addressId\":<id địa chỉ>,\"payment\":{\"method\":\"CARD\"}}; lưu data.code vào {{code}}. Làm trong 15 phút sau khi tạo"
+  ],
+  "steps": [
+   "Tab \"Đơn hàng\", mở đơn {{code}}, chọn \"Thanh toán ngay\"",
+   "Chọn \"Hủy giao dịch\""
+  ],
+  "expected": [
+   {
+    "step": 2,
+    "text": "Về chi tiết đơn, có \"Bạn đã hủy thanh toán\"; trạng thái \"Chờ thanh toán\"; \"Thanh toán ngay\" bấm được"
+   }
+  ],
+  "id": "TC-MOBT-002"
+ },
+ {
+  "module": "App mobile – Thanh toán thẻ",
+  "platform": "iOS, Android",
+  "data": "",
+  "priority": "Cao",
+  "testType": "Chức năng",
+  "scenarioType": "Edge case",
+  "technique": "Đoán lỗi",
+  "automation": "Manual",
+  "layer": "",
+  "suite": "Regression",
+  "noAutoReason": "Đánh giá bằng mắt trên máy thật",
+  "notes": "",
+  "level": "Junior",
+  "skills": "Bàn phím ảo trong WebView",
+  "catchesBugs": [],
+  "title": "Khách nhập thẻ khi bàn phím đang mở - Chạm lần lượt 4 ô - Ô đang nhập không bị bàn phím che",
+  "req": "REQ-MOB-43",
+  "preconditions": [
+   "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+   "Tạo user: POST http://localhost:4000/api/v1/test/users (header X-Test-Key: qa-secret-key) body {\"email\":\"tc.mobt003@shopqa.test\",\"fullName\":\"Khách Di Động\"}; mật khẩu Customer@123; lưu accessToken trong phản hồi vào {{token}}",
+   "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+   "App đang đăng nhập bằng tc.mobt003@shopqa.test / Customer@123",
+   "Chuẩn bị giỏ: với từng sản phẩm gọi POST http://localhost:4000/api/v1/cart/items, header Authorization: Bearer {{token}}, body {\"productId\":<id>,\"quantity\":<số lượng>}: AC-003 (id 14) số lượng 2, AC-004 (id 15) số lượng 1",
+   "Thêm địa chỉ theo thứ tự bằng POST http://localhost:4000/api/v1/addresses, header Authorization: Bearer {{token}}, body {\"receiverName\":\"Trần Bình\",\"phone\":\"0912345678\",\"street\":\"12 Lê Lợi\",\"ward\":\"Phường 1\",\"district\":\"Quận 1\",\"city\":<tỉnh>}: city lần lượt là \"Hà Nội\" (địa chỉ đầu là mặc định)",
+   "Tạo đơn thẻ: POST http://localhost:4000/api/v2/orders, header Authorization: Bearer {{token}}, body {\"addressId\":<id địa chỉ>,\"payment\":{\"method\":\"CARD\"}}; lưu data.code vào {{code}}. Làm trong 15 phút sau khi tạo"
+  ],
+  "steps": [
+   "Tab \"Đơn hàng\", mở đơn {{code}}, chọn \"Thanh toán ngay\"",
+   "Chạm lần lượt ô Số thẻ, Tên chủ thẻ, Hết hạn, CVV",
+   "Cuộn trang khi bàn phím đang mở"
+  ],
+  "expected": [
+   {
+    "step": 2,
+    "text": "Ô đang nhập luôn nằm trên bàn phím; trang không bị phóng to"
+   },
+   {
+    "step": 3,
+    "text": "Cuộn tới được nút \"Thanh toán\" và \"Hủy giao dịch\""
+   }
+  ],
+  "id": "TC-MOBT-003"
+ },
+ {
+  "module": "App mobile – Thanh toán thẻ",
+  "platform": "iOS, Android",
+  "data": "",
+  "priority": "Cao",
+  "testType": "Chức năng",
+  "scenarioType": "Positive",
+  "technique": "Use case",
+  "automation": "Cần tự động hóa",
+  "layer": "UI",
+  "suite": "Regression",
+  "noAutoReason": "",
+  "notes": "",
+  "level": "Mid",
+  "skills": "Chờ kết quả bất đồng bộ",
+  "catchesBugs": [],
+  "title": "Khách trả bằng thẻ 4000 0077 (webhook trễ 10 giây) - Xem chi tiết đơn - Chờ xác nhận rồi thành công",
+  "req": "REQ-MOB-44, REQ-PAY-03, REQ-PAY-05",
+  "preconditions": [
+   "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+   "Tạo user: POST http://localhost:4000/api/v1/test/users (header X-Test-Key: qa-secret-key) body {\"email\":\"tc.mobt004@shopqa.test\",\"fullName\":\"Khách Di Động\"}; mật khẩu Customer@123; lưu accessToken trong phản hồi vào {{token}}",
+   "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+   "App đang đăng nhập bằng tc.mobt004@shopqa.test / Customer@123",
+   "Chuẩn bị giỏ: với từng sản phẩm gọi POST http://localhost:4000/api/v1/cart/items, header Authorization: Bearer {{token}}, body {\"productId\":<id>,\"quantity\":<số lượng>}: AC-003 (id 14) số lượng 2, AC-004 (id 15) số lượng 1",
+   "Thêm địa chỉ theo thứ tự bằng POST http://localhost:4000/api/v1/addresses, header Authorization: Bearer {{token}}, body {\"receiverName\":\"Trần Bình\",\"phone\":\"0912345678\",\"street\":\"12 Lê Lợi\",\"ward\":\"Phường 1\",\"district\":\"Quận 1\",\"city\":<tỉnh>}: city lần lượt là \"Hà Nội\" (địa chỉ đầu là mặc định)"
+  ],
+  "steps": [
+   "Tab \"Giỏ hàng\", chọn \"Thanh toán\", chọn \"Thẻ tín dụng/ghi nợ (MockPay)\", chọn \"Đặt hàng\"",
+   "Nhập thẻ 4000 0000 0000 0077, tên NGUYEN VAN A, hết hạn 12/30, CVV 123; chọn \"Thanh toán\"",
+   "Quan sát ngay khi về chi tiết đơn",
+   "Chờ 15 giây, không chạm màn hình"
+  ],
+  "expected": [
+   {
+    "step": 3,
+    "text": "Có \"Đang xác nhận thanh toán...\"; trạng thái \"Chờ thanh toán\"; nút \"Thanh toán ngay\" bị khóa"
+   },
+   {
+    "step": 4,
+    "text": "Đổi thành \"Thanh toán thành công\"; trạng thái \"Đã xác nhận\"; nút \"Thanh toán ngay\" biến mất"
+   }
+  ],
+  "id": "TC-MOBT-004"
+ },
+ {
+  "module": "App mobile – Thanh toán thẻ",
+  "platform": "iOS, Android",
+  "data": "",
+  "priority": "Cao",
+  "testType": "Chức năng",
+  "scenarioType": "Negative",
+  "technique": "Chuyển trạng thái",
+  "automation": "Cần tự động hóa",
+  "layer": "UI",
+  "suite": "Regression",
+  "noAutoReason": "",
+  "notes": "",
+  "level": "Mid",
+  "skills": "Thử lại sau khi thất bại",
+  "catchesBugs": [],
+  "title": "Khách trả bằng thẻ bị từ chối và thẻ không đủ số dư - Thanh toán lại bằng thẻ 4111 - Đơn Đã xác nhận",
+  "req": "REQ-MOB-44, REQ-MOB-45, REQ-PAY-03",
+  "preconditions": [
+   "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+   "Tạo user: POST http://localhost:4000/api/v1/test/users (header X-Test-Key: qa-secret-key) body {\"email\":\"tc.mobt005@shopqa.test\",\"fullName\":\"Khách Di Động\"}; mật khẩu Customer@123; lưu accessToken trong phản hồi vào {{token}}",
+   "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+   "App đang đăng nhập bằng tc.mobt005@shopqa.test / Customer@123",
+   "Chuẩn bị giỏ: với từng sản phẩm gọi POST http://localhost:4000/api/v1/cart/items, header Authorization: Bearer {{token}}, body {\"productId\":<id>,\"quantity\":<số lượng>}: AC-003 (id 14) số lượng 2, AC-004 (id 15) số lượng 1",
+   "Thêm địa chỉ theo thứ tự bằng POST http://localhost:4000/api/v1/addresses, header Authorization: Bearer {{token}}, body {\"receiverName\":\"Trần Bình\",\"phone\":\"0912345678\",\"street\":\"12 Lê Lợi\",\"ward\":\"Phường 1\",\"district\":\"Quận 1\",\"city\":<tỉnh>}: city lần lượt là \"Hà Nội\" (địa chỉ đầu là mặc định)",
+   "Tạo đơn thẻ: POST http://localhost:4000/api/v2/orders, header Authorization: Bearer {{token}}, body {\"addressId\":<id địa chỉ>,\"payment\":{\"method\":\"CARD\"}}; lưu data.code vào {{code}}. Làm trong 15 phút sau khi tạo"
+  ],
+  "steps": [
+   "Tab \"Đơn hàng\", mở đơn {{code}}, chọn \"Thanh toán ngay\"",
+   "Nhập thẻ 4000 0000 0000 0002, tên NGUYEN VAN A, hết hạn 12/30, CVV 123; chọn \"Thanh toán\"",
+   "Chọn \"Thanh toán ngay\"; nhập thẻ 4000 0000 0000 9995, tên NGUYEN VAN A, hết hạn 12/30, CVV 123; chọn \"Thanh toán\"",
+   "Chọn \"Thanh toán ngay\"; nhập thẻ 4111 1111 1111 1111, tên NGUYEN VAN A, hết hạn 12/30, CVV 123; chọn \"Thanh toán\", chờ 5 giây"
+  ],
+  "expected": [
+   {
+    "step": 2,
+    "text": "Có \"Thanh toán thất bại. Vui lòng thử lại\"; trạng thái \"Chờ thanh toán\"; \"Thanh toán ngay\" bấm được"
+   },
+   {
+    "step": 3,
+    "text": "Có \"Thanh toán thất bại. Vui lòng thử lại\"; trạng thái \"Chờ thanh toán\""
+   },
+   {
+    "step": 4,
+    "text": "Có \"Thanh toán thành công\"; trạng thái \"Đã xác nhận\""
+   }
+  ],
+  "id": "TC-MOBT-005"
+ },
+ {
+  "module": "App mobile – Thanh toán thẻ",
+  "platform": "iOS, Android",
+  "data": "",
+  "priority": "Cao",
+  "testType": "Chức năng",
+  "scenarioType": "Edge case",
+  "technique": "Đoán lỗi",
+  "automation": "Cần tự động hóa",
+  "layer": "UI",
+  "suite": "Regression",
+  "noAutoReason": "",
+  "notes": "",
+  "level": "Mid",
+  "skills": "Lịch sử điều hướng",
+  "catchesBugs": [],
+  "title": "Khách vừa đặt hàng bằng thẻ - Bấm quay lại từ trang MockPay - Về chi tiết đơn, không về form đặt hàng",
+  "req": "REQ-MOB-42",
+  "preconditions": [
+   "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+   "Tạo user: POST http://localhost:4000/api/v1/test/users (header X-Test-Key: qa-secret-key) body {\"email\":\"tc.mobt006@shopqa.test\",\"fullName\":\"Khách Di Động\"}; mật khẩu Customer@123; lưu accessToken trong phản hồi vào {{token}}",
+   "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+   "App đang đăng nhập bằng tc.mobt006@shopqa.test / Customer@123",
+   "Chuẩn bị giỏ: với từng sản phẩm gọi POST http://localhost:4000/api/v1/cart/items, header Authorization: Bearer {{token}}, body {\"productId\":<id>,\"quantity\":<số lượng>}: AC-003 (id 14) số lượng 2, AC-004 (id 15) số lượng 1",
+   "Thêm địa chỉ theo thứ tự bằng POST http://localhost:4000/api/v1/addresses, header Authorization: Bearer {{token}}, body {\"receiverName\":\"Trần Bình\",\"phone\":\"0912345678\",\"street\":\"12 Lê Lợi\",\"ward\":\"Phường 1\",\"district\":\"Quận 1\",\"city\":<tỉnh>}: city lần lượt là \"Hà Nội\" (địa chỉ đầu là mặc định)"
+  ],
+  "steps": [
+   "Tab \"Giỏ hàng\", chọn \"Thanh toán\", chọn \"Thẻ tín dụng/ghi nợ (MockPay)\", chọn \"Đặt hàng\"",
+   "Chọn nút quay lại trên thanh tiêu đề",
+   "Chọn nút quay lại lần nữa"
+  ],
+  "expected": [
+   {
+    "step": 2,
+    "text": "Chi tiết đơn vừa đặt, trạng thái \"Chờ thanh toán\", có nút \"Thanh toán ngay\""
+   },
+   {
+    "step": 3,
+    "text": "Màn hình Giỏ hàng, giỏ trống; không trở về form đặt hàng"
+   }
+  ],
+  "id": "TC-MOBT-006"
+ },
+ {
+  "module": "App mobile – Thanh toán thẻ",
+  "platform": "iOS, Android",
+  "data": "",
+  "priority": "Cao",
+  "testType": "Chức năng",
+  "scenarioType": "Edge case",
+  "technique": "Giá trị biên",
+  "automation": "Cần tự động hóa",
+  "layer": "UI",
+  "suite": "Regression",
+  "noAutoReason": "",
+  "notes": "",
+  "level": "Mid",
+  "skills": "Hạn mức COD, Idempotency-Key",
+  "catchesBugs": [],
+  "title": "Giỏ hàng 25.960.000 ₫ - Đặt COD bị từ chối, đổi sang thẻ - Đặt được một đơn",
+  "req": "REQ-MOB-42, REQ-MOB-33, REQ-ORD-04",
+  "preconditions": [
+   "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+   "Tạo user: POST http://localhost:4000/api/v1/test/users (header X-Test-Key: qa-secret-key) body {\"email\":\"tc.mobt007@shopqa.test\",\"fullName\":\"Khách Di Động\"}; mật khẩu Customer@123; lưu accessToken trong phản hồi vào {{token}}",
+   "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+   "App đang đăng nhập bằng tc.mobt007@shopqa.test / Customer@123",
+   "Chuẩn bị giỏ: với từng sản phẩm gọi POST http://localhost:4000/api/v1/cart/items, header Authorization: Bearer {{token}}, body {\"productId\":<id>,\"quantity\":<số lượng>}: PH-001 (id 1) số lượng 4",
+   "Thêm địa chỉ theo thứ tự bằng POST http://localhost:4000/api/v1/addresses, header Authorization: Bearer {{token}}, body {\"receiverName\":\"Trần Bình\",\"phone\":\"0912345678\",\"street\":\"12 Lê Lợi\",\"ward\":\"Phường 1\",\"district\":\"Quận 1\",\"city\":<tỉnh>}: city lần lượt là \"Hà Nội\" (địa chỉ đầu là mặc định)"
+  ],
+  "steps": [
+   "Tab \"Giỏ hàng\", chọn \"Thanh toán\", chọn \"Đặt hàng\"",
+   "Chọn \"Thẻ tín dụng/ghi nợ (MockPay)\", chọn \"Đặt hàng\"",
+   "Chọn nút quay lại, mở tab \"Đơn hàng\""
+  ],
+  "expected": [
+   {
+    "step": 1,
+    "text": "Có \"Đơn hàng trên 20.000.000 ₫ không hỗ trợ thanh toán khi nhận hàng\"; giỏ còn nguyên"
+   },
+   {
+    "step": 2,
+    "text": "Mở trang MockPay, số tiền 25.960.000 ₫"
+   },
+   {
+    "step": 3,
+    "text": "Có đúng 1 đơn, 25.960.000 ₫, \"Chờ thanh toán\""
+   }
+  ],
+  "id": "TC-MOBT-007"
+ },
+ {
+  "module": "App mobile – Thanh toán thẻ",
+  "platform": "iOS, Android",
+  "data": "",
+  "priority": "Cao",
+  "testType": "Chức năng",
+  "scenarioType": "Positive",
+  "technique": "Use case",
+  "automation": "Manual",
+  "layer": "",
+  "suite": "Regression",
+  "noAutoReason": "Cần đổi múi giờ của điện thoại",
+  "notes": "",
+  "level": "Mid",
+  "skills": "Múi giờ",
+  "catchesBugs": [],
+  "title": "Khách mở đơn Chờ thanh toán - Xem chi tiết - Hạn thanh toán bằng giờ đặt cộng 15 phút, theo giờ Việt Nam",
+  "req": "REQ-MOB-45, REQ-ORD-12",
+  "preconditions": [
+   "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+   "Tạo user: POST http://localhost:4000/api/v1/test/users (header X-Test-Key: qa-secret-key) body {\"email\":\"tc.mobt008@shopqa.test\",\"fullName\":\"Khách Di Động\"}; mật khẩu Customer@123; lưu accessToken trong phản hồi vào {{token}}",
+   "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+   "App đang đăng nhập bằng tc.mobt008@shopqa.test / Customer@123",
+   "Chuẩn bị giỏ: với từng sản phẩm gọi POST http://localhost:4000/api/v1/cart/items, header Authorization: Bearer {{token}}, body {\"productId\":<id>,\"quantity\":<số lượng>}: AC-003 (id 14) số lượng 2, AC-004 (id 15) số lượng 1",
+   "Thêm địa chỉ theo thứ tự bằng POST http://localhost:4000/api/v1/addresses, header Authorization: Bearer {{token}}, body {\"receiverName\":\"Trần Bình\",\"phone\":\"0912345678\",\"street\":\"12 Lê Lợi\",\"ward\":\"Phường 1\",\"district\":\"Quận 1\",\"city\":<tỉnh>}: city lần lượt là \"Hà Nội\" (địa chỉ đầu là mặc định)",
+   "Tạo đơn thẻ: POST http://localhost:4000/api/v2/orders, header Authorization: Bearer {{token}}, body {\"addressId\":<id địa chỉ>,\"payment\":{\"method\":\"CARD\"}}; lưu data.code vào {{code}}. Làm trong 15 phút sau khi tạo"
+  ],
+  "steps": [
+   "Tab \"Đơn hàng\", mở đơn {{code}}",
+   "So \"Ngày đặt\" với giờ trong thông báo hạn thanh toán",
+   "Đổi múi giờ của điện thoại sang Tokyo, mở lại đơn"
+  ],
+  "expected": [
+   {
+    "step": 1,
+    "text": "Có \"Vui lòng thanh toán trước dd/MM/yyyy HH:mm, quá hạn đơn sẽ tự động bị hủy.\"; có 2 nút \"Thanh toán ngay\" và \"Hủy đơn\""
+   },
+   {
+    "step": 2,
+    "text": "Hạn thanh toán sau \"Ngày đặt\" đúng 15 phút"
+   },
+   {
+    "step": 3,
+    "text": "Hai giờ không đổi"
+   }
+  ],
+  "id": "TC-MOBT-008"
+ },
+ {
+  "module": "App mobile – Thanh toán thẻ",
+  "platform": "iOS, Android",
+  "data": "",
+  "priority": "Cao",
+  "testType": "Chức năng",
+  "scenarioType": "Negative",
+  "technique": "Phân vùng tương đương",
+  "automation": "Cần tự động hóa",
+  "layer": "UI",
+  "suite": "Regression",
+  "noAutoReason": "",
+  "notes": "",
+  "level": "Mid",
+  "skills": "Kiểm tra dữ liệu trong WebView",
+  "catchesBugs": [],
+  "title": "Khách ở trang MockPay - Nhập thiếu và sai dữ liệu thẻ - Lỗi hiện ngay trên trang, vẫn ở trong app",
+  "req": "REQ-MOB-43, REQ-PAY-02",
+  "preconditions": [
+   "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+   "Tạo user: POST http://localhost:4000/api/v1/test/users (header X-Test-Key: qa-secret-key) body {\"email\":\"tc.mobt009@shopqa.test\",\"fullName\":\"Khách Di Động\"}; mật khẩu Customer@123; lưu accessToken trong phản hồi vào {{token}}",
+   "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+   "App đang đăng nhập bằng tc.mobt009@shopqa.test / Customer@123",
+   "Chuẩn bị giỏ: với từng sản phẩm gọi POST http://localhost:4000/api/v1/cart/items, header Authorization: Bearer {{token}}, body {\"productId\":<id>,\"quantity\":<số lượng>}: AC-003 (id 14) số lượng 2, AC-004 (id 15) số lượng 1",
+   "Thêm địa chỉ theo thứ tự bằng POST http://localhost:4000/api/v1/addresses, header Authorization: Bearer {{token}}, body {\"receiverName\":\"Trần Bình\",\"phone\":\"0912345678\",\"street\":\"12 Lê Lợi\",\"ward\":\"Phường 1\",\"district\":\"Quận 1\",\"city\":<tỉnh>}: city lần lượt là \"Hà Nội\" (địa chỉ đầu là mặc định)",
+   "Tạo đơn thẻ: POST http://localhost:4000/api/v2/orders, header Authorization: Bearer {{token}}, body {\"addressId\":<id địa chỉ>,\"payment\":{\"method\":\"CARD\"}}; lưu data.code vào {{code}}. Làm trong 15 phút sau khi tạo"
+  ],
+  "steps": [
+   "Tab \"Đơn hàng\", mở đơn {{code}}, chọn \"Thanh toán ngay\"",
+   "Không nhập gì, chọn \"Thanh toán\"",
+   "Nhập số thẻ 4111, tên NGUYEN VAN A, hết hạn 12/20, CVV 12; chọn \"Thanh toán\""
+  ],
+  "expected": [
+   {
+    "step": 2,
+    "text": "Có \"Số thẻ phải gồm 16 chữ số\", \"Vui lòng nhập tên chủ thẻ\", \"Ngày hết hạn phải có dạng MM/YY\", \"CVV phải gồm 3 chữ số\""
+   },
+   {
+    "step": 3,
+    "text": "Có \"Số thẻ phải gồm 16 chữ số\", \"Thẻ đã hết hạn\", \"CVV phải gồm 3 chữ số\"; vẫn ở màn hình \"Thanh toán thẻ\""
+   }
+  ],
+  "id": "TC-MOBT-009"
+ },
+ {
+  "module": "App mobile – Thanh toán thẻ",
+  "platform": "iOS, Android",
+  "data": "",
+  "priority": "Cao",
+  "testType": "Chức năng",
+  "scenarioType": "Edge case",
+  "technique": "Chuyển trạng thái",
+  "automation": "Cần tự động hóa",
+  "layer": "UI",
+  "suite": "Regression",
+  "noAutoReason": "",
+  "notes": "",
+  "level": "Senior",
+  "skills": "Dữ liệu cũ trên màn hình",
+  "catchesBugs": [],
+  "title": "Chi tiết đơn đang mở, đơn bị hủy ở nơi khác - Chọn Thanh toán ngay - Báo đơn không còn chờ thanh toán",
+  "req": "REQ-MOB-43, REQ-PAY-01",
+  "preconditions": [
+   "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+   "Tạo user: POST http://localhost:4000/api/v1/test/users (header X-Test-Key: qa-secret-key) body {\"email\":\"tc.mobt010@shopqa.test\",\"fullName\":\"Khách Di Động\"}; mật khẩu Customer@123; lưu accessToken trong phản hồi vào {{token}}",
+   "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+   "App đang đăng nhập bằng tc.mobt010@shopqa.test / Customer@123",
+   "Chuẩn bị giỏ: với từng sản phẩm gọi POST http://localhost:4000/api/v1/cart/items, header Authorization: Bearer {{token}}, body {\"productId\":<id>,\"quantity\":<số lượng>}: AC-003 (id 14) số lượng 2, AC-004 (id 15) số lượng 1",
+   "Thêm địa chỉ theo thứ tự bằng POST http://localhost:4000/api/v1/addresses, header Authorization: Bearer {{token}}, body {\"receiverName\":\"Trần Bình\",\"phone\":\"0912345678\",\"street\":\"12 Lê Lợi\",\"ward\":\"Phường 1\",\"district\":\"Quận 1\",\"city\":<tỉnh>}: city lần lượt là \"Hà Nội\" (địa chỉ đầu là mặc định)",
+   "Tạo đơn thẻ: POST http://localhost:4000/api/v2/orders, header Authorization: Bearer {{token}}, body {\"addressId\":<id địa chỉ>,\"payment\":{\"method\":\"CARD\"}}; lưu data.code vào {{code}}. Làm trong 15 phút sau khi tạo"
+  ],
+  "steps": [
+   "Tab \"Đơn hàng\", mở đơn {{code}}",
+   "Hủy đơn ở nơi khác: POST http://localhost:4000/api/v2/orders/{{code}}/cancel, header Authorization: Bearer {{token}}, body {\"reason\":\"Đổi ý không mua\"}",
+   "Trên app chọn \"Thanh toán ngay\"",
+   "Chọn \"Xem đơn hàng\""
+  ],
+  "expected": [
+   {
+    "step": 3,
+    "text": "Có \"Đơn hàng không ở trạng thái chờ thanh toán\"; không có trang MockPay và không có nút \"Thử lại\""
+   },
+   {
+    "step": 4,
+    "text": "Chi tiết đơn, trạng thái \"Đã hủy\"; không có nút \"Thanh toán ngay\""
+   }
+  ],
+  "id": "TC-MOBT-010"
+ },
+ {
+  "module": "App mobile – Thanh toán thẻ",
+  "platform": "iOS, Android",
+  "data": "",
+  "priority": "Cao",
+  "testType": "Chức năng",
+  "scenarioType": "Edge case",
+  "technique": "Đoán lỗi",
+  "automation": "Cần tự động hóa",
+  "layer": "E2E",
+  "suite": "Regression",
+  "noAutoReason": "",
+  "notes": "",
+  "level": "Senior",
+  "skills": "Race condition giữa hủy đơn và webhook",
+  "catchesBugs": [],
+  "title": "Đơn bị hủy trong 10 giây chờ webhook - Xem chi tiết đơn - Báo đơn đã hủy, tiền được hoàn",
+  "req": "REQ-MOB-44, REQ-PAY-05",
+  "preconditions": [
+   "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+   "Tạo user: POST http://localhost:4000/api/v1/test/users (header X-Test-Key: qa-secret-key) body {\"email\":\"tc.mobt011@shopqa.test\",\"fullName\":\"Khách Di Động\"}; mật khẩu Customer@123; lưu accessToken trong phản hồi vào {{token}}",
+   "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+   "App đang đăng nhập bằng tc.mobt011@shopqa.test / Customer@123",
+   "Chuẩn bị giỏ: với từng sản phẩm gọi POST http://localhost:4000/api/v1/cart/items, header Authorization: Bearer {{token}}, body {\"productId\":<id>,\"quantity\":<số lượng>}: AC-003 (id 14) số lượng 2, AC-004 (id 15) số lượng 1",
+   "Thêm địa chỉ theo thứ tự bằng POST http://localhost:4000/api/v1/addresses, header Authorization: Bearer {{token}}, body {\"receiverName\":\"Trần Bình\",\"phone\":\"0912345678\",\"street\":\"12 Lê Lợi\",\"ward\":\"Phường 1\",\"district\":\"Quận 1\",\"city\":<tỉnh>}: city lần lượt là \"Hà Nội\" (địa chỉ đầu là mặc định)",
+   "Tạo đơn thẻ: POST http://localhost:4000/api/v2/orders, header Authorization: Bearer {{token}}, body {\"addressId\":<id địa chỉ>,\"payment\":{\"method\":\"CARD\"}}; lưu data.code vào {{code}}. Làm trong 15 phút sau khi tạo"
+  ],
+  "steps": [
+   "Tab \"Đơn hàng\", mở đơn {{code}}, chọn \"Thanh toán ngay\"",
+   "Nhập thẻ 4000 0000 0000 0077, tên NGUYEN VAN A, hết hạn 12/30, CVV 123; chọn \"Thanh toán\"",
+   "Trong 10 giây, hủy đơn ở nơi khác: POST http://localhost:4000/api/v2/orders/{{code}}/cancel, header Authorization: Bearer {{token}}, body {\"reason\":\"Đổi ý không mua\"}",
+   "Chờ 5 giây",
+   "Sau 10 giây nữa, gọi GET http://localhost:4000/api/v1/orders/{{code}}, header Authorization: Bearer {{token}}"
+  ],
+  "expected": [
+   {
+    "step": 2,
+    "text": "Có \"Đang xác nhận thanh toán...\""
+   },
+   {
+    "step": 4,
+    "text": "Có \"Đơn đã bị hủy trước khi nhận được thanh toán. Tiền sẽ được hoàn lại tự động\"; trạng thái \"Đã hủy\"; không báo thanh toán thành công"
+   },
+   {
+    "step": 5,
+    "text": "status là CANCELLED, giao dịch trong payments có status REFUNDED"
+   }
+  ],
+  "id": "TC-MOBT-011"
+ },
+ {
+  "module": "App mobile – Thanh toán thẻ",
+  "platform": "iOS, Android",
+  "data": "",
+  "priority": "Cao",
+  "testType": "Chức năng",
+  "scenarioType": "Negative",
+  "technique": "Đoán lỗi",
+  "automation": "Manual",
+  "layer": "",
+  "suite": "Regression",
+  "noAutoReason": "Cần tắt và bật backend giữa chừng",
+  "notes": "",
+  "level": "Senior",
+  "skills": "Lỗi mạng và khôi phục",
+  "catchesBugs": [],
+  "title": "Backend tắt khi mở trang thanh toán - Bật lại rồi chọn Thử lại - Hiện trang MockPay, không tạo thêm giao dịch",
+  "req": "REQ-MOB-43, REQ-PAY-01",
+  "preconditions": [
+   "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+   "Tạo user: POST http://localhost:4000/api/v1/test/users (header X-Test-Key: qa-secret-key) body {\"email\":\"tc.mobt012@shopqa.test\",\"fullName\":\"Khách Di Động\"}; mật khẩu Customer@123; lưu accessToken trong phản hồi vào {{token}}",
+   "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+   "App đang đăng nhập bằng tc.mobt012@shopqa.test / Customer@123",
+   "Chuẩn bị giỏ: với từng sản phẩm gọi POST http://localhost:4000/api/v1/cart/items, header Authorization: Bearer {{token}}, body {\"productId\":<id>,\"quantity\":<số lượng>}: AC-003 (id 14) số lượng 2, AC-004 (id 15) số lượng 1",
+   "Thêm địa chỉ theo thứ tự bằng POST http://localhost:4000/api/v1/addresses, header Authorization: Bearer {{token}}, body {\"receiverName\":\"Trần Bình\",\"phone\":\"0912345678\",\"street\":\"12 Lê Lợi\",\"ward\":\"Phường 1\",\"district\":\"Quận 1\",\"city\":<tỉnh>}: city lần lượt là \"Hà Nội\" (địa chỉ đầu là mặc định)",
+   "Tạo đơn thẻ: POST http://localhost:4000/api/v2/orders, header Authorization: Bearer {{token}}, body {\"addressId\":<id địa chỉ>,\"payment\":{\"method\":\"CARD\"}}; lưu data.code vào {{code}}. Làm trong 15 phút sau khi tạo"
+  ],
+  "steps": [
+   "Tab \"Đơn hàng\", mở đơn {{code}}",
+   "Chạy docker stop shopqa-backend, chọn \"Thanh toán ngay\"",
+   "Chạy docker start shopqa-backend, chờ 10 giây, chọn \"Thử lại\"",
+   "Gọi GET http://localhost:4000/api/v1/orders/{{code}}, header Authorization: Bearer {{token}}"
+  ],
+  "expected": [
+   {
+    "step": 2,
+    "text": "Có thông báo lỗi kết nối và nút \"Thử lại\"; không bị đơ ở vòng xoay"
+   },
+   {
+    "step": 3,
+    "text": "Hiện trang MockPay với mã đơn {{code}}"
+   },
+   {
+    "step": 4,
+    "text": "payments có đúng 1 giao dịch, status PENDING"
+   }
+  ],
+  "id": "TC-MOBT-012"
+ },
+ {
+  "module": "App mobile – Thanh toán thẻ",
+  "platform": "iOS, Android",
+  "data": "",
+  "priority": "Cao",
+  "testType": "Chức năng",
+  "scenarioType": "Edge case",
+  "technique": "Đoán lỗi",
+  "automation": "Manual",
+  "layer": "",
+  "suite": "Regression",
+  "noAutoReason": "Cần tắt hẳn app và quan sát gợi ý của bàn phím",
+  "notes": "",
+  "level": "Senior",
+  "skills": "Bảo mật dữ liệu thẻ trên thiết bị",
+  "catchesBugs": [],
+  "title": "Khách đã nhập thẻ rồi rời trang - Mở lại trang thanh toán - Không còn dữ liệu thẻ",
+  "req": "REQ-MOB-43",
+  "preconditions": [
+   "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+   "Tạo user: POST http://localhost:4000/api/v1/test/users (header X-Test-Key: qa-secret-key) body {\"email\":\"tc.mobt013@shopqa.test\",\"fullName\":\"Khách Di Động\"}; mật khẩu Customer@123; lưu accessToken trong phản hồi vào {{token}}",
+   "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+   "App đang đăng nhập bằng tc.mobt013@shopqa.test / Customer@123",
+   "Chuẩn bị giỏ: với từng sản phẩm gọi POST http://localhost:4000/api/v1/cart/items, header Authorization: Bearer {{token}}, body {\"productId\":<id>,\"quantity\":<số lượng>}: AC-003 (id 14) số lượng 2, AC-004 (id 15) số lượng 1",
+   "Thêm địa chỉ theo thứ tự bằng POST http://localhost:4000/api/v1/addresses, header Authorization: Bearer {{token}}, body {\"receiverName\":\"Trần Bình\",\"phone\":\"0912345678\",\"street\":\"12 Lê Lợi\",\"ward\":\"Phường 1\",\"district\":\"Quận 1\",\"city\":<tỉnh>}: city lần lượt là \"Hà Nội\" (địa chỉ đầu là mặc định)",
+   "Tạo đơn thẻ: POST http://localhost:4000/api/v2/orders, header Authorization: Bearer {{token}}, body {\"addressId\":<id địa chỉ>,\"payment\":{\"method\":\"CARD\"}}; lưu data.code vào {{code}}. Làm trong 15 phút sau khi tạo"
+  ],
+  "steps": [
+   "Tab \"Đơn hàng\", mở đơn {{code}}, chọn \"Thanh toán ngay\"",
+   "Nhập thẻ 4111 1111 1111 1111, tên NGUYEN VAN A, hết hạn 12/30, CVV 123; không bấm \"Thanh toán\"",
+   "Chọn nút quay lại, chọn \"Thanh toán ngay\"",
+   "Tắt hẳn app, mở lại, vào đơn {{code}}, chọn \"Thanh toán ngay\""
+  ],
+  "expected": [
+   {
+    "step": 3,
+    "text": "Trang MockPay hiện lại, 4 ô đều trống"
+   },
+   {
+    "step": 4,
+    "text": "4 ô đều trống, không có gợi ý số thẻ đã nhập"
+   }
+  ],
+  "id": "TC-MOBT-013"
+ },
+ {
+  "module": "App mobile – Thanh toán thẻ",
+  "platform": "iOS, Android",
+  "data": "",
+  "priority": "Cao",
+  "testType": "Chức năng",
+  "scenarioType": "Edge case",
+  "technique": "Đoán lỗi",
+  "automation": "Manual",
+  "layer": "",
+  "suite": "Regression",
+  "noAutoReason": "Cần proxy giả phản hồi của MockPay",
+  "notes": "",
+  "level": "Lead",
+  "skills": "Không tin kết quả từ địa chỉ trang trả về",
+  "catchesBugs": [],
+  "title": "MockPay báo thành công nhưng webhook chưa tới sau 30 giây - Xem chi tiết đơn - Không báo thành công",
+  "req": "REQ-MOB-44, REQ-PAY-05",
+  "preconditions": [
+   "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+   "Tạo user: POST http://localhost:4000/api/v1/test/users (header X-Test-Key: qa-secret-key) body {\"email\":\"tc.mobt014@shopqa.test\",\"fullName\":\"Khách Di Động\"}; mật khẩu Customer@123; lưu accessToken trong phản hồi vào {{token}}",
+   "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+   "App đang đăng nhập bằng tc.mobt014@shopqa.test / Customer@123",
+   "Chuẩn bị giỏ: với từng sản phẩm gọi POST http://localhost:4000/api/v1/cart/items, header Authorization: Bearer {{token}}, body {\"productId\":<id>,\"quantity\":<số lượng>}: AC-003 (id 14) số lượng 2, AC-004 (id 15) số lượng 1",
+   "Thêm địa chỉ theo thứ tự bằng POST http://localhost:4000/api/v1/addresses, header Authorization: Bearer {{token}}, body {\"receiverName\":\"Trần Bình\",\"phone\":\"0912345678\",\"street\":\"12 Lê Lợi\",\"ward\":\"Phường 1\",\"district\":\"Quận 1\",\"city\":<tỉnh>}: city lần lượt là \"Hà Nội\" (địa chỉ đầu là mặc định)",
+   "Tạo đơn thẻ: POST http://localhost:4000/api/v2/orders, header Authorization: Bearer {{token}}, body {\"addressId\":<id địa chỉ>,\"payment\":{\"method\":\"CARD\"}}; lưu data.code vào {{code}}. Làm trong 15 phút sau khi tạo",
+   "Cài Charles, Proxyman hoặc mitmproxy; đặt proxy trên điện thoại trỏ về máy tính"
+  ],
+  "steps": [
+   "Tab \"Đơn hàng\", mở đơn {{code}}, chọn \"Thanh toán ngay\"",
+   "Trong proxy, chặn phản hồi của POST /mockpay/checkout/ và trả về 303 với header Location: http://localhost:3000/orders/{{code}}?payment=success (không chuyển yêu cầu tới backend)",
+   "Nhập thẻ 4111 1111 1111 1111, tên NGUYEN VAN A, hết hạn 12/30, CVV 123; chọn \"Thanh toán\"",
+   "Chờ 35 giây"
+  ],
+  "expected": [
+   {
+    "step": 3,
+    "text": "Có \"Đang xác nhận thanh toán...\"; trạng thái \"Chờ thanh toán\""
+   },
+   {
+    "step": 4,
+    "text": "Có \"Chưa nhận được xác nhận thanh toán. Vui lòng kéo xuống để tải lại sau ít phút\"; trạng thái vẫn \"Chờ thanh toán\"; \"Thanh toán ngay\" bấm lại được"
+   }
+  ],
+  "id": "TC-MOBT-014"
+ }
+]

@@ -19,6 +19,8 @@ docker compose up --build
 
 Không dùng Docker: `scripts/local-db` (PostgreSQL nhúng), rồi `npm run dev` trong `backend/` và `frontend/`.
 
+App mobile chạy ngoài Docker: `cd mobile && npm start`.
+
 - Web `:3000`, API `:4000/api/v1`, Swagger `:4000/api-docs`, Mailpit `:8025`, Adminer `:8080`.
 - Docker build sẵn image, không mount mã nguồn: sửa code xong phải `docker compose up --build`.
 - API test cần header `X-Test-Key: qa-secret-key`. Đưa dữ liệu về ban đầu: `POST /api/v1/test/reset`.
@@ -27,6 +29,7 @@ Không dùng Docker: `scripts/local-db` (PostgreSQL nhúng), rồi `npm run dev`
 
 - `backend/src/`: Express (ESM, Node 22). `routes/` (admin ở `routes/admin/`), `services/`, `db/`, `mockpay/`, `mockgoogle/`.
 - `frontend/src/`: React 18 + Vite. `pages/`, `components/`, `context/`, `api.js`.
+- `mobile/`: React Native + Expo SDK 58, JavaScript. Màn hình ở `src/app/` (Expo Router), gọi API qua `src/api.js` (`apiV2` cho sản phẩm và đơn hàng, `apiV1` cho phần còn lại). Cài gói bằng `npx expo install`; không commit `ios/`, `android/` (cấu hình native nằm trong `app.json`).
 - `testcases/data/*.json`: nguồn của bộ test case. `postman/`: collection và dữ liệu. `scripts/race/`: script test song song và tấn công xác thực.
 
 ## Quy ước code
@@ -34,7 +37,7 @@ Không dùng Docker: `scripts/local-db` (PostgreSQL nhúng), rồi `npm run dev`
 - Route dùng `asyncRouter()` và ném lỗi bằng `E.*` trong `utils/errors.js`.
 - Cấu hình và hằng số nghiệp vụ lấy từ `config.js` (`config.business`).
 - Tiền là số nguyên VND. Thời gian lưu UTC, hiển thị giờ Việt Nam.
-- Phần tử chính trên giao diện có `data-testid` ổn định: không đổi tên tùy tiện. Trang Playground cố ý có phần tử không có.
+- Phần tử chính trên giao diện có `data-testid` (web) hoặc `testID` (mobile) ổn định: không đổi tên tùy tiện. Trang Playground cố ý có phần tử không có.
 
 ## Database
 

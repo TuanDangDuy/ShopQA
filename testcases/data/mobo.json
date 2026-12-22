@@ -1,0 +1,909 @@
+[
+  {
+    "module": "App mobile – Đặt hàng",
+    "platform": "iOS, Android",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Use case",
+    "automation": "Cần tự động hóa",
+    "layer": "UI",
+    "suite": "Smoke, Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Junior",
+    "skills": "Luồng nghiệp vụ chính",
+    "catchesBugs": [],
+    "title": "Khách có địa chỉ mặc định - Đặt hàng COD giao tiêu chuẩn - Có mã đơn, giỏ hàng trống",
+    "req": "REQ-MOB-29, REQ-MOB-33, REQ-ORD-07",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Tạo user: POST http://localhost:4000/api/v1/test/users (header X-Test-Key: qa-secret-key) body {\"email\":\"tc.mobo001@shopqa.test\",\"fullName\":\"Khách Di Động\"}; mật khẩu Customer@123; lưu accessToken trong phản hồi vào {{token}}",
+      "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+      "App đang đăng nhập bằng tc.mobo001@shopqa.test / Customer@123",
+      "Chuẩn bị giỏ: với từng sản phẩm gọi POST http://localhost:4000/api/v1/cart/items, header Authorization: Bearer {{token}}, body {\"productId\":<id>,\"quantity\":<số lượng>}: AC-003 (id 14) số lượng 2, AC-004 (id 15) số lượng 1",
+      "Thêm địa chỉ theo thứ tự bằng POST http://localhost:4000/api/v1/addresses, header Authorization: Bearer {{token}}, body {\"receiverName\":\"Trần Bình\",\"phone\":\"0912345678\",\"street\":\"12 Lê Lợi\",\"ward\":\"Phường 1\",\"district\":\"Quận 1\",\"city\":<tỉnh>}: city lần lượt là \"Hà Nội\" (địa chỉ đầu là mặc định)"
+    ],
+    "steps": [
+      "Tab \"Giỏ hàng\", chọn \"Thanh toán\"",
+      "Chọn \"Đặt hàng\"",
+      "Chọn nút quay lại trên thanh tiêu đề"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "Địa chỉ mặc định, \"Giao tiêu chuẩn\" và \"Thanh toán khi nhận hàng (COD)\" được chọn sẵn; tổng thanh toán 427.000 ₫"
+      },
+      {
+        "step": 2,
+        "text": "Có \"Đặt hàng thành công! Cảm ơn bạn đã mua sắm tại ShopQA.\"; mã đơn dạng SQ + 11 chữ số; trạng thái \"Đã xác nhận\"; tổng 427.000 ₫; VAT 38.818 ₫"
+      },
+      {
+        "step": 3,
+        "text": "Giỏ hàng trống, tab Giỏ hàng không có số; không trở về form đặt hàng"
+      }
+    ],
+    "id": "TC-MOBO-001"
+  },
+  {
+    "module": "App mobile – Đặt hàng",
+    "platform": "iOS, Android",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Use case",
+    "automation": "Cần tự động hóa",
+    "layer": "UI",
+    "suite": "Smoke, Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Junior",
+    "skills": "Trả dữ liệu giữa hai màn hình",
+    "catchesBugs": [],
+    "title": "Khách chưa có địa chỉ - Thêm địa chỉ từ màn hình Thanh toán - Quay lại với địa chỉ mới được chọn, ghi chú còn nguyên",
+    "req": "REQ-MOB-30, REQ-MOB-31",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Tạo user: POST http://localhost:4000/api/v1/test/users (header X-Test-Key: qa-secret-key) body {\"email\":\"tc.mobo002@shopqa.test\",\"fullName\":\"Khách Di Động\"}; mật khẩu Customer@123; lưu accessToken trong phản hồi vào {{token}}",
+      "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+      "App đang đăng nhập bằng tc.mobo002@shopqa.test / Customer@123",
+      "Chuẩn bị giỏ: với từng sản phẩm gọi POST http://localhost:4000/api/v1/cart/items, header Authorization: Bearer {{token}}, body {\"productId\":<id>,\"quantity\":<số lượng>}: AC-003 (id 14) số lượng 2, AC-004 (id 15) số lượng 1"
+    ],
+    "steps": [
+      "Tab \"Giỏ hàng\", chọn \"Thanh toán\"",
+      "Nhập ghi chú \"Gọi trước khi giao\", chọn \"Thêm địa chỉ\"",
+      "Nhập: Trần Bình, 0912345678, 12 Lê Lợi, Phường 1, Quận 1, Hà Nội; chọn \"Lưu địa chỉ\""
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "Có \"Bạn chưa có địa chỉ giao hàng\"; nút \"Đặt hàng\" bị khóa"
+      },
+      {
+        "step": 2,
+        "text": "Mở màn hình \"Thêm địa chỉ\""
+      },
+      {
+        "step": 3,
+        "text": "Có \"Thêm địa chỉ thành công\"; về màn hình Thanh toán, địa chỉ mới được chọn và có nhãn \"Mặc định\"; ghi chú còn nguyên; tổng 427.000 ₫; \"Đặt hàng\" bấm được"
+      }
+    ],
+    "id": "TC-MOBO-002"
+  },
+  {
+    "module": "App mobile – Đặt hàng",
+    "platform": "iOS, Android",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Negative",
+    "technique": "Phân vùng tương đương",
+    "automation": "Cần tự động hóa",
+    "layer": "UI",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Junior",
+    "skills": "Kiểm tra lỗi theo trường",
+    "catchesBugs": [],
+    "title": "Khách để trống form địa chỉ - Lưu rồi sửa từng ô - Lỗi hiện dưới từng ô và mất khi nhập lại",
+    "req": "REQ-MOB-31, REQ-ACC-04",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Tạo user: POST http://localhost:4000/api/v1/test/users (header X-Test-Key: qa-secret-key) body {\"email\":\"tc.mobo003@shopqa.test\",\"fullName\":\"Khách Di Động\"}; mật khẩu Customer@123; lưu accessToken trong phản hồi vào {{token}}",
+      "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+      "App đang đăng nhập bằng tc.mobo003@shopqa.test / Customer@123",
+      "Chuẩn bị giỏ: với từng sản phẩm gọi POST http://localhost:4000/api/v1/cart/items, header Authorization: Bearer {{token}}, body {\"productId\":<id>,\"quantity\":<số lượng>}: AC-003 (id 14) số lượng 2, AC-004 (id 15) số lượng 1"
+    ],
+    "steps": [
+      "Tab \"Giỏ hàng\", chọn \"Thanh toán\", chọn \"Thêm địa chỉ\"",
+      "Chọn \"Lưu địa chỉ\"",
+      "Nhập tên người nhận \"Trần Bình\""
+    ],
+    "expected": [
+      {
+        "step": 2,
+        "text": "Dưới các ô lần lượt: \"Tên người nhận từ 2–50 ký tự\", \"Số điện thoại là bắt buộc\", \"Địa chỉ từ 5–200 ký tự\", \"Phường/Xã từ 2–100 ký tự\", \"Quận/Huyện từ 2–100 ký tự\", \"Tỉnh/Thành phố từ 2–100 ký tự\"; vẫn ở form"
+      },
+      {
+        "step": 3,
+        "text": "Lỗi dưới ô Tên người nhận mất, lỗi các ô khác còn"
+      }
+    ],
+    "id": "TC-MOBO-003"
+  },
+  {
+    "module": "App mobile – Đặt hàng",
+    "platform": "iOS, Android",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Use case",
+    "automation": "Cần tự động hóa",
+    "layer": "UI",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Junior",
+    "skills": "Kiểm tra tính tiền",
+    "catchesBugs": [],
+    "title": "Khách ở nội thành - Chọn giao nhanh rồi về tiêu chuẩn - Phụ phí 25.000 ₫ được cộng rồi bỏ ra",
+    "req": "REQ-MOB-32, REQ-SHP-02",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Tạo user: POST http://localhost:4000/api/v1/test/users (header X-Test-Key: qa-secret-key) body {\"email\":\"tc.mobo004@shopqa.test\",\"fullName\":\"Khách Di Động\"}; mật khẩu Customer@123; lưu accessToken trong phản hồi vào {{token}}",
+      "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+      "App đang đăng nhập bằng tc.mobo004@shopqa.test / Customer@123",
+      "Chuẩn bị giỏ: với từng sản phẩm gọi POST http://localhost:4000/api/v1/cart/items, header Authorization: Bearer {{token}}, body {\"productId\":<id>,\"quantity\":<số lượng>}: AC-003 (id 14) số lượng 2, AC-004 (id 15) số lượng 1",
+      "Thêm địa chỉ theo thứ tự bằng POST http://localhost:4000/api/v1/addresses, header Authorization: Bearer {{token}}, body {\"receiverName\":\"Trần Bình\",\"phone\":\"0912345678\",\"street\":\"12 Lê Lợi\",\"ward\":\"Phường 1\",\"district\":\"Quận 1\",\"city\":<tỉnh>}: city lần lượt là \"Hà Nội\" (địa chỉ đầu là mặc định)"
+    ],
+    "steps": [
+      "Tab \"Giỏ hàng\", chọn \"Thanh toán\"",
+      "Chọn \"Giao nhanh (+25.000 ₫)\"",
+      "Chọn \"Giao tiêu chuẩn\""
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "Phí vận chuyển cơ bản 30.000 ₫; không có dòng \"Phụ phí giao nhanh\"; tổng 427.000 ₫"
+      },
+      {
+        "step": 2,
+        "text": "Có \"Phụ phí giao nhanh\" 25.000 ₫; VAT 41.091 ₫; tổng 452.000 ₫"
+      },
+      {
+        "step": 3,
+        "text": "Dòng phụ phí mất; tổng 427.000 ₫"
+      }
+    ],
+    "id": "TC-MOBO-004"
+  },
+  {
+    "module": "App mobile – Đặt hàng",
+    "platform": "iOS, Android, Web",
+    "data": "",
+    "priority": "Trung bình",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Use case",
+    "automation": "Cần tự động hóa",
+    "layer": "E2E",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Junior",
+    "skills": "Đối chiếu dữ liệu giữa app và web",
+    "catchesBugs": [],
+    "title": "Khách nhập ghi chú khi đặt hàng - Đặt hàng - Ghi chú được lưu vào đơn",
+    "req": "REQ-MOB-33",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Tạo user: POST http://localhost:4000/api/v1/test/users (header X-Test-Key: qa-secret-key) body {\"email\":\"tc.mobo005@shopqa.test\",\"fullName\":\"Khách Di Động\"}; mật khẩu Customer@123; lưu accessToken trong phản hồi vào {{token}}",
+      "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+      "App đang đăng nhập bằng tc.mobo005@shopqa.test / Customer@123",
+      "Chuẩn bị giỏ: với từng sản phẩm gọi POST http://localhost:4000/api/v1/cart/items, header Authorization: Bearer {{token}}, body {\"productId\":<id>,\"quantity\":<số lượng>}: AC-003 (id 14) số lượng 2, AC-004 (id 15) số lượng 1",
+      "Thêm địa chỉ theo thứ tự bằng POST http://localhost:4000/api/v1/addresses, header Authorization: Bearer {{token}}, body {\"receiverName\":\"Trần Bình\",\"phone\":\"0912345678\",\"street\":\"12 Lê Lợi\",\"ward\":\"Phường 1\",\"district\":\"Quận 1\",\"city\":<tỉnh>}: city lần lượt là \"Hà Nội\" (địa chỉ đầu là mặc định)"
+    ],
+    "steps": [
+      "Tab \"Giỏ hàng\", chọn \"Thanh toán\", nhập ghi chú \"Gọi trước khi giao\"",
+      "Chọn \"Đặt hàng\", ghi lại mã đơn",
+      "Trên http://localhost:3000 đăng nhập cùng tài khoản, mở đơn vừa đặt"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "Dưới ô có \"18/500\""
+      },
+      {
+        "step": 2,
+        "text": "Đặt hàng thành công"
+      },
+      {
+        "step": 3,
+        "text": "Đơn có ghi chú \"Gọi trước khi giao\", tổng tiền giống trên app"
+      }
+    ],
+    "id": "TC-MOBO-005"
+  },
+  {
+    "module": "App mobile – Đặt hàng",
+    "platform": "iOS, Android",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Bảng quyết định",
+    "automation": "Cần tự động hóa",
+    "layer": "UI",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Mid",
+    "skills": "Bảng quyết định theo vùng",
+    "catchesBugs": [],
+    "title": "Khách có địa chỉ ở ba vùng - Chọn lần lượt từng địa chỉ - Phí và VAT đúng theo vùng",
+    "req": "REQ-MOB-30, REQ-MOB-32, REQ-SHP-01",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Tạo user: POST http://localhost:4000/api/v1/test/users (header X-Test-Key: qa-secret-key) body {\"email\":\"tc.mobo006@shopqa.test\",\"fullName\":\"Khách Di Động\"}; mật khẩu Customer@123; lưu accessToken trong phản hồi vào {{token}}",
+      "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+      "App đang đăng nhập bằng tc.mobo006@shopqa.test / Customer@123",
+      "Chuẩn bị giỏ: với từng sản phẩm gọi POST http://localhost:4000/api/v1/cart/items, header Authorization: Bearer {{token}}, body {\"productId\":<id>,\"quantity\":<số lượng>}: AC-003 (id 14) số lượng 2, AC-004 (id 15) số lượng 1",
+      "Thêm địa chỉ theo thứ tự bằng POST http://localhost:4000/api/v1/addresses, header Authorization: Bearer {{token}}, body {\"receiverName\":\"Trần Bình\",\"phone\":\"0912345678\",\"street\":\"12 Lê Lợi\",\"ward\":\"Phường 1\",\"district\":\"Quận 1\",\"city\":<tỉnh>}: city lần lượt là \"Hà Nội\", \"Lâm Đồng\", \"Hà Giang\" (địa chỉ đầu là mặc định)"
+    ],
+    "steps": [
+      "Tab \"Giỏ hàng\", chọn \"Thanh toán\"",
+      "Chọn địa chỉ Lâm Đồng",
+      "Chọn địa chỉ Hà Giang"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "Khu vực \"Nội thành (5 thành phố trực thuộc trung ương)\"; phí 30.000 ₫; VAT 38.818 ₫; tổng 427.000 ₫"
+      },
+      {
+        "step": 2,
+        "text": "Khu vực \"Tỉnh/thành khác\"; phí 40.000 ₫; VAT 39.727 ₫; tổng 437.000 ₫"
+      },
+      {
+        "step": 3,
+        "text": "Khu vực \"Vùng xa\"; phí 60.000 ₫; VAT 41.546 ₫; tổng 457.000 ₫"
+      }
+    ],
+    "id": "TC-MOBO-006"
+  },
+  {
+    "module": "App mobile – Đặt hàng",
+    "platform": "iOS, Android",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Edge case",
+    "technique": "Chuyển trạng thái",
+    "automation": "Cần tự động hóa",
+    "layer": "UI",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Mid",
+    "skills": "Lựa chọn phụ thuộc nhau",
+    "catchesBugs": [],
+    "title": "Đang chọn giao nhanh - Đổi sang địa chỉ vùng xa - Tự về giao tiêu chuẩn, giao nhanh bị khóa",
+    "req": "REQ-MOB-32, REQ-SHP-02",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Tạo user: POST http://localhost:4000/api/v1/test/users (header X-Test-Key: qa-secret-key) body {\"email\":\"tc.mobo007@shopqa.test\",\"fullName\":\"Khách Di Động\"}; mật khẩu Customer@123; lưu accessToken trong phản hồi vào {{token}}",
+      "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+      "App đang đăng nhập bằng tc.mobo007@shopqa.test / Customer@123",
+      "Chuẩn bị giỏ: với từng sản phẩm gọi POST http://localhost:4000/api/v1/cart/items, header Authorization: Bearer {{token}}, body {\"productId\":<id>,\"quantity\":<số lượng>}: AC-003 (id 14) số lượng 2, AC-004 (id 15) số lượng 1",
+      "Thêm địa chỉ theo thứ tự bằng POST http://localhost:4000/api/v1/addresses, header Authorization: Bearer {{token}}, body {\"receiverName\":\"Trần Bình\",\"phone\":\"0912345678\",\"street\":\"12 Lê Lợi\",\"ward\":\"Phường 1\",\"district\":\"Quận 1\",\"city\":<tỉnh>}: city lần lượt là \"Hà Nội\", \"Hà Giang\" (địa chỉ đầu là mặc định)"
+    ],
+    "steps": [
+      "Tab \"Giỏ hàng\", chọn \"Thanh toán\", chọn \"Giao nhanh (+25.000 ₫)\"",
+      "Chọn địa chỉ Hà Giang",
+      "Chọn lại địa chỉ Hà Nội"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "Tổng 452.000 ₫"
+      },
+      {
+        "step": 2,
+        "text": "\"Giao tiêu chuẩn\" được chọn; \"Giao nhanh\" bị khóa kèm \"Giao nhanh không hỗ trợ khu vực vùng xa\"; tổng 457.000 ₫"
+      },
+      {
+        "step": 3,
+        "text": "\"Giao nhanh\" bấm được, đang chọn \"Giao tiêu chuẩn\"; tổng 427.000 ₫"
+      }
+    ],
+    "id": "TC-MOBO-007"
+  },
+  {
+    "module": "App mobile – Đặt hàng",
+    "platform": "iOS, Android",
+    "data": "FREESHIP",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Bảng quyết định",
+    "automation": "Cần tự động hóa",
+    "layer": "UI",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Mid",
+    "skills": "Kết hợp mã giảm giá và phí",
+    "catchesBugs": [],
+    "title": "Khách dùng FREESHIP - Xem phí tiêu chuẩn và giao nhanh - Chỉ phí cơ bản được miễn",
+    "req": "REQ-MOB-32, REQ-SHP-03",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Tạo user: POST http://localhost:4000/api/v1/test/users (header X-Test-Key: qa-secret-key) body {\"email\":\"tc.mobo008@shopqa.test\",\"fullName\":\"Khách Di Động\"}; mật khẩu Customer@123; lưu accessToken trong phản hồi vào {{token}}",
+      "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+      "App đang đăng nhập bằng tc.mobo008@shopqa.test / Customer@123",
+      "Chuẩn bị giỏ: với từng sản phẩm gọi POST http://localhost:4000/api/v1/cart/items, header Authorization: Bearer {{token}}, body {\"productId\":<id>,\"quantity\":<số lượng>}: AC-003 (id 14) số lượng 2, AC-004 (id 15) số lượng 1",
+      "Thêm địa chỉ theo thứ tự bằng POST http://localhost:4000/api/v1/addresses, header Authorization: Bearer {{token}}, body {\"receiverName\":\"Trần Bình\",\"phone\":\"0912345678\",\"street\":\"12 Lê Lợi\",\"ward\":\"Phường 1\",\"district\":\"Quận 1\",\"city\":<tỉnh>}: city lần lượt là \"Lâm Đồng\" (địa chỉ đầu là mặc định)"
+    ],
+    "steps": [
+      "Tab \"Giỏ hàng\", áp dụng mã ở cột Dữ liệu test, chọn \"Thanh toán\"",
+      "Chọn \"Giao nhanh (+25.000 ₫)\""
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "Phí vận chuyển cơ bản \"Miễn phí\"; tổng 397.000 ₫"
+      },
+      {
+        "step": 2,
+        "text": "Phí cơ bản vẫn \"Miễn phí\", phụ phí giao nhanh 25.000 ₫; VAT 38.364 ₫; tổng 422.000 ₫"
+      }
+    ],
+    "id": "TC-MOBO-008"
+  },
+  {
+    "module": "App mobile – Đặt hàng",
+    "platform": "iOS, Android",
+    "data": "WELCOME10",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Use case",
+    "automation": "Cần tự động hóa",
+    "layer": "UI",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Mid",
+    "skills": "Đối chiếu tiền trước và sau khi đặt",
+    "catchesBugs": [],
+    "title": "Khách dùng WELCOME10 - Đặt hàng - Giảm giá, VAT và tổng ở màn hình kết quả khớp bản xem trước",
+    "req": "REQ-MOB-32, REQ-MOB-33, REQ-SHP-06, REQ-SHP-08",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Tạo user: POST http://localhost:4000/api/v1/test/users (header X-Test-Key: qa-secret-key) body {\"email\":\"tc.mobo009@shopqa.test\",\"fullName\":\"Khách Di Động\"}; mật khẩu Customer@123; lưu accessToken trong phản hồi vào {{token}}",
+      "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+      "App đang đăng nhập bằng tc.mobo009@shopqa.test / Customer@123",
+      "Chuẩn bị giỏ: với từng sản phẩm gọi POST http://localhost:4000/api/v1/cart/items, header Authorization: Bearer {{token}}, body {\"productId\":<id>,\"quantity\":<số lượng>}: AC-003 (id 14) số lượng 2, AC-004 (id 15) số lượng 1",
+      "Thêm địa chỉ theo thứ tự bằng POST http://localhost:4000/api/v1/addresses, header Authorization: Bearer {{token}}, body {\"receiverName\":\"Trần Bình\",\"phone\":\"0912345678\",\"street\":\"12 Lê Lợi\",\"ward\":\"Phường 1\",\"district\":\"Quận 1\",\"city\":<tỉnh>}: city lần lượt là \"Hà Nội\" (địa chỉ đầu là mặc định)"
+    ],
+    "steps": [
+      "Tab \"Giỏ hàng\", áp dụng mã ở cột Dữ liệu test, chọn \"Thanh toán\"",
+      "Chọn \"Đặt hàng\""
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "Tạm tính 397.000 ₫; giảm giá -39.700 ₫; phí 30.000 ₫; VAT 35.209 ₫; tổng 387.300 ₫"
+      },
+      {
+        "step": 2,
+        "text": "Tổng 387.300 ₫, VAT 35.209 ₫"
+      }
+    ],
+    "id": "TC-MOBO-009"
+  },
+  {
+    "module": "App mobile – Đặt hàng",
+    "platform": "iOS, Android",
+    "data": "",
+    "priority": "Trung bình",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Phân vùng tương đương",
+    "automation": "Cần tự động hóa",
+    "layer": "UI",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Mid",
+    "skills": "Tính VAT nằm trong giá",
+    "catchesBugs": [],
+    "title": "Giỏ chỉ có sách - Xem bảng tiền - VAT sách tính 5%, phí ship tính 10%",
+    "req": "REQ-MOB-32, REQ-SHP-05, REQ-SHP-06",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Tạo user: POST http://localhost:4000/api/v1/test/users (header X-Test-Key: qa-secret-key) body {\"email\":\"tc.mobo010@shopqa.test\",\"fullName\":\"Khách Di Động\"}; mật khẩu Customer@123; lưu accessToken trong phản hồi vào {{token}}",
+      "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+      "App đang đăng nhập bằng tc.mobo010@shopqa.test / Customer@123",
+      "Chuẩn bị giỏ: với từng sản phẩm gọi POST http://localhost:4000/api/v1/cart/items, header Authorization: Bearer {{token}}, body {\"productId\":<id>,\"quantity\":<số lượng>}: BK-101 (id 45) số lượng 1",
+      "Thêm địa chỉ theo thứ tự bằng POST http://localhost:4000/api/v1/addresses, header Authorization: Bearer {{token}}, body {\"receiverName\":\"Trần Bình\",\"phone\":\"0912345678\",\"street\":\"12 Lê Lợi\",\"ward\":\"Phường 1\",\"district\":\"Quận 1\",\"city\":<tỉnh>}: city lần lượt là \"Hà Nội\" (địa chỉ đầu là mặc định)"
+    ],
+    "steps": [
+      "Tab \"Giỏ hàng\", chọn \"Thanh toán\""
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "Tạm tính 250.000 ₫; phí 30.000 ₫; \"Trong đó VAT đã gồm\" 14.632 ₫ (sách 11.905 ₫ + phí vận chuyển 2.727 ₫); tổng 280.000 ₫"
+      }
+    ],
+    "id": "TC-MOBO-010"
+  },
+  {
+    "module": "App mobile – Đặt hàng",
+    "platform": "iOS, Android",
+    "data": "Chuỗi 501 ký tự \"a\"",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Negative",
+    "technique": "Giá trị biên",
+    "automation": "Cần tự động hóa",
+    "layer": "UI",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Mid",
+    "skills": "Biên độ dài",
+    "catchesBugs": [],
+    "title": "Khách nhập ghi chú 500 và 501 ký tự - Đặt hàng - 501 bị chặn, 500 đặt được",
+    "req": "REQ-MOB-33, REQ-ORD-02",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Tạo user: POST http://localhost:4000/api/v1/test/users (header X-Test-Key: qa-secret-key) body {\"email\":\"tc.mobo011@shopqa.test\",\"fullName\":\"Khách Di Động\"}; mật khẩu Customer@123; lưu accessToken trong phản hồi vào {{token}}",
+      "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+      "App đang đăng nhập bằng tc.mobo011@shopqa.test / Customer@123",
+      "Chuẩn bị giỏ: với từng sản phẩm gọi POST http://localhost:4000/api/v1/cart/items, header Authorization: Bearer {{token}}, body {\"productId\":<id>,\"quantity\":<số lượng>}: AC-003 (id 14) số lượng 2, AC-004 (id 15) số lượng 1",
+      "Thêm địa chỉ theo thứ tự bằng POST http://localhost:4000/api/v1/addresses, header Authorization: Bearer {{token}}, body {\"receiverName\":\"Trần Bình\",\"phone\":\"0912345678\",\"street\":\"12 Lê Lợi\",\"ward\":\"Phường 1\",\"district\":\"Quận 1\",\"city\":<tỉnh>}: city lần lượt là \"Hà Nội\" (địa chỉ đầu là mặc định)",
+      "Mở log backend: docker logs -f shopqa-backend (mỗi dòng là một request: phương thức, đường dẫn, mã HTTP)"
+    ],
+    "steps": [
+      "Tab \"Giỏ hàng\", chọn \"Thanh toán\", dán ghi chú 501 ký tự, chọn \"Đặt hàng\"",
+      "Xóa 1 ký tự, chọn \"Đặt hàng\""
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "Có \"Ghi chú tối đa 500 ký tự\" dưới ô và phía trên nút; log không có POST /api/v2/orders"
+      },
+      {
+        "step": 2,
+        "text": "Đặt hàng thành công"
+      }
+    ],
+    "id": "TC-MOBO-011"
+  },
+  {
+    "module": "App mobile – Đặt hàng",
+    "platform": "iOS, Android",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Negative",
+    "technique": "Giá trị biên",
+    "automation": "Cần tự động hóa",
+    "layer": "UI",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Mid",
+    "skills": "Hạn mức COD",
+    "catchesBugs": [],
+    "title": "Giỏ hàng 19.470.000 ₫ và 25.960.000 ₫ - Đặt COD - Đơn trên 20 triệu bị từ chối",
+    "req": "REQ-MOB-33, REQ-ORD-04",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Tạo user: POST http://localhost:4000/api/v1/test/users (header X-Test-Key: qa-secret-key) body {\"email\":\"tc.mobo012@shopqa.test\",\"fullName\":\"Khách Di Động\"}; mật khẩu Customer@123; lưu accessToken trong phản hồi vào {{token}}",
+      "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+      "App đang đăng nhập bằng tc.mobo012@shopqa.test / Customer@123",
+      "Chuẩn bị giỏ: với từng sản phẩm gọi POST http://localhost:4000/api/v1/cart/items, header Authorization: Bearer {{token}}, body {\"productId\":<id>,\"quantity\":<số lượng>}: PH-001 (id 1) số lượng 4",
+      "Thêm địa chỉ theo thứ tự bằng POST http://localhost:4000/api/v1/addresses, header Authorization: Bearer {{token}}, body {\"receiverName\":\"Trần Bình\",\"phone\":\"0912345678\",\"street\":\"12 Lê Lợi\",\"ward\":\"Phường 1\",\"district\":\"Quận 1\",\"city\":<tỉnh>}: city lần lượt là \"Hà Nội\" (địa chỉ đầu là mặc định)"
+    ],
+    "steps": [
+      "Tab \"Giỏ hàng\", chọn \"Thanh toán\", chọn \"Đặt hàng\"",
+      "Quay lại giỏ hàng, giảm PH-001 còn 3, chọn \"Thanh toán\", chọn \"Đặt hàng\""
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "Tổng 25.960.000 ₫; có \"Đơn hàng trên 20.000.000 ₫ không hỗ trợ thanh toán khi nhận hàng\"; giỏ còn nguyên"
+      },
+      {
+        "step": 2,
+        "text": "Tổng 19.470.000 ₫; đặt hàng thành công"
+      }
+    ],
+    "id": "TC-MOBO-012"
+  },
+  {
+    "module": "App mobile – Đặt hàng",
+    "platform": "iOS, Android",
+    "data": "",
+    "priority": "Trung bình",
+    "testType": "Chức năng",
+    "scenarioType": "Negative",
+    "technique": "Giá trị biên",
+    "automation": "Cần tự động hóa",
+    "layer": "UI",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Mid",
+    "skills": "Giới hạn số lượng",
+    "catchesBugs": [],
+    "title": "Khách đã có 5 địa chỉ - Thêm địa chỉ thứ sáu - Bị từ chối, dữ liệu đã nhập còn nguyên",
+    "req": "REQ-MOB-31, REQ-ACC-05",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Tạo user: POST http://localhost:4000/api/v1/test/users (header X-Test-Key: qa-secret-key) body {\"email\":\"tc.mobo013@shopqa.test\",\"fullName\":\"Khách Di Động\"}; mật khẩu Customer@123; lưu accessToken trong phản hồi vào {{token}}",
+      "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+      "App đang đăng nhập bằng tc.mobo013@shopqa.test / Customer@123",
+      "Chuẩn bị giỏ: với từng sản phẩm gọi POST http://localhost:4000/api/v1/cart/items, header Authorization: Bearer {{token}}, body {\"productId\":<id>,\"quantity\":<số lượng>}: AC-003 (id 14) số lượng 2, AC-004 (id 15) số lượng 1",
+      "Thêm địa chỉ theo thứ tự bằng POST http://localhost:4000/api/v1/addresses, header Authorization: Bearer {{token}}, body {\"receiverName\":\"Trần Bình\",\"phone\":\"0912345678\",\"street\":\"12 Lê Lợi\",\"ward\":\"Phường 1\",\"district\":\"Quận 1\",\"city\":<tỉnh>}: city lần lượt là \"Hà Nội\", \"Hải Phòng\", \"Đà Nẵng\", \"Cần Thơ\", \"Lâm Đồng\" (địa chỉ đầu là mặc định)"
+    ],
+    "steps": [
+      "Tab \"Giỏ hàng\", chọn \"Thanh toán\", chọn \"Thêm địa chỉ\"",
+      "Nhập: Trần Bình, 0912345678, 12 Lê Lợi, Phường 1, Quận 1, Hà Giang; chọn \"Lưu địa chỉ\""
+    ],
+    "expected": [
+      {
+        "step": 2,
+        "text": "Có \"Bạn chỉ được lưu tối đa 5 địa chỉ\"; vẫn ở form, dữ liệu còn nguyên"
+      }
+    ],
+    "id": "TC-MOBO-013"
+  },
+  {
+    "module": "App mobile – Đặt hàng",
+    "platform": "iOS, Android",
+    "data": "",
+    "priority": "Trung bình",
+    "testType": "Chức năng",
+    "scenarioType": "Edge case",
+    "technique": "Use case",
+    "automation": "Cần tự động hóa",
+    "layer": "E2E",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Mid",
+    "skills": "Dữ liệu đổi ở thiết bị khác",
+    "catchesBugs": [],
+    "title": "Khách mở Thanh toán khi giỏ đã trống ở nơi khác - Xem màn hình - Báo giỏ trống, có đường về mua sắm",
+    "req": "REQ-MOB-29",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Tạo user: POST http://localhost:4000/api/v1/test/users (header X-Test-Key: qa-secret-key) body {\"email\":\"tc.mobo014@shopqa.test\",\"fullName\":\"Khách Di Động\"}; mật khẩu Customer@123; lưu accessToken trong phản hồi vào {{token}}",
+      "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+      "App đang đăng nhập bằng tc.mobo014@shopqa.test / Customer@123",
+      "Chuẩn bị giỏ: với từng sản phẩm gọi POST http://localhost:4000/api/v1/cart/items, header Authorization: Bearer {{token}}, body {\"productId\":<id>,\"quantity\":<số lượng>}: AC-003 (id 14) số lượng 2, AC-004 (id 15) số lượng 1",
+      "Thêm địa chỉ theo thứ tự bằng POST http://localhost:4000/api/v1/addresses, header Authorization: Bearer {{token}}, body {\"receiverName\":\"Trần Bình\",\"phone\":\"0912345678\",\"street\":\"12 Lê Lợi\",\"ward\":\"Phường 1\",\"district\":\"Quận 1\",\"city\":<tỉnh>}: city lần lượt là \"Hà Nội\" (địa chỉ đầu là mặc định)"
+    ],
+    "steps": [
+      "Mở tab \"Giỏ hàng\"",
+      "Gọi DELETE http://localhost:4000/api/v1/cart, header Authorization: Bearer {{token}}",
+      "Chọn \"Thanh toán\" trên app",
+      "Chọn \"Tiếp tục mua sắm\""
+    ],
+    "expected": [
+      {
+        "step": 3,
+        "text": "Có \"Giỏ hàng đang trống\"; không có nút \"Đặt hàng\""
+      },
+      {
+        "step": 4,
+        "text": "Mở tab Sản phẩm"
+      }
+    ],
+    "id": "TC-MOBO-014"
+  },
+  {
+    "module": "App mobile – Đặt hàng",
+    "platform": "iOS, Android",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Edge case",
+    "technique": "Đoán lỗi",
+    "automation": "Cần tự động hóa",
+    "layer": "UI",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Senior",
+    "skills": "Chạm liên tiếp, đối chiếu API",
+    "catchesBugs": [],
+    "title": "Khách chạm Đặt hàng nhiều lần thật nhanh - Đặt hàng - Chỉ có một đơn",
+    "req": "REQ-MOB-34, REQ-ORD-08",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Tạo user: POST http://localhost:4000/api/v1/test/users (header X-Test-Key: qa-secret-key) body {\"email\":\"tc.mobo015@shopqa.test\",\"fullName\":\"Khách Di Động\"}; mật khẩu Customer@123; lưu accessToken trong phản hồi vào {{token}}",
+      "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+      "App đang đăng nhập bằng tc.mobo015@shopqa.test / Customer@123",
+      "Chuẩn bị giỏ: với từng sản phẩm gọi POST http://localhost:4000/api/v1/cart/items, header Authorization: Bearer {{token}}, body {\"productId\":<id>,\"quantity\":<số lượng>}: AC-003 (id 14) số lượng 2, AC-004 (id 15) số lượng 1",
+      "Thêm địa chỉ theo thứ tự bằng POST http://localhost:4000/api/v1/addresses, header Authorization: Bearer {{token}}, body {\"receiverName\":\"Trần Bình\",\"phone\":\"0912345678\",\"street\":\"12 Lê Lợi\",\"ward\":\"Phường 1\",\"district\":\"Quận 1\",\"city\":<tỉnh>}: city lần lượt là \"Hà Nội\" (địa chỉ đầu là mặc định)",
+      "Mở log backend: docker logs -f shopqa-backend (mỗi dòng là một request: phương thức, đường dẫn, mã HTTP)"
+    ],
+    "steps": [
+      "Tab \"Giỏ hàng\", chọn \"Thanh toán\"",
+      "Chạm \"Đặt hàng\" 3 lần trong khoảng 0,3 giây",
+      "Xem log; gọi GET http://localhost:4000/api/v2/orders, header Authorization: Bearer {{token}}"
+    ],
+    "expected": [
+      {
+        "step": 2,
+        "text": "Mở màn hình \"Đặt hàng thành công\""
+      },
+      {
+        "step": 3,
+        "text": "Log có đúng 1 dòng POST /api/v2/orders; danh sách có 1 đơn"
+      }
+    ],
+    "id": "TC-MOBO-015"
+  },
+  {
+    "module": "App mobile – Đặt hàng",
+    "platform": "iOS, Android",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Negative",
+    "technique": "Chuyển trạng thái",
+    "automation": "Cần tự động hóa",
+    "layer": "E2E",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Senior",
+    "skills": "Gửi lại sau khi bị từ chối",
+    "catchesBugs": [],
+    "title": "Tồn kho giảm khi đang ở màn hình Thanh toán - Đặt hàng rồi Thử lại - Bị từ chối, có hàng lại thì đặt được",
+    "req": "REQ-MOB-33, REQ-MOB-32, REQ-ORD-03, REQ-ORD-08",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Tạo user: POST http://localhost:4000/api/v1/test/users (header X-Test-Key: qa-secret-key) body {\"email\":\"tc.mobo016@shopqa.test\",\"fullName\":\"Khách Di Động\"}; mật khẩu Customer@123; lưu accessToken trong phản hồi vào {{token}}",
+      "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+      "App đang đăng nhập bằng tc.mobo016@shopqa.test / Customer@123",
+      "Chuẩn bị giỏ: với từng sản phẩm gọi POST http://localhost:4000/api/v1/cart/items, header Authorization: Bearer {{token}}, body {\"productId\":<id>,\"quantity\":<số lượng>}: AC-006 (id 17) số lượng 3",
+      "Thêm địa chỉ theo thứ tự bằng POST http://localhost:4000/api/v1/addresses, header Authorization: Bearer {{token}}, body {\"receiverName\":\"Trần Bình\",\"phone\":\"0912345678\",\"street\":\"12 Lê Lợi\",\"ward\":\"Phường 1\",\"district\":\"Quận 1\",\"city\":<tỉnh>}: city lần lượt là \"Hà Nội\" (địa chỉ đầu là mặc định)",
+      "Mở Adminer http://localhost:8080 (hệ PostgreSQL, tài khoản trong README), mục SQL command"
+    ],
+    "steps": [
+      "Tab \"Giỏ hàng\", chọn \"Thanh toán\"",
+      "Chạy UPDATE products SET stock=2 WHERE id=17; rồi chọn \"Đặt hàng\"",
+      "Chạy UPDATE products SET stock=3 WHERE id=17; rồi chọn \"Thử lại\"",
+      "Chọn \"Đặt hàng\""
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "Tổng 267.000 ₫"
+      },
+      {
+        "step": 2,
+        "text": "Có \"Sản phẩm \"Ốp lưng silicon Nova A5\" chỉ còn 2 sản phẩm\"; không hiện tổng tiền; \"Đặt hàng\" bị khóa; có \"Thử lại\" và \"Quay lại giỏ hàng\""
+      },
+      {
+        "step": 3,
+        "text": "Hết thông báo lỗi, tổng 267.000 ₫"
+      },
+      {
+        "step": 4,
+        "text": "Đặt hàng thành công, không báo \"Yêu cầu đang được xử lý\""
+      }
+    ],
+    "id": "TC-MOBO-016"
+  },
+  {
+    "module": "App mobile – Đặt hàng",
+    "platform": "iOS, Android",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Negative",
+    "technique": "Chuyển trạng thái",
+    "automation": "Manual",
+    "layer": "",
+    "suite": "Regression",
+    "noAutoReason": "Cần tắt, bật backend giữa các bước",
+    "notes": "",
+    "level": "Senior",
+    "skills": "Kiểm thử mất mạng",
+    "catchesBugs": [],
+    "title": "Backend tắt khi mở Thanh toán và khi đặt hàng - Thử lại sau khi có mạng - Không mất lựa chọn, chỉ một đơn",
+    "req": "REQ-MOB-30, REQ-MOB-34",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Tạo user: POST http://localhost:4000/api/v1/test/users (header X-Test-Key: qa-secret-key) body {\"email\":\"tc.mobo017@shopqa.test\",\"fullName\":\"Khách Di Động\"}; mật khẩu Customer@123; lưu accessToken trong phản hồi vào {{token}}",
+      "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+      "App đang đăng nhập bằng tc.mobo017@shopqa.test / Customer@123",
+      "Chuẩn bị giỏ: với từng sản phẩm gọi POST http://localhost:4000/api/v1/cart/items, header Authorization: Bearer {{token}}, body {\"productId\":<id>,\"quantity\":<số lượng>}: AC-003 (id 14) số lượng 2, AC-004 (id 15) số lượng 1",
+      "Thêm địa chỉ theo thứ tự bằng POST http://localhost:4000/api/v1/addresses, header Authorization: Bearer {{token}}, body {\"receiverName\":\"Trần Bình\",\"phone\":\"0912345678\",\"street\":\"12 Lê Lợi\",\"ward\":\"Phường 1\",\"district\":\"Quận 1\",\"city\":<tỉnh>}: city lần lượt là \"Hà Nội\" (địa chỉ đầu là mặc định)",
+      "App đang ở tab \"Giỏ hàng\", thấy 2 dòng"
+    ],
+    "steps": [
+      "Chạy docker stop shopqa-backend, chọn \"Thanh toán\"",
+      "Chạy docker start shopqa-backend, chờ 10 giây, chọn \"Thử lại\"",
+      "Nhập ghi chú \"Gọi trước\", chạy docker stop shopqa-backend, chọn \"Đặt hàng\"",
+      "Chạy docker start shopqa-backend, chờ 10 giây, chọn \"Đặt hàng\""
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "Có \"Không kết nối được máy chủ. Vui lòng kiểm tra mạng và thử lại\" và nút \"Thử lại\""
+      },
+      {
+        "step": 2,
+        "text": "Hiện địa chỉ, tổng 427.000 ₫"
+      },
+      {
+        "step": 3,
+        "text": "Có thông báo bắt đầu bằng \"Chưa nhận được phản hồi nên chưa biết đơn đã được tạo hay chưa\"; ghi chú còn nguyên; \"Đặt hàng\" bấm được"
+      },
+      {
+        "step": 4,
+        "text": "Đặt hàng thành công; tài khoản có đúng 1 đơn"
+      }
+    ],
+    "id": "TC-MOBO-017"
+  },
+  {
+    "module": "App mobile – Đặt hàng",
+    "platform": "iOS, Android",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Edge case",
+    "technique": "Đoán lỗi",
+    "automation": "Manual",
+    "layer": "",
+    "suite": "Regression",
+    "noAutoReason": "Cần giữ khóa trong DB đúng lúc app đang gửi",
+    "notes": "",
+    "level": "Lead",
+    "skills": "Idempotency khi mất phản hồi",
+    "catchesBugs": [],
+    "title": "Đơn được tạo nhưng app không nhận được phản hồi - Gửi lại cùng nội dung - Nhận đúng đơn cũ, không tạo đơn thứ hai",
+    "req": "REQ-MOB-34, REQ-ORD-08, REQ-APV-17",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Tạo user: POST http://localhost:4000/api/v1/test/users (header X-Test-Key: qa-secret-key) body {\"email\":\"tc.mobo018@shopqa.test\",\"fullName\":\"Khách Di Động\"}; mật khẩu Customer@123; lưu accessToken trong phản hồi vào {{token}}",
+      "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+      "App đang đăng nhập bằng tc.mobo018@shopqa.test / Customer@123",
+      "Chuẩn bị giỏ: với từng sản phẩm gọi POST http://localhost:4000/api/v1/cart/items, header Authorization: Bearer {{token}}, body {\"productId\":<id>,\"quantity\":<số lượng>}: AC-003 (id 14) số lượng 2, AC-004 (id 15) số lượng 1",
+      "Thêm địa chỉ theo thứ tự bằng POST http://localhost:4000/api/v1/addresses, header Authorization: Bearer {{token}}, body {\"receiverName\":\"Trần Bình\",\"phone\":\"0912345678\",\"street\":\"12 Lê Lợi\",\"ward\":\"Phường 1\",\"district\":\"Quận 1\",\"city\":<tỉnh>}: city lần lượt là \"Hà Nội\" (địa chỉ đầu là mặc định)",
+      "Mở Adminer http://localhost:8080 (hệ PostgreSQL, tài khoản trong README), mục SQL command"
+    ],
+    "steps": [
+      "Tab \"Giỏ hàng\", chọn \"Thanh toán\"",
+      "Chạy: BEGIN; SELECT id FROM carts WHERE user_id=(SELECT id FROM users WHERE email='tc.mobo018@shopqa.test') FOR UPDATE; SELECT pg_sleep(25); COMMIT; (giữ khóa giỏ hàng để máy chủ xử lý xong sau khi app hết giờ chờ 15 giây)",
+      "Trong 5 giây, chọn \"Đặt hàng\" và chờ tới khi có thông báo",
+      "Chờ câu SQL chạy xong, gọi GET http://localhost:4000/api/v2/orders, header Authorization: Bearer {{token}}",
+      "Chọn \"Đặt hàng\"",
+      "Gọi lại API ở bước 4"
+    ],
+    "expected": [
+      {
+        "step": 3,
+        "text": "Sau khoảng 15 giây có thông báo bắt đầu bằng \"Chưa nhận được phản hồi nên chưa biết đơn đã được tạo hay chưa\""
+      },
+      {
+        "step": 4,
+        "text": "Đã có 1 đơn"
+      },
+      {
+        "step": 5,
+        "text": "Đặt hàng thành công, mã đơn trùng mã ở bước 4"
+      },
+      {
+        "step": 6,
+        "text": "Vẫn chỉ có 1 đơn"
+      }
+    ],
+    "id": "TC-MOBO-018"
+  },
+  {
+    "module": "App mobile – Đặt hàng",
+    "platform": "iOS, Android",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Edge case",
+    "technique": "Đoán lỗi",
+    "automation": "Manual",
+    "layer": "",
+    "suite": "Regression",
+    "noAutoReason": "Cần giữ khóa trong DB đúng lúc app đang gửi",
+    "notes": "",
+    "level": "Lead",
+    "skills": "Phân tích trạng thái không chắc chắn",
+    "catchesBugs": [],
+    "title": "Đơn được tạo nhưng app không nhận được phản hồi - Đổi cách giao - Cảnh báo có thể đã có đơn, không tạo thêm",
+    "req": "REQ-MOB-34, REQ-MOB-29",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Tạo user: POST http://localhost:4000/api/v1/test/users (header X-Test-Key: qa-secret-key) body {\"email\":\"tc.mobo019@shopqa.test\",\"fullName\":\"Khách Di Động\"}; mật khẩu Customer@123; lưu accessToken trong phản hồi vào {{token}}",
+      "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+      "App đang đăng nhập bằng tc.mobo019@shopqa.test / Customer@123",
+      "Chuẩn bị giỏ: với từng sản phẩm gọi POST http://localhost:4000/api/v1/cart/items, header Authorization: Bearer {{token}}, body {\"productId\":<id>,\"quantity\":<số lượng>}: AC-003 (id 14) số lượng 2, AC-004 (id 15) số lượng 1",
+      "Thêm địa chỉ theo thứ tự bằng POST http://localhost:4000/api/v1/addresses, header Authorization: Bearer {{token}}, body {\"receiverName\":\"Trần Bình\",\"phone\":\"0912345678\",\"street\":\"12 Lê Lợi\",\"ward\":\"Phường 1\",\"district\":\"Quận 1\",\"city\":<tỉnh>}: city lần lượt là \"Hà Nội\" (địa chỉ đầu là mặc định)",
+      "Mở Adminer http://localhost:8080 (hệ PostgreSQL, tài khoản trong README), mục SQL command"
+    ],
+    "steps": [
+      "Tab \"Giỏ hàng\", chọn \"Thanh toán\"",
+      "Chạy: BEGIN; SELECT id FROM carts WHERE user_id=(SELECT id FROM users WHERE email='tc.mobo019@shopqa.test') FOR UPDATE; SELECT pg_sleep(25); COMMIT; (giữ khóa giỏ hàng để máy chủ xử lý xong sau khi app hết giờ chờ 15 giây)",
+      "Trong 5 giây, chọn \"Đặt hàng\" và chờ tới khi có thông báo",
+      "Chờ câu SQL chạy xong, chọn \"Giao nhanh (+25.000 ₫)\"",
+      "Gọi GET http://localhost:4000/api/v2/orders, header Authorization: Bearer {{token}}"
+    ],
+    "expected": [
+      {
+        "step": 4,
+        "text": "Có \"Giỏ hàng đang trống\" và \"Đơn hàng có thể đã được tạo ở lần gửi trước. Hãy kiểm tra Đơn hàng trước khi đặt lại\" cùng nút \"Xem đơn hàng của tôi\""
+      },
+      {
+        "step": 5,
+        "text": "Có đúng 1 đơn, giao tiêu chuẩn"
+      }
+    ],
+    "id": "TC-MOBO-019"
+  },
+  {
+    "module": "App mobile – Đặt hàng",
+    "platform": "iOS, Android",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Edge case",
+    "technique": "Đoán lỗi",
+    "automation": "Manual",
+    "layer": "",
+    "suite": "Regression",
+    "noAutoReason": "Cần proxy làm chậm riêng một phản hồi",
+    "notes": "",
+    "level": "Lead",
+    "skills": "Làm chậm mạng bằng proxy, dữ liệu cũ trên màn hình",
+    "catchesBugs": [],
+    "title": "Vừa thêm địa chỉ, danh sách địa chỉ tải chậm - Xem màn hình Thanh toán - Khóa Đặt hàng tới khi có địa chỉ mới",
+    "req": "REQ-MOB-30, REQ-MOB-32",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Tạo user: POST http://localhost:4000/api/v1/test/users (header X-Test-Key: qa-secret-key) body {\"email\":\"tc.mobo020@shopqa.test\",\"fullName\":\"Khách Di Động\"}; mật khẩu Customer@123; lưu accessToken trong phản hồi vào {{token}}",
+      "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+      "App đang đăng nhập bằng tc.mobo020@shopqa.test / Customer@123",
+      "Chuẩn bị giỏ: với từng sản phẩm gọi POST http://localhost:4000/api/v1/cart/items, header Authorization: Bearer {{token}}, body {\"productId\":<id>,\"quantity\":<số lượng>}: AC-003 (id 14) số lượng 2, AC-004 (id 15) số lượng 1",
+      "Thêm địa chỉ theo thứ tự bằng POST http://localhost:4000/api/v1/addresses, header Authorization: Bearer {{token}}, body {\"receiverName\":\"Trần Bình\",\"phone\":\"0912345678\",\"street\":\"12 Lê Lợi\",\"ward\":\"Phường 1\",\"district\":\"Quận 1\",\"city\":<tỉnh>}: city lần lượt là \"Hà Nội\" (địa chỉ đầu là mặc định)",
+      "Cài Charles, Proxyman hoặc mitmproxy; đặt proxy trên điện thoại trỏ về máy tính"
+    ],
+    "steps": [
+      "Tab \"Giỏ hàng\", chọn \"Thanh toán\", chọn \"Thêm địa chỉ\", nhập đủ các ô với Tỉnh/Thành phố \"Đà Nẵng\"",
+      "Tạo luật trên proxy: làm chậm 5 giây phản hồi của GET /api/v1/addresses",
+      "Chọn \"Lưu địa chỉ\", quan sát trong 5 giây đầu",
+      "Chờ thêm 3 giây"
+    ],
+    "expected": [
+      {
+        "step": 3,
+        "text": "Về màn hình Thanh toán; không địa chỉ nào được chọn, Tổng thanh toán là \"—\", \"Đặt hàng\" bị khóa"
+      },
+      {
+        "step": 4,
+        "text": "Địa chỉ Đà Nẵng được chọn, có tổng tiền, \"Đặt hàng\" bấm được"
+      }
+    ],
+    "id": "TC-MOBO-020"
+  }
+]

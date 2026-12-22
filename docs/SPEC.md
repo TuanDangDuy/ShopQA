@@ -10,6 +10,7 @@ ShopQA là website bán hàng trực tuyến dùng để luyện kiểm thử th
 | Thành phần | Công nghệ | Địa chỉ (máy local) |
 |---|---|---|
 | Frontend (FE) | React 18 + Vite, phục vụ bằng Nginx | http://localhost:3000 |
+| App mobile (đang phát triển) | React Native + Expo | `mobile/`, iOS và Android |
 | Backend (BE) / REST API | Node.js 22 + Express | http://localhost:4000/api/v1 |
 | Tài liệu API (Swagger) | OpenAPI 3.0 | http://localhost:4000/api-docs |
 | Cổng thanh toán giả lập MockPay | Chạy trong BE | http://localhost:4000/mockpay/... |
@@ -22,7 +23,7 @@ Quy ước chung:
 - Tiền tệ: VND, số nguyên. Hiển thị trên giao diện dạng `1.250.000 ₫` (dấu chấm phân cách hàng nghìn, khoảng trắng, ký hiệu ₫).
 - Thời gian lưu trong DB theo UTC (`timestamptz`), hiển thị trên giao diện theo giờ Việt Nam (Asia/Ho_Chi_Minh) dạng `dd/MM/yyyy HH:mm`.
 - Mọi API trả JSON dạng camelCase. Lỗi trả theo định dạng ở mục 13.
-- Mã module: AUTH, ACC, CAT, CART, CPN, PRC, ORD, PAY, RET, FLS, MFA, SHP, APV, REV, NTF, ADM, RBAC, SEC, PG, TST, DATA, NFR.
+- Mã module: AUTH, ACC, CAT, CART, CPN, PRC, ORD, PAY, RET, FLS, MFA, SHP, APV, MOB, REV, NTF, ADM, RBAC, SEC, PG, TST, DATA, NFR.
 
 ## 1. Vai trò và tài khoản mẫu
 
@@ -621,3 +622,89 @@ Hợp đồng máy đọc được: v2 ở `http://localhost:4000/api-docs/v2` (
 - **REQ-APV-16 – Đặt và hủy đơn:** `POST /api/v2/orders` body `{ addressId, payment: { method }, delivery?: { method }, note? }` → 201, header `Location: /api/v2/orders/{code}`, thân là chi tiết đơn v2. `POST /api/v2/orders/{code}/cancel` body `{ reason }` → 200. Quy tắc nghiệp vụ và mã lỗi giống v1 (REQ-ORD-01..11, REQ-SHP-01..06).
 - **REQ-APV-17 – Idempotency:** `Idempotency-Key` theo REQ-ORD-08, dùng chung không gian khóa với v1. Cùng khóa nhưng gọi khác phiên bản → 422 `IDEMPOTENCY_KEY_REUSED`, không tạo đơn thứ hai.
 - **REQ-APV-18 – Nhất quán:** Hai phiên bản đọc và ghi cùng dữ liệu: đơn tạo hoặc hủy ở một phiên bản thấy ngay ở phiên bản kia, cùng mã đơn, trạng thái và số tiền. Đơn của người khác → 404 ở cả hai.
+
+## 25. App mobile (MOB)
+
+**Mục tiêu:** app iOS và Android cho khách mua hàng, dùng chung backend và dữ liệu với website, để luyện kiểm thử mobile.
+
+**Ngoài phạm vi:** trang quản trị và UI Playground (chỉ có trên web); push notification khi app đã đóng.
+
+Quy tắc nghiệp vụ, cách hiển thị tiền và thời gian giống website. App gọi API v2 cho sản phẩm và đơn hàng, API v1 cho phần còn lại. Mục này được bổ sung theo từng phần của app.
+
+### 25.1 Khung app và kết nối
+
+- **REQ-MOB-01 – Địa chỉ máy chủ:** Lấy theo thứ tự: `EXPO_PUBLIC_API_URL` trong `mobile/.env` (bỏ dấu `/` ở cuối); địa chỉ máy đang chạy `expo start`, cổng 4000; `http://10.0.2.2:4000` trên Android hoặc `http://localhost:4000` trên iOS.
+- **REQ-MOB-02 – Điều hướng:** Thanh dưới cùng có 5 mục theo thứ tự: Trang chủ, Sản phẩm, Giỏ hàng, Đơn hàng, Tài khoản. Mở app vào Trang chủ. Deep link `shopqa://` tới đường dẫn không tồn tại → màn hình `Không tìm thấy màn hình này` có nút `Về trang chủ`.
+- **REQ-MOB-03 – Trạng thái kết nối:** Trang chủ tự gọi `GET /api/v1/health` khi mở. Thành công → `Đã kết nối` và phiên bản máy chủ; thất bại → `Mất kết nối` kèm lý do. Nút `Kiểm tra lại` bị khóa trong lúc đang kiểm tra.
+- **REQ-MOB-04 – Lỗi mạng:** Không gọi được máy chủ → `Không kết nối được máy chủ. Vui lòng kiểm tra mạng và thử lại`. Quá 15 giây chưa có phản hồi → `Máy chủ phản hồi quá lâu. Vui lòng thử lại`. Máy chủ trả lỗi nghiệp vụ → hiển thị đúng thông báo của API.
+- **REQ-MOB-05 – Định danh phần tử:** Phần tử chính có `testID` ổn định. Phần tử cùng chức năng với website dùng cùng tên với `data-testid` (ví dụ `login-email`).
+
+### 25.2 Tài khoản và phiên đăng nhập
+
+Quy tắc dữ liệu, mã lỗi và thông báo của API theo mục 2 và mục 22. **Chưa có trên app:** đăng nhập bằng Google, quên mật khẩu, bật hoặc tắt 2FA, sửa hồ sơ, sổ địa chỉ, quản lý phiên (dùng website).
+
+- **REQ-MOB-06 – Tab Tài khoản:** Chưa đăng nhập → `Bạn chưa đăng nhập` cùng nút `Đăng nhập`, `Đăng ký`. Đã đăng nhập → Họ tên, Email, Số điện thoại (`Chưa có` nếu trống), trạng thái xác thực hai bước (`Đang bật` hoặc `Đang tắt`) và nút `Đăng xuất`. Tài khoản chưa xác thực email có thêm dải `Email của bạn chưa được xác thực.` và nút `Gửi lại email xác thực`, bấm xong hiện thông báo của API.
+- **REQ-MOB-07 – Đăng nhập:** Màn hình gồm Email, Mật khẩu (có nút hiện hoặc ẩn), nút `Đăng nhập`, liên kết `Tạo tài khoản mới`. Bỏ trống → `Email là bắt buộc`, `Mật khẩu là bắt buộc` và không gọi API. Lỗi khác hiện đúng thông báo của API. Thành công → quay về màn hình trước đó. Trong lúc chờ phản hồi, nút bị khóa; bấm nhiều lần chỉ gửi một yêu cầu. Bấm quay lại trong lúc chờ → rời màn hình một lần; phản hồi về sau không đóng thêm màn hình nào, đăng nhập thành công thì vẫn có hiệu lực.
+- **REQ-MOB-08 – Xác thực hai bước:** Tài khoản đã bật 2FA chuyển sang bước nhập mã theo REQ-MFA-17 (không có nút Google). Nút Back của Android ở bước này quay về bước mật khẩu. Hết phiên chờ hoặc sai 5 lần → về bước mật khẩu, ô mật khẩu trống, kèm thông báo của API.
+- **REQ-MOB-09 – Đăng ký:** Các ô, quy tắc và thông báo theo REQ-AUTH-01..07. Nút `Đăng ký` chỉ bật khi đã tích ô đồng ý. Thành công → về màn hình Đăng nhập kèm `Đăng ký thành công. Vui lòng kiểm tra email để xác thực tài khoản`; nút quay lại không trở về form đăng ký.
+- **REQ-MOB-10 – Lưu phiên:** Token chỉ lưu trong kho bảo mật của hệ điều hành (iOS Keychain, Android Keystore), không ghi ra log. Đóng hẳn app rồi mở lại vẫn đăng nhập, kể cả khi đang mất mạng. Hành vi đã biết: iOS có thể giữ Keychain khi gỡ app, nên cài lại có thể vẫn còn phiên; Android thì mất.
+- **REQ-MOB-11 – Tự gia hạn:** Access token hết hạn → app tự refresh một lần rồi gửi lại yêu cầu, người dùng không thấy gián đoạn. Nhiều yêu cầu cùng gặp 401 chỉ gọi `POST /auth/refresh` **một** lần (vì REQ-AUTH-17 thu hồi mọi phiên khi dùng lại token cũ).
+- **REQ-MOB-12 – Hết phiên:** Máy chủ từ chối refresh token (401) → xóa phiên trên máy, mở màn hình Đăng nhập kèm `Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại`. Tài khoản bị admin khóa (403 `ACCOUNT_BLOCKED`) → cũng xóa phiên, kèm thông báo của API. Refresh thất bại vì mất mạng hoặc máy chủ lỗi (429, 5xx) → **giữ** phiên và báo lỗi như REQ-MOB-04. Hành vi đã biết: máy chủ đã cấp token mới nhưng phản hồi bị mất thì lần refresh sau dùng lại token cũ, nên bị thu hồi mọi phiên theo REQ-AUTH-17.
+- **REQ-MOB-13 – Đăng xuất:** Bấm `Đăng xuất` hiện hộp thoại `Bạn có chắc muốn đăng xuất?` với `Hủy` và `Đăng xuất`. Đồng ý → thu hồi refresh token (REQ-AUTH-19) và xóa phiên trên máy. Mất mạng vẫn đăng xuất được trên máy.
+
+### 25.3 Sản phẩm
+
+Quy tắc hiển thị, tìm kiếm và lọc theo mục 3; dữ liệu lấy từ `GET /api/v2/products` và `GET /api/v2/products/{id}`. **Chưa có trên app:** viết đánh giá, nhãn và đếm ngược flash sale (giá hiển thị vẫn là giá flash khi chương trình đang diễn ra). Không cần đăng nhập để xem sản phẩm.
+
+- **REQ-MOB-14 – Thẻ sản phẩm:** Tab Sản phẩm hiện lưới 2 cột (màn hình rộng có nhiều cột hơn). Mỗi thẻ có ảnh hoặc hình thay thế, tên (tối đa 2 dòng), điểm và số lượt đánh giá (`Chưa có đánh giá` nếu chưa có), giá bán `currentPrice`. Giá bán thấp hơn giá gốc → thêm giá gốc gạch ngang và nhãn `-NN%`. Tồn kho 0 → nhãn `Hết hàng`. Chạm thẻ → mở trang chi tiết.
+- **REQ-MOB-15 – Cuộn vô hạn:** Mỗi lần tải 20 sản phẩm. Cuộn gần cuối danh sách thì tự tải trang sau bằng `nextCursor`; mỗi trang chỉ gọi **một** lần, không trùng và không sót sản phẩm. Cuộn tới cuối trong lúc đang tải lại → chờ tải lại xong mới tải trang sau. Hết dữ liệu → `Đã hiện hết N sản phẩm`. Tải trang sau thất bại → giữ sản phẩm đã có, cuối danh sách hiện lỗi và nút `Thử lại`; app không tự gọi lại.
+- **REQ-MOB-16 – Trạng thái danh sách:** Tải lần đầu có vòng xoay. Thất bại → thông báo lỗi và nút `Thử lại`. Không có kết quả → `Không tìm thấy sản phẩm phù hợp` và nút `Xóa tìm kiếm và bộ lọc`. Kéo xuống để tải lại từ đầu; tải lại thất bại → giữ danh sách cũ kèm thông báo lỗi.
+- **REQ-MOB-17 – Tìm kiếm:** Ô tìm kiếm ở đầu tab, chỉ tìm khi bấm phím Tìm trên bàn phím hoặc nút `Tìm`. Nút `Xóa` làm trống ô và bỏ từ khóa. Từ khóa trên 100 ký tự → hiện `Từ khóa tối đa 100 ký tự`. Tìm và lọc áp dụng cùng lúc. Kết quả luôn thuộc lần tìm hoặc lọc **mới nhất**, kể cả khi phản hồi của lần trước về sau.
+- **REQ-MOB-18 – Bộ lọc và sắp xếp:** Nút `Bộ lọc` mở màn hình gồm: sắp xếp (`Mới nhất` mặc định, `Giá tăng dần`, `Giá giảm dần`, `Tên A → Z`, `Đánh giá cao nhất`), khoảng giá Từ và Đến (chỉ nhập chữ số), `Chỉ hiện sản phẩm còn hàng`, danh mục 2 cấp. Lựa chọn chỉ có hiệu lực khi bấm `Áp dụng`; đóng màn hình thì giữ bộ lọc cũ. Giá Từ lớn hơn giá Đến → `Giá tối thiểu không được lớn hơn giá tối đa`, không áp dụng. `Xóa bộ lọc` đưa các lựa chọn trong màn hình về mặc định (vẫn phải bấm `Áp dụng`). Nút hiện số nhóm đang dùng, ví dụ `Bộ lọc (2)`: sắp xếp khác mặc định, giá, còn hàng và danh mục mỗi loại tính 1. Áp dụng xong, danh sách về đầu.
+- **REQ-MOB-19 – Chi tiết sản phẩm:** Có ảnh hoặc hình thay thế, tên đầy đủ, SKU, danh mục, giá (như REQ-MOB-14), điểm trung bình 1 chữ số thập phân và số lượt đánh giá, tồn kho (`Còn N sản phẩm` hoặc `Hết hàng`), mô tả. Kéo xuống để tải lại. Sản phẩm không tồn tại, ngừng bán hoặc đã xóa → `Không tìm thấy sản phẩm` và nút `Xem sản phẩm khác`. Lỗi khác → thông báo và nút `Thử lại`. Quay lại danh sách thì giữ nguyên vị trí cuộn, từ khóa và bộ lọc.
+- **REQ-MOB-20 – Đánh giá:** Dưới chi tiết là danh sách đánh giá mới nhất trước: tên che bớt, số sao, ngày `dd/MM/yyyy` theo giờ Việt Nam, nội dung dạng văn bản thuần. Mỗi lần tải 5, nút `Xem thêm đánh giá` chỉ hiện khi còn. Chưa có → `Chưa có đánh giá nào`. Tải đánh giá thất bại không ảnh hưởng phần chi tiết.
+- **REQ-MOB-21 – Xoay và vùng an toàn:** Xoay ngang, lưới sản phẩm tự thêm cột và giữ từ khóa, bộ lọc. Ở mọi màn hình, dọc lẫn ngang, tai thỏ và thanh điều hướng của máy không che nội dung hay nút; cuộn hết thì thấy trọn phần tử cuối.
+
+### 25.4 Giỏ hàng
+
+Quy tắc giỏ hàng, mã giảm giá và tính tiền theo mục 5, 6, 7; dùng API v1 `/cart`. App không tự tính tiền: mọi số tiền lấy từ phản hồi của máy chủ.
+
+- **REQ-MOB-22 – Thêm vào giỏ:** Thẻ sản phẩm có nút `Thêm vào giỏ` (số lượng 1). Trang chi tiết có ô chọn số lượng từ 1 đến số nhỏ hơn trong 10 và tồn kho, cùng nút `Thêm vào giỏ` luôn thấy ở cuối màn hình. Thành công → thông báo `Đã thêm vào giỏ hàng`; thất bại → thông báo của API. Hết hàng → nút bị khóa; flash sale hết suất → nút bị khóa, ghi `Hết suất flash sale`. Chạm nhiều lần khi đang gửi chỉ thêm **một** lần. Chưa đăng nhập → mở màn hình Đăng nhập, đăng nhập xong quay lại đúng chỗ cũ (không tự thêm).
+- **REQ-MOB-23 – Thông báo nhanh:** Thông báo sau khi thao tác hiện ở đầu màn hình, tự ẩn sau 4 giây, không chặn thao tác bên dưới; thông báo mới thay thông báo cũ.
+- **REQ-MOB-24 – Số trên tab Giỏ hàng:** Hiện **tổng số lượng** trong giỏ (như REQ-CART-06), không hiện khi giỏ trống hoặc chưa đăng nhập. Cập nhật ngay sau mỗi thao tác, khi mở app, và khi đăng nhập, đăng xuất hay đổi tài khoản.
+- **REQ-MOB-25 – Màn hình giỏ hàng:** Chưa đăng nhập → `Bạn chưa đăng nhập` và nút `Đăng nhập`. Giỏ trống → `Giỏ hàng của bạn đang trống` và nút `Tiếp tục mua sắm`. Mỗi dòng có ảnh hoặc hình thay thế, tên (chạm để mở chi tiết), SKU, đơn giá, số lượng, thành tiền; dòng flash sale có nhãn `Flash sale`, số suất còn lại và hạn mức; dòng có vấn đề hiện `Không đủ hàng (còn N)`, `Ngừng kinh doanh` hoặc cảnh báo flash sale. Mở tab hoặc kéo xuống thì tải lại; lỗi mạng thì giữ giỏ đang hiện kèm thông báo lỗi, chưa có gì để hiện thì có nút `Thử lại`.
+- **REQ-MOB-26 – Sửa giỏ:** Nút `−` và `+` đổi số lượng từng đơn vị. Số lượng đang vượt tồn kho, suất flash sale còn lại hoặc hạn mức mỗi khách → `−` giảm thẳng về số lớn nhất còn mua được (giảm từng đơn vị sẽ bị máy chủ từ chối), không còn số nào mua được thì `−` bị khóa. `−` bị khóa ở 1, `+` bị khóa khi đạt 10 hoặc bằng tồn kho, cả hai bị khóa với sản phẩm ngừng kinh doanh. `Xóa` bỏ một dòng ngay. `Xóa tất cả` hỏi lại `Bạn chắc chắn muốn xóa tất cả sản phẩm trong giỏ hàng?`. Trong lúc chờ máy chủ, các nút sửa giỏ bị khóa. Thao tác thất bại → hiện thông báo của API và tải lại giỏ.
+- **REQ-MOB-27 – Mã giảm giá:** Ô nhập và nút `Áp dụng`. Bỏ trống → `Vui lòng nhập mã giảm giá`, không gọi API. Sai → thông báo của API ngay dưới ô, giữ mã đã nhập. Đúng → `Áp dụng mã giảm giá thành công`, hiện mã, mô tả và nút `Gỡ mã` thay cho ô nhập. Mã đang áp dụng mà không còn hợp lệ → hiện lý do cạnh mã, giảm giá 0 ₫.
+- **REQ-MOB-28 – Tóm tắt tiền:** Có Tạm tính, Giảm giá (kèm mã), Phí vận chuyển (`Miễn phí` khi bằng 0) và Tổng thanh toán. Còn tính phí vận chuyển → `Mua thêm X để được miễn phí vận chuyển`. Tổng thanh toán và nút `Thanh toán` luôn thấy ở cuối màn hình. Giỏ có dòng không mua được → nút bị khóa kèm thông báo của REQ-CART-07.
+
+### 25.5 Đặt hàng
+
+Quy tắc địa chỉ, đặt hàng, phí vận chuyển và VAT theo mục 3, 8, 23. Dùng API v1 cho địa chỉ và xem trước tiền (`POST /checkout/preview`), API v2 để đặt hàng (`POST /api/v2/orders`). **Chưa có trên app:** giao nhiều địa chỉ, sửa, xóa, đặt mặc định địa chỉ đã lưu; các việc này làm trên website.
+
+- **REQ-MOB-29 – Màn hình Thanh toán:** Mở từ nút `Thanh toán` của giỏ hàng. Có địa chỉ giao hàng, cách giao, phương thức thanh toán, ghi chú, danh sách sản phẩm và bảng tiền; Tổng thanh toán và nút `Đặt hàng` luôn thấy ở cuối màn hình. Chưa đăng nhập → lời mời đăng nhập. Giỏ trống → `Giỏ hàng đang trống` và nút `Tiếp tục mua sắm`.
+- **REQ-MOB-30 – Chọn địa chỉ:** Hiện mọi địa chỉ đã lưu, chọn sẵn địa chỉ mặc định. Chưa có địa chỉ → `Bạn chưa có địa chỉ giao hàng`, nút `Đặt hàng` bị khóa. `Thêm địa chỉ` mở form riêng; lưu xong quay lại màn hình Thanh toán, địa chỉ vừa thêm được chọn, cách giao và ghi chú đã nhập còn nguyên; chưa tải xong địa chỉ mới thì nút `Đặt hàng` bị khóa, không tự dùng địa chỉ khác. Tải địa chỉ thất bại → thông báo lỗi và nút `Thử lại`.
+- **REQ-MOB-31 – Form địa chỉ:** Các trường và giới hạn theo REQ-ACC-04, lỗi hiện dưới từng ô và không gọi API khi dữ liệu sai. Vượt 5 địa chỉ → thông báo của REQ-ACC-05. Thành công → `Thêm địa chỉ thành công`.
+- **REQ-MOB-32 – Cách giao và bảng tiền:** `Giao tiêu chuẩn` hoặc `Giao nhanh (+25.000 ₫)`. Vùng xa → `Giao nhanh` bị khóa kèm `Giao nhanh không hỗ trợ khu vực vùng xa`; đang chọn giao nhanh mà đổi sang địa chỉ vùng xa thì tự về giao tiêu chuẩn. Bảng tiền có khu vực, Tạm tính, Giảm giá, Phí vận chuyển cơ bản (`Miễn phí` khi bằng 0), Phụ phí giao nhanh (khi có), Tổng thanh toán và `Trong đó VAT đã gồm`, lấy từ bản xem trước của máy chủ. Đổi địa chỉ hoặc cách giao → tính lại; trong lúc chờ không hiện số tiền cũ và khóa nút `Đặt hàng`. Không tính được → hiện lý do, nút `Thử lại` và `Quay lại giỏ hàng`.
+- **REQ-MOB-33 – Đặt hàng COD:** Phương thức chọn sẵn là `Thanh toán khi nhận hàng (COD)`, giới hạn theo REQ-ORD-04; thanh toán thẻ theo REQ-MOB-42. Ghi chú quá 500 ký tự → `Ghi chú tối đa 500 ký tự`, không gọi API. Thành công → `Đặt hàng thành công`, hiện mã đơn, trạng thái, địa chỉ, cách giao, tổng tiền, VAT, nút `Xem đơn hàng` (mở chi tiết đơn vừa đặt) và `Tiếp tục mua sắm`; giỏ hàng và số trên tab về trống; bấm quay lại không trở về form đặt hàng. Thất bại → hiện thông báo của API, giữ nguyên lựa chọn và ghi chú, tính lại tiền theo dữ liệu mới.
+- **REQ-MOB-34 – Không tạo đơn trùng:** Nút `Đặt hàng` bị khóa khi đang gửi. Mỗi lần đặt gửi kèm `Idempotency-Key` (REQ-ORD-08). Mất kết nối trước khi có phản hồi → `Chưa nhận được phản hồi nên chưa biết đơn đã được tạo hay chưa. Bấm "Đặt hàng" để gửi lại, đơn sẽ không bị tạo trùng`; gửi lại cùng nội dung dùng đúng khóa cũ, nên nếu lần đầu đã thành công thì nhận lại chính đơn đó. Đổi địa chỉ, cách giao, phương thức thanh toán hoặc ghi chú → khóa mới; nếu lúc này giỏ trên máy chủ đã trống thì hiện thêm `Đơn hàng có thể đã được tạo ở lần gửi trước. Hãy kiểm tra Đơn hàng trước khi đặt lại` và nút `Xem đơn hàng của tôi`.
+
+### 25.6 Đơn hàng
+
+Quy tắc trạng thái, xem và hủy đơn theo REQ-ORD-09..14; dữ liệu lấy từ `GET /api/v2/orders`, `GET /api/v2/orders/{code}` và `POST /api/v2/orders/{code}/cancel`. **Chưa có trên app:** yêu cầu trả hàng, xem giao dịch thẻ và tiền đã hoàn, tự cập nhật khi trạng thái đổi; các việc này làm trên website.
+
+- **REQ-MOB-35 – Danh sách đơn:** Tab Đơn hàng hiện đơn của người đang đăng nhập, mới nhất trước. Mỗi đơn có mã, trạng thái (nhãn theo REQ-ORD-09), ngày đặt `dd/MM/yyyy HH:mm` theo giờ Việt Nam, số sản phẩm khác nhau và tổng tiền; chạm để mở chi tiết. Mỗi lần tải 20 đơn, cuộn vô hạn theo cùng quy tắc với REQ-MOB-15; hết dữ liệu → `Đã hiện hết N đơn hàng`. Chưa đăng nhập → `Bạn chưa đăng nhập` và nút `Đăng nhập`.
+- **REQ-MOB-36 – Trạng thái danh sách:** Tải lần đầu có vòng xoay; thất bại → thông báo lỗi và nút `Thử lại`. Không có đơn nào → `Bạn chưa có đơn hàng nào` và nút `Tiếp tục mua sắm`; đang lọc mà không có kết quả → `Không có đơn hàng phù hợp` và nút `Xóa bộ lọc`. Kéo xuống để tải lại từ đầu. Quay lại tab hoặc quay về từ chi tiết thì tự cập nhật các đơn đang hiện, giữ vị trí cuộn và bộ lọc; cập nhật thất bại → giữ danh sách cũ kèm thông báo lỗi.
+- **REQ-MOB-37 – Lọc theo trạng thái:** Hàng nút cuộn ngang: `Tất cả` (mặc định) và năm trạng thái của REQ-ORD-09. Chạm là lọc ngay, danh sách về đầu. Đổi nhanh nhiều lần → kết quả luôn thuộc lựa chọn **mới nhất**.
+- **REQ-MOB-38 – Lọc theo ngày:** `Từ ngày` và `Đến ngày` mở bộ chọn ngày của hệ điều hành, hiển thị `dd/MM/yyyy`, tính cả hai ngày đầu và cuối theo ngày Việt Nam, có thể chỉ chọn một ngày. Chọn xong là lọc ngay, áp dụng cùng lúc với trạng thái. Đóng bộ chọn mà không xác nhận → giữ ngày cũ. Ngày bắt đầu sau ngày kết thúc → `Ngày bắt đầu không được sau ngày kết thúc`, không gọi API. `Xóa ngày` bỏ cả hai ngày, giữ trạng thái đang chọn.
+- **REQ-MOB-39 – Chi tiết đơn:** Có mã đơn, trạng thái, ngày đặt; từng sản phẩm với tên (chạm để mở trang sản phẩm), SKU, đơn giá, số lượng, thành tiền; người nhận và địa chỉ, cách giao, phương thức thanh toán, ghi chú (khi có); Tạm tính, Giảm giá (kèm mã, khi có), Phí vận chuyển (`Miễn phí` khi bằng 0), Tổng thanh toán, `Trong đó VAT đã gồm` (đơn cũ chưa tính VAT thì không hiện); lịch sử trạng thái theo thứ tự cũ trước, mỗi dòng có thời gian và ghi chú. Đơn đã hủy → `Lý do hủy: …`. Đơn thuộc nhóm giao nhiều địa chỉ → mã nhóm. Đơn Chờ thanh toán → hạn thanh toán và nút `Thanh toán ngay` (REQ-MOB-45).
+- **REQ-MOB-40 – Mở chi tiết:** Mở lại màn hình hoặc kéo xuống thì tải lại; thất bại → giữ nội dung đang hiện kèm thông báo lỗi, chưa có gì để hiện thì có nút `Thử lại`. Đơn không tồn tại hoặc của người khác → `Không tìm thấy đơn hàng` và nút `Xem đơn hàng của tôi`.
+- **REQ-MOB-41 – Hủy đơn:** Nút `Hủy đơn` chỉ hiện khi máy chủ cho phép (`allowedActions` có `CANCEL`), mở hộp thoại nhập lý do với nút `Đóng` và `Xác nhận hủy`. Lý do bỏ trống, dưới 5 hoặc trên 200 ký tự (đã bỏ khoảng trắng hai đầu) → `Lý do hủy từ 5–200 ký tự`, không gọi API. Thành công → `Đã hủy đơn hàng`, chi tiết và danh sách hiện trạng thái mới. Chạm nhiều lần chỉ gửi **một** yêu cầu. Mất mạng → báo lỗi trong hộp thoại, giữ lý do đã nhập. Đơn vừa chuyển sang trạng thái không hủy được → đóng hộp thoại, hiện thông báo của API và tải lại chi tiết; nếu đơn thật ra đã hủy (lần gửi trước thành công nhưng mất phản hồi) → `Đơn hàng đã được hủy`.
+
+### 25.7 Thanh toán thẻ
+
+Quy tắc giao dịch, thẻ test và webhook theo mục 9. Tạo đơn bằng API v2, lấy phiên thanh toán bằng API v1 `POST /orders/{code}/pay`.
+
+- **REQ-MOB-42 – Đặt hàng bằng thẻ:** Màn hình Thanh toán có thêm `Thẻ tín dụng/ghi nợ (MockPay)`, không giới hạn tổng tiền. `Đặt hàng` thành công → giỏ hàng và số trên tab về trống, mở ngay màn hình Thanh toán thẻ của đơn vừa đặt; bấm quay lại → chi tiết đơn ở trạng thái Chờ thanh toán, không trở về form đặt hàng. Lỗi, mất kết nối và chống tạo đơn trùng như REQ-MOB-33, 34.
+- **REQ-MOB-43 – Màn hình Thanh toán thẻ:** Hiện trang MockPay (REQ-PAY-02) ngay trong app, trên đúng máy chủ app đang dùng. App không đọc và không lưu dữ liệu thẻ; chỉ mở trang của MockPay, không chuyển tới địa chỉ khác. Không tạo được phiên hoặc không tải được trang → thông báo lỗi và nút `Thử lại`. Đơn không còn chờ thanh toán → thông báo của API và nút `Xem đơn hàng`. Bàn phím không che ô đang nhập.
+- **REQ-MOB-44 – Kết quả thanh toán:** MockPay báo kết quả → tự về chi tiết đơn. Thành công → `Đang xác nhận thanh toán...`, hỏi lại trạng thái mỗi 2 giây, tối đa 30 giây; đơn thành Đã xác nhận → `Thanh toán thành công`; hết 30 giây → `Chưa nhận được xác nhận thanh toán. Vui lòng kéo xuống để tải lại sau ít phút`; đơn đã bị hủy trước đó → `Đơn đã bị hủy trước khi nhận được thanh toán. Tiền sẽ được hoàn lại tự động`. Thất bại → `Thanh toán thất bại. Vui lòng thử lại`. Bấm `Hủy giao dịch` → `Bạn đã hủy thanh toán`; đơn giữ Chờ thanh toán. App chỉ báo thành công theo trạng thái đơn trên máy chủ, không theo địa chỉ trang trả về.
+- **REQ-MOB-45 – Thanh toán đơn đang chờ:** Chi tiết đơn Chờ thanh toán hiện `Vui lòng thanh toán trước dd/MM/yyyy HH:mm, quá hạn đơn sẽ tự động bị hủy.` (giờ Việt Nam, hạn theo REQ-ORD-12) và nút `Thanh toán ngay` khi máy chủ cho phép (`allowedActions` có `PAY`). Nút bị khóa khi đang xác nhận thanh toán. Thanh toán thất bại hoặc bị hủy thì thử lại được tới khi quá hạn.

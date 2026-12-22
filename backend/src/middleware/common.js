@@ -32,18 +32,17 @@ const TITLES = { 400: 'Bad Request', 401: 'Unauthorized', 403: 'Forbidden', 404:
 /** Trả lỗi theo định dạng của phiên bản đang gọi: v1 REQ-SEC-01, v2 REQ-APV-06 */
 function sendError(req, res, status, { code, message, details, debug }) {
   if (isV2(req) && !(bug('B59') && status === 404)) {
-    return res.status(status).type('application/problem+json').send(
-      JSON.stringify({
-        type: `urn:shopqa:error:${code.toLowerCase().replaceAll('_', '-')}`,
-        title: TITLES[status] ?? 'Error',
-        status,
-        detail: message,
-        code,
-        errors: details ?? [],
-        requestId: req.id,
-        ...(debug ? { debug } : {}),
-      })
-    );
+    // Phải dùng res.json: idempotency() bọc hàm này để giải phóng khóa khi yêu cầu lỗi (REQ-ORD-08)
+    return res.status(status).type('application/problem+json').json({
+      type: `urn:shopqa:error:${code.toLowerCase().replaceAll('_', '-')}`,
+      title: TITLES[status] ?? 'Error',
+      status,
+      detail: message,
+      code,
+      errors: details ?? [],
+      requestId: req.id,
+      ...(debug ? { debug } : {}),
+    });
   }
   return res.status(status).json({ error: { code, message, ...(details ? { details } : {}), ...(debug ? { debug } : {}) }, requestId: req.id });
 }
