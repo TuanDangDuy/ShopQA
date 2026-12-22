@@ -1,13 +1,12 @@
-import { useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, FlatList, Keyboard, Pressable, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
-import { errorText } from '../../api';
-import { LinkButton, Message } from '../../components/form';
+import { useMemo, useState } from 'react';
+import { Keyboard, Pressable, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
+import { CursorList, EmptyText } from '../../components/CursorList';
+import { LinkButton } from '../../components/form';
 import { ProductCard } from '../../components/product';
 import { ProductFilters } from '../../components/ProductFilters';
-import { Button } from '../../components/ui';
 import { useAddToCart } from '../../context/CartContext';
-import { useProductList } from '../../hooks/useProductList';
-import { countFilters, DEFAULT_FILTERS } from '../../products';
+import { useCursorList } from '../../hooks/useCursorList';
+import { countFilters, DEFAULT_FILTERS, fetchProducts } from '../../products';
 import { colors } from '../../theme';
 
 const GAP = 12;
@@ -73,56 +72,30 @@ export default function Products() {
 }
 
 function ProductList({ query, onReset }) {
-  const { status, items, cursor, error, refreshing, loadingMore, moreError, reload, loadMore } = useProductList(query);
+  const list = useCursorList(fetchProducts, query);
   const addToCart = useAddToCart();
   const { width } = useWindowDimensions();
   const [listWidth, setListWidth] = useState(width);
   const columns = Math.max(2, Math.floor((listWidth - GAP) / (MIN_CARD_WIDTH + GAP)));
   const cardWidth = Math.floor((listWidth - GAP * (columns + 1)) / columns);
-  const moreFailed = useRef(false);
-  moreFailed.current = !!moreError;
-
-  if (status === 'loading') return <ActivityIndicator testID="products-loading" size="large" color={colors.primary} style={styles.center} />;
-  if (status === 'error') {
-    return (
-      <View style={styles.state}>
-        <Message testID="products-error">{errorText(error)}</Message>
-        <Button testID="products-retry" title="Thử lại" onPress={() => reload()} />
-      </View>
-    );
-  }
 
   return (
-    <FlatList
+    <CursorList
+      name="products"
       testID="product-list"
+      list={list}
       key={columns} // FlatList không đổi được số cột khi đang hiển thị
-      data={items}
       keyExtractor={(p) => String(p.id)}
       numColumns={columns}
       renderItem={({ item }) => <ProductCard product={item} width={cardWidth} onAdd={addToCart} />}
       onLayout={(e) => setListWidth(e.nativeEvent.layout.width)}
       columnWrapperStyle={styles.columns}
-      contentContainerStyle={styles.list}
-      keyboardShouldPersistTaps="handled"
-      keyboardDismissMode="on-drag"
-      refreshing={refreshing}
-      onRefresh={() => reload(true)}
-      onEndReachedThreshold={0.5}
-      onEndReached={() => !moreFailed.current && loadMore()} // lỗi thì chờ người dùng bấm Thử lại
-      ListHeaderComponent={error && <Message testID="products-error">{errorText(error)}</Message>}
-      ListEmptyComponent={
-        <View style={styles.state}>
-          <Text testID="empty-result" style={styles.empty}>Không tìm thấy sản phẩm phù hợp</Text>
+      endText={(count) => `Đã hiện hết ${count} sản phẩm`}
+      empty={
+        <>
+          <EmptyText testID="empty-result">Không tìm thấy sản phẩm phù hợp</EmptyText>
           <LinkButton testID="empty-clear" title="Xóa tìm kiếm và bộ lọc" onPress={onReset} />
-        </View>
-      }
-      ListFooterComponent={
-        <View style={styles.footer}>
-          {loadingMore && <ActivityIndicator testID="products-loading-more" color={colors.primary} />}
-          {moreError && <Message testID="products-more-error">{errorText(moreError)}</Message>}
-          {moreError && <LinkButton testID="products-more-retry" title="Thử lại" onPress={loadMore} />}
-          {!cursor && items.length > 0 && <Text testID="products-end" style={styles.end}>{`Đã hiện hết ${items.length} sản phẩm`}</Text>}
-        </View>
+        </>
       }
     />
   );
@@ -144,11 +117,5 @@ const styles = StyleSheet.create({
   toolButton: { minHeight: 44, paddingHorizontal: 10, justifyContent: 'center' },
   toolText: { fontSize: 15, fontWeight: '500', color: colors.primary },
   pressed: { opacity: 0.6 },
-  center: { flex: 1 },
-  state: { padding: 16, gap: 12 },
-  empty: { fontSize: 16, color: colors.muted, textAlign: 'center', marginTop: 32 },
-  list: { padding: GAP, gap: GAP },
   columns: { gap: GAP },
-  footer: { minHeight: 48, justifyContent: 'center' },
-  end: { textAlign: 'center', color: colors.muted, fontSize: 14 },
 });

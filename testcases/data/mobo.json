@@ -852,7 +852,7 @@
     "expected": [
       {
         "step": 4,
-        "text": "Có \"Giỏ hàng đang trống\" và \"Đơn hàng có thể đã được tạo ở lần gửi trước. Hãy kiểm tra Đơn hàng trước khi đặt lại\""
+        "text": "Có \"Giỏ hàng đang trống\" và \"Đơn hàng có thể đã được tạo ở lần gửi trước. Hãy kiểm tra Đơn hàng trước khi đặt lại\" cùng nút \"Xem đơn hàng của tôi\""
       },
       {
         "step": 5,

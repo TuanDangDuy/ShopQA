@@ -11,7 +11,7 @@ import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
 import { useToast } from '../context/ToastContext';
 import { useSubmit } from '../hooks/useSubmit';
-import { DELIVERY_LABELS, ORDER_STATUS_LABELS, PAYMENT_LABELS } from '../orders';
+import { DELIVERY_LABELS, fullAddress, ORDER_STATUS_LABELS, PAYMENT_LABELS } from '../orders';
 import { colors } from '../theme';
 import { formatVnd } from '../utils/format';
 
@@ -252,6 +252,7 @@ function EmptyCart({ maybePlaced }) {
     <View testID="checkout-empty" style={styles.center}>
       <Text style={styles.title}>Giỏ hàng đang trống</Text>
       {maybePlaced && <Message testID="maybe-placed" type="warning">Đơn hàng có thể đã được tạo ở lần gửi trước. Hãy kiểm tra Đơn hàng trước khi đặt lại</Message>}
+      {maybePlaced && <Button testID="view-orders" title="Xem đơn hàng của tôi" onPress={() => router.dismissTo('/orders')} />}
       <Button testID="continue-shopping" title="Tiếp tục mua sắm" onPress={() => router.dismissTo('/products')} />
     </View>
   );
@@ -268,13 +269,14 @@ function Placed({ order }) {
       <Card>
         <Row label="Mã đơn hàng" value={order.code} testID="order-detail-code" />
         <Row label="Trạng thái" value={ORDER_STATUS_LABELS[order.status]} testID="order-status" />
-        <Row label="Giao đến" value={`${to.receiverName} – ${to.phone}\n${to.street}, ${to.ward}, ${to.district}, ${to.city}`} testID="order-address" />
+        <Row label="Giao đến" value={`${to.receiverName} – ${to.phone}\n${fullAddress(to)}`} testID="order-address" />
         <Row label="Cách giao hàng" value={DELIVERY_LABELS[order.delivery.method]} testID="order-delivery" />
         <Row label="Phương thức thanh toán" value={PAYMENT_LABELS[order.payment.method]} testID="order-payment" />
         <Row label="Tổng thanh toán" value={formatVnd(amounts.total.amount)} testID="order-total" />
         <Row label="Trong đó VAT đã gồm" value={formatVnd(amounts.vat.amount)} testID="order-vat" />
       </Card>
-      <Button testID="continue-shopping" title="Tiếp tục mua sắm" onPress={() => router.dismissTo('/products')} />
+      <Button testID="view-order" title="Xem đơn hàng" onPress={() => router.replace(`/orders/${order.code}`)} />
+      <LinkButton testID="continue-shopping" title="Tiếp tục mua sắm" onPress={() => router.dismissTo('/products')} />
     </ScrollView>
   );
 }

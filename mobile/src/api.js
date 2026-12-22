@@ -19,6 +19,13 @@ export class ApiError extends Error {
 /** Thông báo cụ thể của trường bị sai, nếu có */
 export const errorText = (err) => err.details?.[0]?.message ?? err.message;
 
+/** Chuỗi query chỉ gồm tham số có giá trị: API v2 từ chối tham số rỗng (REQ-APV-10) */
+export const toQuery = (params) =>
+  Object.entries(params)
+    .filter(([, v]) => v)
+    .map(([k, v]) => `${k}=${encodeURIComponent(v)}`)
+    .join('&');
+
 /** v1 trả { error: { code, message, details } }, v2 trả application/problem+json (REQ-APV-06) */
 function toApiError(status, data) {
   if (data?.error) return new ApiError(status, data.error);

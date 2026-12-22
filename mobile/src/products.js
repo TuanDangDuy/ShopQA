@@ -1,5 +1,5 @@
 // Gọi API sản phẩm và quy tắc của bộ lọc (REQ-MOB-15..18)
-import { apiV1, apiV2 } from './api';
+import { apiV1, apiV2, toQuery } from './api';
 
 export const PAGE_SIZE = 20;
 
@@ -17,12 +17,7 @@ export const DEFAULT_FILTERS = { sort: SORTS[0].value, minPrice: '', maxPrice: '
 export const countFilters = (f) => [f.sort !== DEFAULT_FILTERS.sort, f.minPrice || f.maxPrice, f.inStock, f.category].filter(Boolean).length;
 
 export function fetchProducts({ q, sort, minPrice, maxPrice, inStock, category }, cursor) {
-  // API v2 từ chối tham số lạ hoặc rỗng nên chỉ gửi tham số có giá trị
-  const params = { q, sort, minPrice, maxPrice, inStock: inStock ? 'true' : '', category, limit: PAGE_SIZE, cursor };
-  const query = Object.entries(params)
-    .filter(([, v]) => v)
-    .map(([k, v]) => `${k}=${encodeURIComponent(v)}`)
-    .join('&');
+  const query = toQuery({ q, sort, minPrice, maxPrice, inStock: inStock ? 'true' : '', category, limit: PAGE_SIZE, cursor });
   return apiV2(`/products?${query}`);
 }
 

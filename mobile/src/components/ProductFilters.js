@@ -3,6 +3,7 @@ import { KeyboardAvoidingView, Modal, Pressable, ScrollView, StyleSheet, Text, V
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { DEFAULT_FILTERS, fetchCategories, SORTS } from '../products';
 import { colors } from '../theme';
+import { MODAL_ORIENTATIONS } from './Dialog';
 import { Checkbox, LinkButton, Message, TextField } from './form';
 import { Button } from './ui';
 
@@ -10,7 +11,7 @@ import { Button } from './ui';
 export function ProductFilters({ visible, filters, onApply, onClose }) {
   return (
     // translucent: để Android vẽ dưới thanh hệ thống như iOS, khoảng trống do insets lo
-    <Modal visible={visible} animationType="slide" statusBarTranslucent navigationBarTranslucent onRequestClose={onClose}>
+    <Modal visible={visible} animationType="slide" supportedOrientations={MODAL_ORIENTATIONS} statusBarTranslucent navigationBarTranslucent onRequestClose={onClose}>
       {/* Modal là cửa sổ riêng nên phải tự đo vùng an toàn */}
       <SafeAreaProvider>{visible && <FilterForm filters={filters} onApply={onApply} onClose={onClose} />}</SafeAreaProvider>
     </Modal>

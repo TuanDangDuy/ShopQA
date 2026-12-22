@@ -22,6 +22,7 @@ export default function RootLayout() {
             <Stack.Screen name="login" options={{ title: 'Đăng nhập' }} />
             <Stack.Screen name="register" options={{ title: 'Đăng ký' }} />
             <Stack.Screen name="products/[id]" options={{ title: 'Chi tiết sản phẩm' }} />
+            <Stack.Screen name="orders/[code]" options={{ title: 'Chi tiết đơn hàng' }} />
             <Stack.Screen name="checkout" options={{ title: 'Thanh toán' }} />
             <Stack.Screen name="address-new" options={{ title: 'Thêm địa chỉ' }} />
             <Stack.Screen name="+not-found" options={{ title: 'Không tìm thấy' }} />

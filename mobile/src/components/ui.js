@@ -39,16 +39,6 @@ export function Button({ title, onPress, disabled = false, variant = 'primary', 
   );
 }
 
-/** Nội dung tạm cho màn hình chưa làm */
-export function ComingSoon({ testID, title }) {
-  return (
-    <View testID={testID} style={styles.empty}>
-      <Text style={styles.emptyTitle}>{title}</Text>
-      <Text style={styles.muted}>Chức năng đang được phát triển</Text>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   card: { backgroundColor: colors.card, borderColor: colors.border, borderWidth: 1, borderRadius: radius, padding: 16, gap: 12 },
   button: { minHeight: 48, borderRadius: 8, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16 },
@@ -64,7 +54,4 @@ const styles = StyleSheet.create({
   value: { fontSize: 15, color: colors.text },
   summaryRow: { flexDirection: 'row', justifyContent: 'space-between', gap: 12 },
   summaryLabel: { flexShrink: 1, fontSize: 15, color: colors.text },
-  empty: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 8, backgroundColor: colors.bg },
-  emptyTitle: { fontSize: 20, fontWeight: '600', color: colors.text },
-  muted: { color: colors.muted, fontSize: 15, textAlign: 'center' },
 });
