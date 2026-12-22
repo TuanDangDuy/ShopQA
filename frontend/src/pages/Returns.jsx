@@ -27,14 +27,14 @@ export function ReturnRequestModal({ order, onClose, onCreated }) {
   const items = Object.entries(qty)
     .filter(([, n]) => Number(n) > 0)
     .map(([id, n]) => ({ orderItemId: Number(id), quantity: Number(n) }));
-  const key = JSON.stringify(items);
+  const key = JSON.stringify({ items, reason });
 
   // xem trước số tiền hoàn mỗi khi thay đổi số lượng
   useEffect(() => {
     setPreview(null);
     if (!items.length) return undefined;
     let cancelled = false;
-    api(`/orders/${order.code}/returns/preview`, { method: 'POST', body: { items } })
+    api(`/orders/${order.code}/returns/preview`, { method: 'POST', body: { items, reason: reason || undefined } })
       .then((p) => !cancelled && (setPreview(p), setError('')))
       .catch((e) => !cancelled && setError(e.details?.[0]?.message || e.message));
     return () => {
@@ -82,7 +82,7 @@ export function ReturnRequestModal({ order, onClose, onCreated }) {
     >
       <Alert testId="return-error">{error}</Alert>
       <p className="muted">
-        Chọn sản phẩm và số lượng muốn trả. Hạn trả hàng: <b data-testid="return-deadline">{formatDateTime(order.returnDeadline)}</b>. Phí vận chuyển không được hoàn.
+        Chọn sản phẩm và số lượng muốn trả. Hạn trả hàng: <b data-testid="return-deadline">{formatDateTime(order.returnDeadline)}</b>. Phí vận chuyển chỉ được hoàn khi trả toàn bộ đơn vì lỗi từ shop (sản phẩm lỗi, giao nhầm, sai mô tả).
       </p>
       <table className="table table-sm" data-testid="return-items">
         <thead>
@@ -150,6 +150,12 @@ export function ReturnRequestModal({ order, onClose, onCreated }) {
             <span>Trừ phần giảm giá đã hưởng</span>
             <span data-testid="return-preview-discount">-{formatVnd(preview.discountShare)}</span>
           </div>
+          {preview.shippingFeeRefunded > 0 && (
+            <div className="row">
+              <span>Hoàn phí vận chuyển</span>
+              <span data-testid="return-preview-shipping">+{formatVnd(preview.shippingFeeRefunded)}</span>
+            </div>
+          )}
           <div className="row total">
             <span>Dự kiến hoàn</span>
             <b data-testid="return-preview-refund">{formatVnd(preview.refundAmount)}</b>
@@ -370,6 +376,12 @@ export function ReturnDetailPage() {
               <span>Trừ giảm giá đã hưởng</span>
               <span data-testid="return-discount-share">-{formatVnd(r.discountShare)}</span>
             </div>
+            {r.shippingRefund > 0 && (
+              <div className="row">
+                <span>Hoàn phí vận chuyển</span>
+                <span data-testid="return-shipping-refund">+{formatVnd(r.shippingRefund)}</span>
+              </div>
+            )}
             <div className="row total">
               <span>Số tiền hoàn</span>
               <b data-testid="return-refund-amount">{formatVnd(r.refundAmount)}</b>

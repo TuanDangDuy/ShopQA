@@ -6,7 +6,7 @@ Tài liệu này hướng dẫn dùng bộ collection Postman của ShopQA để
 
 | File | Nội dung |
 |---|---|
-| `postman/ShopQA.postman_collection.json` | Collection chính, gồm 13 folder (00 → 12) và khoảng 400 request có assertion |
+| `postman/ShopQA.postman_collection.json` | Collection chính, gồm 14 folder (00 → 13) và khoảng 450 request có assertion |
 | `postman/ShopQA.local.postman_environment.json` | Environment **ShopQA Local**: `baseUrl`, `testKey`, tài khoản mẫu, `webhookSecret`, `mailpitUrl`, `wsUrl`... |
 | `postman/ShopQA-data-driven.postman_collection.json` | Collection nhỏ minh họa data-driven (`pm.iterationData`) |
 | `postman/data/login-negative.csv` | Dữ liệu đăng nhập sai: `email,password,expectedStatus,expectedCode` |
@@ -30,6 +30,7 @@ Nội dung từng folder:
 | 10 Admin | CRUD sản phẩm, upload form-data, máy trạng thái đơn hàng, xuất CSV, mã giảm giá, khóa user, dashboard, audit log |
 | 11 RBAC & Security | Ma trận phân quyền, JWT giả mạo, mass assignment, rò rỉ dữ liệu, chuỗi giống SQL injection, header bảo mật, CORS |
 | 12 Playground | Echo, mã trạng thái, XML (`xml2Json`), Basic Auth, API Key, endpoint chập chờn (retry), endpoint chậm (SLA), upload/download |
+| 13 Returns | Trả hàng và hoàn tiền: state machine, giảm giá phân bổ, phí ship, webhook hoàn tiền bất đồng bộ, thẻ 0259 (hoàn bị từ chối, admin thử lại), hạn 7 ngày, hoàn mã giảm giá, race condition. Chạy cả folder theo thứ tự; gặp `COUPON_USER_LIMIT` thì gọi `POST /test/reset` |
 
 ## 2. Chuẩn bị
 
@@ -198,7 +199,7 @@ Token nằm trong liên kết `http://localhost:3000/verify-email?token=...` ho�
 
 Collection này kiểm tra ứng dụng chạy **đúng SPEC** khi bug mode tắt. Để luyện tìm lỗi:
 
-1. Gửi `PUT /test/bugs` với body `{"mode":"on"}` để bật toàn bộ 36 lỗi cố ý. Có thể bật từng lỗi, ví dụ `{"enable":["B07","B12"]}`.
+1. Gửi `PUT /test/bugs` với body `{"mode":"on"}` để bật toàn bộ 38 lỗi cố ý. Có thể bật từng lỗi, ví dụ `{"enable":["B07","B12"]}`.
 2. Chạy lại collection. Mỗi test fail là một manh mối. Đọc tên test và mã REQ để viết bug report.
 3. Tự tìm trước, sau đó mới đối chiếu với `docs/BUGS_ANSWER_KEY.md`.
 4. Tắt lại bằng `{"mode":"off"}`. Request `00 Setup / Tắt bug mode` làm việc này.

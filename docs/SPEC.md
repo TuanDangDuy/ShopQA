@@ -364,7 +364,7 @@ Trang `/playground` gồm các khu vực luyện tự động hóa giao diện: 
 
 ## 19. Chế độ lỗi cố ý (Bug mode)
 
-Ứng dụng có khoảng 36 lỗi cố ý ở UI, API, DB, bảo mật, hiệu năng. Mặc định **tắt** (ứng dụng chạy đúng tài liệu này). Bật bằng biến môi trường `BUG_MODE=on` (hoặc `BUGS=B01,B07` để bật một số lỗi), hoặc lúc đang chạy qua `PUT /api/v1/test/bugs`. Khi bật, chân trang hiện nhãn `Chế độ lỗi: BẬT`. Đáp án nằm ở `docs/BUGS_ANSWER_KEY.md` — hãy tự tìm trước khi xem.
+Ứng dụng có khoảng 38 lỗi cố ý ở UI, API, DB, bảo mật, hiệu năng. Mặc định **tắt** (ứng dụng chạy đúng tài liệu này). Bật bằng biến môi trường `BUG_MODE=on` (hoặc `BUGS=B01,B07` để bật một số lỗi), hoặc lúc đang chạy qua `PUT /api/v1/test/bugs`. Khi bật, chân trang hiện nhãn `Chế độ lỗi: BẬT`. Đáp án nằm ở `docs/BUGS_ANSWER_KEY.md` — hãy tự tìm trước khi xem.
 
 ## 20. Trả hàng và hoàn tiền (RET)
 
@@ -382,9 +382,10 @@ Khách yêu cầu trả một phần hoặc toàn bộ sản phẩm của đơn 
 - **REQ-RET-05 – Số tiền hoàn:**
   - Tiền hàng = Σ đơn giá chốt trong đơn × số lượng trả.
   - Giảm giá của đơn được phân bổ theo tỷ lệ tiền hàng: `floor(giảm giá đơn × tiền hàng / tạm tính đơn)`. Yêu cầu làm cho **tổng số lượng đã trả bằng tổng số lượng đã mua** nhận phần giảm giá còn lại (giảm giá đơn trừ phần đã phân bổ), để tổng các lần hoàn không lệch 1 ₫.
-  - **Số tiền hoàn = tiền hàng − phần giảm giá phân bổ.** Phí vận chuyển không được hoàn.
+  - **Phí vận chuyển:** chỉ được hoàn khi yêu cầu làm cho tổng số lượng đã trả bằng tổng số lượng đã mua (trả nốt cả đơn) **và** lý do do phía shop (`DEFECTIVE`, `WRONG_ITEM`, `NOT_AS_DESCRIBED`); hoàn đúng `shippingFee` của đơn. Lý do `CHANGED_MIND`, hoặc trả một phần, thì phí vận chuyển không được hoàn.
+  - **Số tiền hoàn = tiền hàng − phần giảm giá phân bổ + phí vận chuyển được hoàn.** Tổng các lần hoàn của một đơn không bao giờ vượt `total` của đơn.
   - Số tiền được chốt lúc tạo yêu cầu.
-- **REQ-RET-06 – Xem trước:** `POST /orders/{code}/returns/preview` body `{ "items": [...] }` trả `itemsValue`, `discountShare`, `refundAmount`, `shippingFeeRefunded` (luôn 0) và các dòng; áp dụng cùng quy tắc kiểm tra như REQ-RET-02..04 nhưng **không tạo** yêu cầu. FE gọi API này để hiện "Dự kiến hoàn" khi khách đổi số lượng.
+- **REQ-RET-06 – Xem trước:** `POST /orders/{code}/returns/preview` body `{ "items": [...] }` trả `itemsValue`, `discountShare`, `shippingFeeRefunded`, `refundAmount` và các dòng; body nhận thêm `reason` tùy chọn (không có thì coi như không phải lỗi phía shop nên `shippingFeeRefunded` = 0); áp dụng cùng quy tắc kiểm tra như REQ-RET-02..04 nhưng **không tạo** yêu cầu. FE gọi API này để hiện "Dự kiến hoàn" khi khách đổi số lượng.
 
 ### 20.2 Quy trình xử lý
 
@@ -402,7 +403,7 @@ Khách yêu cầu trả một phần hoặc toàn bộ sản phẩm của đơn 
 | REFUND_FAILED | REFUNDING | admin "thử lại hoàn tiền" |
 
   Mọi chuyển trạng thái khác → 409 `INVALID_RETURN_TRANSITION`, `Không thể <thao tác> yêu cầu đang ở trạng thái "<nhãn>"`. Mỗi lần chuyển ghi một dòng lịch sử (người thực hiện, ghi chú, thời gian); webhook ghi người thực hiện là "Hệ thống".
-- **REQ-RET-08 – Duyệt và từ chối:** `POST /admin/returns/{code}/approve`, `POST /admin/returns/{code}/reject` body `{ "reason": "..." }`. Khách nhận thông báo, email và sự kiện realtime `return.updated`.
+- **REQ-RET-08 – Duyệt và từ chối:** `POST /admin/returns/{code}/approve`, `POST /admin/returns/{code}/reject` body `{ "reason": "..." }`. Khách nhận thông báo, email và sự kiện realtime `return.updated`. Hai người xử lý cùng lúc một yêu cầu: chỉ một người thành công (200), người còn lại nhận 409 `INVALID_RETURN_TRANSITION`; lịch sử chỉ có đúng một dòng chuyển trạng thái, khách chỉ nhận một thông báo.
 - **REQ-RET-09 – Nhận hàng và nhập kho:** `POST /admin/returns/{code}/receive`, body tùy chọn `{ "items": [{ "id": <id dòng trả>, "restock": true|false }] }`.
   - Mặc định `restock = true`, riêng lý do `DEFECTIVE` mặc định `false` (hàng lỗi không bán lại). `id` không thuộc yêu cầu → 422 `RETURN_ITEM_NOT_FOUND`.
   - Dòng có `restock = true`: `products.stock` cộng lại và ghi `inventory_movements` với `reason = RETURN`, `ref_order_id` là đơn gốc, ghi chú `Trả hàng <mã>`. Dòng `restock = false` không đổi tồn kho.
@@ -418,6 +419,9 @@ Khách yêu cầu trả một phần hoặc toàn bộ sản phẩm của đơn 
   - Với thẻ `4000 0000 0000 0077` lệnh hoàn cũng trễ 10 giây; `4000 0000 0000 0119` webhook hoàn bị gửi 2 lần.
 - **REQ-RET-11 – Hoàn tiền thất bại và thử lại:** Giao dịch thanh toán bằng thẻ `4000 0000 0000 0259` bị từ chối ở **lần hoàn đầu** (`failureReason = REFUND_REJECTED`). Admin `POST /admin/returns/{code}/retry-refund` (staff → 403) tạo giao dịch hoàn mới; **lần thử lại luôn thành công**. Chỉ dùng được khi yêu cầu ở REFUND_FAILED, ngược lại 409 `INVALID_RETURN_TRANSITION`. Thẻ `4000 0000 0000 0308`: lệnh hoàn tiền được tạo (`REFUNDING`, giao dịch hoàn `PENDING`) nhưng không có webhook nào về; yêu cầu giữ nguyên trạng thái cho tới khi có webhook (ví dụ `POST /test/refunds/{refundId}/simulate`).
 - **REQ-RET-12 – Toàn vẹn tiền:** Tổng số tiền hoàn thành công của một đơn không vượt số tiền đã thanh toán; chi tiết đơn có `refundedAmount`, `canReturn`, `returnDeadline`, `returns[]` và từng dòng có `returnableQty`. Tổng `refunds.amount` (SUCCEEDED) của đơn bằng `orders.refunded_amount` và bằng `payments.refunded_amount` (đơn thẻ).
+
+- **REQ-RET-15 – Hoàn lại mã giảm giá:** Khi **toàn bộ số lượng** của đơn đã được trả và các yêu cầu đó đều đã **Đã hoàn tiền**, mã giảm giá của đơn được hoàn lại: `coupons.used_count` giảm 1 và xóa dòng `coupon_usages` của đơn, khách dùng lại được mã (nếu còn hạn). Trả một phần thì **không** hoàn mã. Thời điểm hoàn là lúc yêu cầu cuối cùng chuyển sang Đã hoàn tiền (webhook thành công với đơn thẻ, hoặc lúc nhận hàng với đơn COD). Đơn không dùng mã thì không có gì thay đổi.
+- **Không có trong phạm vi:** điểm thưởng, voucher cá nhân, hoàn vào ví (ShopQA không có các tính năng này).
 
 ### 20.4 Xem, hủy và giao diện
 

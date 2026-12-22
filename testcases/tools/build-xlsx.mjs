@@ -341,7 +341,7 @@ if (process.argv.includes('--answer-key') && fs.existsSync(keyFile)) {
 if (process.argv.includes('--bugs')) {
   const map = {};
   for (const c of cases) for (const b of c.catchesBugs ?? []) (map[b] ??= []).push(c.id);
-  const ids = Array.from({ length: 36 }, (_, i) => `B${String(i + 1).padStart(2, '0')}`);
+  const ids = Array.from({ length: 38 }, (_, i) => `B${String(i + 1).padStart(2, '0')}`);
   for (const b of ids) console.log(`${b}: ${(map[b] ?? []).join(', ') || '— CHƯA CÓ CASE'}`);
 }
 if (warnings.length) {

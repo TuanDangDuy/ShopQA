@@ -4365,7 +4365,7 @@ paths:
       description: |-
         **Quyền:** chủ đơn, đã đăng nhập.
 
-        REQ-RET-06. Cùng quy tắc kiểm tra như tạo yêu cầu nhưng **không ghi dữ liệu** và không cần `reason`. Trả `itemsValue`, `discountShare`, `refundAmount`, `shippingFeeRefunded` (luôn 0).
+        REQ-RET-06. Cùng quy tắc kiểm tra như tạo yêu cầu nhưng **không ghi dữ liệu** và `reason` tùy chọn (chỉ để tính phí ship, không có thì `shippingFeeRefunded` = 0). Trả `itemsValue`, `discountShare`, `shippingFeeRefunded`, `refundAmount`.
       security: [{bearerAuth: []}]
       parameters:
         - $ref: "#/components/parameters/OrderCode"
@@ -4377,6 +4377,8 @@ paths:
               type: object
               required: [items]
               properties:
+                reason:
+                  $ref: "#/components/schemas/ReturnReason"
                 items:
                   type: array
                   minItems: 1
@@ -4538,7 +4540,7 @@ paths:
       summary: Duyệt yêu cầu trả hàng
       operationId: adminApproveReturn
       description: |-
-        **Quyền:** staff hoặc admin. REQ-RET-07, 08. REQUESTED → APPROVED; khách nhận thông báo `RETURN_STATUS`, email và WebSocket `return.updated`. Ghi audit `RETURN_APPROVE`.
+        **Quyền:** staff hoặc admin. REQ-RET-07, 08. REQUESTED → APPROVED (hai người duyệt cùng lúc: một 200, một 409); khách nhận thông báo `RETURN_STATUS`, email và WebSocket `return.updated`. Ghi audit `RETURN_APPROVE`.
       security: [{bearerAuth: []}]
       parameters:
         - $ref: "#/components/parameters/ReturnCode"
@@ -9189,8 +9191,8 @@ components:
         preview: {type: boolean, enum: [true]}
         itemsValue: {type: integer}
         discountShare: {type: integer, description: Phần giảm giá của đơn phân bổ cho các dòng trả}
-        refundAmount: {type: integer, description: itemsValue − discountShare}
-        shippingFeeRefunded: {type: integer, enum: [0]}
+        refundAmount: {type: integer, description: itemsValue − discountShare + shippingFeeRefunded}
+        shippingFeeRefunded: {type: integer, description: "Bằng phí ship của đơn khi trả nốt cả đơn với lý do do phía shop, ngược lại 0 (REQ-RET-05)"}
         items:
           type: array
           items:
@@ -9256,6 +9258,7 @@ components:
             rejectReason: {type: string, nullable: true}
             itemsValue: {type: integer}
             discountShare: {type: integer}
+            shippingRefund: {type: integer, description: Phí vận chuyển được hoàn (REQ-RET-05)}
             paymentMethod: {type: string, enum: [COD, CARD]}
             items:
               type: array

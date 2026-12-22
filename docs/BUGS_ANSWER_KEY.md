@@ -1,4 +1,4 @@
-# Đáp án: 36 lỗi cố ý của ShopQA
+# Đáp án: 38 lỗi cố ý của ShopQA
 
 > **Dừng lại!** Chỉ mở file này sau khi bạn đã bật chế độ lỗi, chạy lại bộ test case và tự viết bug report. Mục tiêu là luyện khả năng phát hiện lỗi chứ không phải đọc đáp án.
 
@@ -53,12 +53,14 @@ Cột "Mức độ" là đề xuất Severity / Priority. Cột "Case phát hi�
 | B28 | API | Không áp giới hạn lượt dùng mỗi khách | `customer01` (đã dùng `MOTLAN`) áp lại `MOTLAN` | 422 `COUPON_USER_LIMIT` | Áp dụng được, đặt đơn được | REQ-CPN-03 | Cao / Cao | TC-CPN-009, TC-CPN-015 |
 | B29 | Hiệu năng | Danh sách sản phẩm chậm (N+1 + trễ) | `GET /products?limit=12`, đo thời gian; test tải 20 người dùng | P95 < 500 ms | Mỗi sản phẩm thêm 1 truy vấn + 120 ms: trang 12 sản phẩm mất khoảng 1,5 giây; P95 vượt xa ngưỡng | REQ-NFR-01 | Cao / Trung bình | TC-NFR-007, TC-NFR-008 |
 | B30 | Bảo mật | Lộ thông tin debug khi lỗi 500 | `GET /api/v1/test/error` (header `X-Test-Key`), hoặc bất kỳ lỗi 500 nào khác khi bật kèm B11/B18 | Chỉ `code`, `message`, `requestId` | Có `error.debug` chứa câu SQL, stack trace | REQ-SEC-01 | Cao / Cao | TC-SEC-012 |
-| B31 | API | Hoàn tiền không trừ phần giảm giá của đơn | Đơn thẻ 1.496.000 ₫ dùng `WELCOME10` (giảm 50.000 ₫, trả 1.446.000 ₫); trả toàn bộ sản phẩm | Hoàn 1.446.000 ₫ (tiền hàng − giảm giá phân bổ) | Hoàn 1.496.000 ₫, nhiều hơn khách đã trả | REQ-RET-05, REQ-RET-12 | Nghiêm trọng / Cao | TC-RET-003, TC-RET-010, TC-RET-017 |
+| B31 | API | Hoàn tiền không trừ phần giảm giá của đơn | Đơn thẻ 1.496.000 ₫ dùng `WELCOME10` (giảm 50.000 ₫, trả 1.446.000 ₫); trả toàn bộ sản phẩm | Hoàn 1.446.000 ₫ (tiền hàng − giảm giá phân bổ) | Hoàn 1.496.000 ₫, nhiều hơn khách đã trả | REQ-RET-05, REQ-RET-12 | Nghiêm trọng / Cao | TC-RET-003, TC-RET-010, TC-RET-020 |
 | B32 | API | Hạn trả hàng tính từ ngày đặt thay vì ngày giao | Tạo đơn đã giao bằng `POST /test/orders/delivered` với `deliveredDaysAgo: 8` (giao cách đây 8 ngày, nhưng đơn vừa được tạo); mở chi tiết đơn / tạo yêu cầu trả | `canReturn=false`, tạo yêu cầu → 422 `RETURN_WINDOW_EXPIRED` | `returnDeadline` = ngày đặt + 7 ngày nên `canReturn=true` và tạo được yêu cầu dù đã quá 7 ngày kể từ lúc giao | REQ-RET-03 | Cao / Cao | TC-RET-005 |
-| B33 | DB | Nhận hàng lỗi vẫn nhập lại kho | Yêu cầu lý do `DEFECTIVE`, duyệt rồi nhận hàng (hoặc gửi `restock:false`); xem tồn kho và `inventory_movements` | Dòng `restock=false` không đổi tồn kho | Tồn kho tăng, có dòng `RETURN` dù hàng lỗi | REQ-RET-09 | Cao / Trung bình | TC-RET-013 |
-| B34 | API | Hai yêu cầu trả đồng thời vượt số lượng đã mua | Gửi song song 2 `POST /orders/{code}/returns` cùng trả 2 sản phẩm của dòng chỉ mua 2 (Postman runner / script) | 1 yêu cầu 201, yêu cầu kia 422 `RETURN_QTY_EXCEEDED` | Cả hai 201, tổng trả 4 > 2 đã mua, hoàn tiền gấp đôi | REQ-RET-04 | Nghiêm trọng / Cao | TC-RET-016 |
-| B35 | API | Hoàn một phần nhưng giao dịch thanh toán thành "Đã hoàn tiền" | Trả 1 trong nhiều sản phẩm của đơn thẻ, nhận hàng, chờ webhook | Giao dịch `PARTIALLY_REFUNDED`, `refundedAmount` = số đã hoàn | Giao dịch `REFUNDED` dù chỉ hoàn một phần (đối soát báo đã hoàn hết) | REQ-RET-10, REQ-RET-12 | Cao / Trung bình | TC-RET-012, TC-RET-017 |
+| B33 | DB | Nhận hàng lỗi vẫn nhập lại kho | Yêu cầu lý do `DEFECTIVE`, duyệt rồi nhận hàng (hoặc gửi `restock:false`); xem tồn kho và `inventory_movements` | Dòng `restock=false` không đổi tồn kho | Tồn kho tăng, có dòng `RETURN` dù hàng lỗi | REQ-RET-09 | Cao / Trung bình | TC-RET-014 |
+| B34 | API | Hai yêu cầu trả đồng thời vượt số lượng đã mua | Gửi song song 2 `POST /orders/{code}/returns` cùng trả 2 sản phẩm của dòng chỉ mua 2 (Postman runner / script) | 1 yêu cầu 201, yêu cầu kia 422 `RETURN_QTY_EXCEEDED` | Cả hai 201, tổng trả 4 > 2 đã mua, hoàn tiền gấp đôi | REQ-RET-04 | Nghiêm trọng / Cao | TC-RET-019 |
+| B35 | API | Hoàn một phần nhưng giao dịch thanh toán thành "Đã hoàn tiền" | Trả 1 trong nhiều sản phẩm của đơn thẻ, nhận hàng, chờ webhook | Giao dịch `PARTIALLY_REFUNDED`, `refundedAmount` = số đã hoàn | Giao dịch `REFUNDED` dù chỉ hoàn một phần (đối soát báo đã hoàn hết) | REQ-RET-10, REQ-RET-12 | Cao / Trung bình | TC-RET-013, TC-RET-017, TC-RET-020 |
 | B36 | Bảo mật | Xem được yêu cầu trả hàng của người khác (IDOR) | `customer03` gọi `GET /returns/{mã của customer02}` | 404 `NOT_FOUND` | 200 kèm đầy đủ dòng, số tiền, email khách | REQ-RET-01 | Cao / Cao | TC-RET-009 |
+| B37 | API | Hai người duyệt cùng một yêu cầu đều thành công | Hai staff/admin gửi song song `POST /admin/returns/{code}/approve` cho cùng một yêu cầu `REQUESTED` | Một người 200, người còn lại 409 `INVALID_RETURN_TRANSITION`; 1 dòng lịch sử, 1 thông báo | Cả hai 200; lịch sử có 2 dòng `REQUESTED → APPROVED`, khách nhận 2 thông báo và 2 email | REQ-RET-08 | Trung bình / Trung bình | TC-RET-021 |
+| B38 | DB | Mã giảm giá được hoàn lại ngay cả khi chỉ trả một phần đơn | Đơn dùng `WELCOME10` gồm 2 sản phẩm; trả 1 sản phẩm, nhận hàng, hoàn tiền xong; kiểm tra `coupons.used_count` và `coupon_usages` | Mã chỉ được hoàn khi đã trả hết đơn; trả một phần thì `used_count` giữ nguyên | `used_count` giảm và dòng `coupon_usages` bị xóa sau lần trả một phần, khách dùng lại mã dù vẫn giữ một phần hàng | REQ-RET-15 | Cao / Trung bình | TC-RET-018 |
 
 ## Gợi ý phân tích nguyên nhân (để luyện đọc code)
 
@@ -82,5 +84,6 @@ Cột "Mức độ" là đề xuất Severity / Priority. Cột "Case phát hi�
 | B30 | `backend/src/middleware/common.js` |
 | B31, B32, B33, B34, B35 | `backend/src/services/returns.js` |
 | B36 | `backend/src/routes/returns.js` |
+| B37, B38 | `backend/src/services/returns.js` |
 
 Mỗi lỗi được bật/tắt bằng hàm `bug('Bxx')` (backend) hoặc `flag('Bxx')` (frontend): tìm chuỗi này để thấy đúng dòng gây lỗi.

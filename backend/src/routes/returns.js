@@ -34,8 +34,8 @@ r.post('/orders/:code/returns', requireAuth, validate(createSchema), async (req,
 });
 
 // REQ-RET-05: xem trước số tiền hoàn, không tạo yêu cầu
-r.post('/orders/:code/returns/preview', requireAuth, validate(z.object({ items: itemsSchema })), async (req, res) => {
-  res.json(await createReturn(req.user, req.params.code, { reason: 'CHANGED_MIND', items: req.body.items }, { preview: true }));
+r.post('/orders/:code/returns/preview', requireAuth, validate(z.object({ items: itemsSchema, reason: z.enum(REASONS).optional() })), async (req, res) => {
+  res.json(await createReturn(req.user, req.params.code, { reason: req.body.reason ?? 'CHANGED_MIND', items: req.body.items }, { preview: true }));
 });
 
 const listSchema = z.object({

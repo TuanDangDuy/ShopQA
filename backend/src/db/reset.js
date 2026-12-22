@@ -53,8 +53,8 @@ export async function ensureDatabase() {
     console.log('[db] DB trống -> tạo schema và dữ liệu mẫu');
     const stats = await resetDatabase();
     console.log('[db] seed xong:', stats);
-  } else if (!(await pool.query("SELECT to_regclass('public.returns') AS t")).rows[0].t) {
-    console.log('[db] DB cũ chưa có bảng trả hàng -> áp dụng schema-returns.sql');
+  } else {
+    // schema-returns.sql chạy lại được nhiều lần: DB cũ tự nhận bảng/cột mới của tính năng trả hàng
     await pool.query(returnsSql);
   }
 }

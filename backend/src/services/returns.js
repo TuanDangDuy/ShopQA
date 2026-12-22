@@ -18,6 +18,9 @@ const DAY = 86400000;
 const invalidTransition = (from, action) =>
   E.conflict('INVALID_RETURN_TRANSITION', `Không thể ${action} yêu cầu đang ở trạng thái "${RETURN_STATUS_LABELS[from]}"`);
 
+// Lý do do phía shop (hàng lỗi, giao nhầm, sai mô tả): trả nốt cả đơn thì được hoàn cả phí vận chuyển (REQ-RET-05)
+const SHOP_FAULT = new Set(['DEFECTIVE', 'WRONG_ITEM', 'NOT_AS_DESCRIBED']);
+
 const history = (db, returnId, from, to, by, note) =>
   db.query('INSERT INTO return_status_history(return_id,from_status,to_status,changed_by,note) VALUES ($1,$2,$3,$4,$5)', [returnId, from, to, by ?? null, note ?? null]);
 
@@ -41,9 +44,9 @@ export async function returnedQtyMap(db, orderId) {
  * - Tiền hàng = đơn giá × số lượng trả.
  * - Giảm giá của đơn được phân bổ theo tỷ lệ tiền hàng (làm tròn xuống); yêu cầu trả nốt phần còn lại của đơn
  *   nhận phần giảm giá còn dư để tổng các lần hoàn không lệch 1 ₫.
- * - Phí vận chuyển không hoàn.
+ * - Phí vận chuyển chỉ hoàn khi trả nốt cả đơn và lý do do phía shop (hàng lỗi, giao nhầm, sai mô tả).
  */
-export async function computeRefund(db, order, orderItems, requested) {
+export async function computeRefund(db, order, orderItems, requested, reason = null) {
   const returned = await returnedQtyMap(db, order.id);
   const prior = (await db.query('SELECT coalesce(sum(discount_share),0)::int AS s FROM returns WHERE order_id=$1 AND status = ANY($2)', [order.id, ACTIVE])).rows[0].s;
   const byId = new Map(orderItems.map((i) => [i.id, i]));
@@ -69,7 +72,9 @@ export async function computeRefund(db, order, orderItems, requested) {
   else if (returnedQty + qtyThis === totalQty) discountShare = order.discount - prior;
   else discountShare = Math.floor((order.discount * itemsValue) / order.subtotal);
   discountShare = Math.max(0, Math.min(discountShare, itemsValue));
-  return { lines, itemsValue, discountShare, refundAmount: itemsValue - discountShare };
+  const completesOrder = returnedQty + qtyThis === totalQty;
+  const shippingRefund = completesOrder && reason && SHOP_FAULT.has(reason) ? order.shipping_fee : 0;
+  return { lines, itemsValue, discountShare, shippingRefund, refundAmount: itemsValue - discountShare + shippingRefund };
 }
 
 // ------------------------------------------------------------------
@@ -109,6 +114,7 @@ export async function loadReturn(db, code) {
     rejectReason: r.reject_reason,
     itemsValue: r.items_value,
     discountShare: r.discount_share,
+    shippingRefund: r.shipping_refund,
     refundAmount: r.refund_amount,
     paymentMethod: r.payment_method,
     customer: { id: r.user_id, email: r.customer_email, fullName: r.customer_name },
@@ -174,7 +180,7 @@ export async function createReturn(user, orderCode, { reason, note, items }, { p
       throw E.rule('RETURN_WINDOW_EXPIRED', `Đã quá ${config.business.returnWindowDays} ngày kể từ khi giao hàng, không thể yêu cầu trả hàng`);
     }
     const orderItems = (await db.query('SELECT * FROM order_items WHERE order_id=$1 ORDER BY id', [order.id])).rows;
-    const calc = await computeRefund(db, order, orderItems, items);
+    const calc = await computeRefund(db, order, orderItems, items, reason);
     if (preview) return { preview: calc };
     if (bug('B34')) await sleep(400); // "xử lý" chậm làm lộ race condition
 
@@ -182,9 +188,9 @@ export async function createReturn(user, orderCode, { reason, note, items }, { p
     const code = `RT${vnDateCode()}${String(seq).padStart(5, '0')}`;
     const ret = (
       await db.query(
-        `INSERT INTO returns(code,order_id,user_id,status,reason,note,items_value,discount_share,refund_amount)
-         VALUES ($1,$2,$3,'REQUESTED',$4,$5,$6,$7,$8) RETURNING *`,
-        [code, order.id, user.id, reason, note || null, calc.itemsValue, calc.discountShare, calc.refundAmount]
+        `INSERT INTO returns(code,order_id,user_id,status,reason,note,items_value,discount_share,shipping_refund,refund_amount)
+         VALUES ($1,$2,$3,'REQUESTED',$4,$5,$6,$7,$8,$9) RETURNING *`,
+        [code, order.id, user.id, reason, note || null, calc.itemsValue, calc.discountShare, calc.shippingRefund, calc.refundAmount]
       )
     ).rows[0];
     for (const l of calc.lines) await db.query('INSERT INTO return_items(return_id,order_item_id,quantity) VALUES ($1,$2,$3)', [ret.id, l.item.id, l.quantity]);
@@ -199,7 +205,7 @@ export async function createReturn(user, orderCode, { reason, note, items }, { p
       itemsValue: p.itemsValue,
       discountShare: p.discountShare,
       refundAmount: p.refundAmount,
-      shippingFeeRefunded: 0,
+      shippingFeeRefunded: p.shippingRefund,
       items: p.lines.map((l) => ({ orderItemId: l.item.id, name: l.item.product_name, unitPrice: l.item.unit_price, quantity: l.quantity, lineValue: l.item.unit_price * l.quantity })),
     };
   }
@@ -237,8 +243,10 @@ async function tell(ret, type, title, body) {
 
 export async function approveReturn(code, actor) {
   const ret = await withTx(async (db) => {
-    const r = await lockReturn(db, code);
+    const r = bug('B37') ? (await db.query('SELECT * FROM returns WHERE code=$1', [code])).rows[0] : await lockReturn(db, code);
+    if (!r) throw E.notFound('Không tìm thấy yêu cầu trả hàng');
     if (r.status !== 'REQUESTED') throw invalidTransition(r.status, 'duyệt');
+    if (bug('B37')) await sleep(400); // làm lộ race: hai người duyệt cùng lúc đều thấy REQUESTED
     await db.query("UPDATE returns SET status='APPROVED', updated_at=now() WHERE id=$1", [r.id]);
     await history(db, r.id, r.status, 'APPROVED', actor.id, null);
     return r;
@@ -293,6 +301,21 @@ async function findRefundablePayment(db, order, amount) {
  * Nhận hàng trả về: nhập lại kho theo từng dòng (restock) rồi bắt đầu hoàn tiền (REQ-RET-07, 08).
  * overrides: [{ id: <return item id>, restock: boolean }]; mặc định restock = lý do khác "Sản phẩm lỗi"
  */
+/**
+ * Khi cả đơn đã được trả và hoàn tiền xong, mã giảm giá của đơn được hoàn lại cho khách (REQ-RET-15).
+ * Hoàn một phần thì KHÔNG hoàn mã.
+ */
+export async function restoreCouponIfFullyReturned(db, orderId) {
+  const q = (await db.query(
+    `SELECT (SELECT sum(quantity) FROM order_items WHERE order_id=$1)::int AS bought,
+            (SELECT coalesce(sum(ri.quantity),0) FROM return_items ri JOIN returns r ON r.id=ri.return_id WHERE r.order_id=$1 AND r.status='REFUNDED')::int AS back`,
+    [orderId]
+  )).rows[0];
+  if (!bug('B38') && q.back < q.bought) return;
+  const usages = (await db.query('DELETE FROM coupon_usages WHERE order_id=$1 RETURNING coupon_id', [orderId])).rows;
+  for (const u of usages) await db.query('UPDATE coupons SET used_count = GREATEST(used_count - 1, 0) WHERE id=$1', [u.coupon_id]);
+}
+
 export async function receiveReturn(code, actor, overrides = []) {
   const out = await withTx(async (db) => {
     const ret = await lockReturn(db, code);
@@ -326,6 +349,7 @@ export async function receiveReturn(code, actor, overrides = []) {
     await db.query('UPDATE returns SET status=$2, received_at=now(), updated_at=now() WHERE id=$1', [ret.id, to]);
     if (!card) await db.query('UPDATE orders SET refunded_amount = refunded_amount + $2, updated_at=now() WHERE id=$1', [order.id, ret.refund_amount]);
     await history(db, ret.id, ret.status, to, actor.id, card ? 'Đã nhận hàng, gửi lệnh hoàn tiền về thẻ' : 'Đã nhận hàng, hoàn tiền thủ công (COD)');
+    if (!card) await restoreCouponIfFullyReturned(db, order.id);
     return { ret, order, refund, pay, card };
   });
 
@@ -372,6 +396,7 @@ export async function applyRefundEvent(db, payload, after) {
     await db.query('UPDATE orders SET refunded_amount = refunded_amount + $2, updated_at=now() WHERE id=$1', [ret.order_id, refund.amount]);
     await db.query("UPDATE returns SET status='REFUNDED', updated_at=now() WHERE id=$1", [ret.id]);
     await history(db, ret.id, ret.status, 'REFUNDED', null, 'MockPay xác nhận hoàn tiền thành công');
+    await restoreCouponIfFullyReturned(db, ret.order_id);
     after.push(
       () => tell(ret, 'REFUNDED', `Đã hoàn tiền yêu cầu trả hàng ${ret.code}`, `Đã hoàn ${formatVnd(refund.amount)} về thẻ của bạn.`),
       () => sendToStaff({ type: 'admin.return.updated', data: { returnCode: ret.code, status: 'REFUNDED' } })

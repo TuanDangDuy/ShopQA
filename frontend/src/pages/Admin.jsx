@@ -820,7 +820,7 @@ function AdminReturnModal({ code, onClose, onChanged }) {
             </tbody>
           </table>
           <p>
-            Tiền hàng {formatVnd(r.itemsValue)} · Trừ giảm giá {formatVnd(r.discountShare)} · <b data-testid="admin-return-refund">Hoàn {formatVnd(r.refundAmount)}</b>
+            Tiền hàng {formatVnd(r.itemsValue)} · Trừ giảm giá {formatVnd(r.discountShare)}{r.shippingRefund > 0 && <> · Hoàn ship {formatVnd(r.shippingRefund)}</>} · <b data-testid="admin-return-refund">Hoàn {formatVnd(r.refundAmount)}</b>
             {r.refund && (
               <>
                 {' '}

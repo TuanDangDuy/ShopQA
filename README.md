@@ -6,7 +6,7 @@ ShopQA là một cửa hàng online nhỏ nhưng đủ nghiệp vụ thật: đ�
 - tự động hóa giao diện (Playwright, Selenium, Cypress… tự dựng khung);
 - tự động hóa API và Postman / newman;
 - SQL trên PostgreSQL;
-- săn lỗi: bật chế độ có khoảng 36 lỗi cố ý rồi tìm chúng.
+- săn lỗi: bật chế độ có khoảng 38 lỗi cố ý rồi tìm chúng.
 
 Dữ liệu, thương hiệu và tên miền (`.test`) đều là giả.
 
@@ -130,7 +130,7 @@ Mọi request bên dưới cần header `X-Test-Key: qa-secret-key`. Header này
 
 ## Trả hàng và hoàn tiền
 
-Luồng: khách yêu cầu trả (chọn sản phẩm, số lượng, lý do) → staff/admin duyệt → xác nhận đã nhận hàng (chọn nhập lại kho hay không) → hoàn tiền. Đơn thẻ hoàn về thẻ qua MockPay và kết quả về bằng webhook `refund.succeeded` / `refund.failed`; đơn COD hoàn thủ công. Hỗ trợ hoàn một phần, giảm giá được phân bổ theo tỷ lệ, hạn trả 7 ngày kể từ lúc giao. Đặc tả: [SPEC mục 20](docs/SPEC.md).
+Luồng: khách yêu cầu trả (chọn sản phẩm, số lượng, lý do) → staff/admin duyệt → xác nhận đã nhận hàng (chọn nhập lại kho hay không) → hoàn tiền. Đơn thẻ hoàn về thẻ qua MockPay và kết quả về bằng webhook `refund.succeeded` / `refund.failed`; đơn COD hoàn thủ công. Hỗ trợ hoàn một phần, giảm giá được phân bổ theo tỷ lệ, hoàn phí ship khi trả cả đơn vì lỗi từ shop, hoàn lại mã giảm giá khi trả cả đơn, hạn trả 7 ngày kể từ lúc giao. Đặc tả: [SPEC mục 20](docs/SPEC.md).
 
 Thử nhanh không cần dựng đơn bằng tay:
 
@@ -142,7 +142,7 @@ DB đã chạy từ bản trước chưa có bảng trả hàng: backend tự t�
 
 ## Chế độ lỗi cố ý
 
-Mặc định **tắt**: app chạy đúng [SPEC](docs/SPEC.md), mọi test case phải Đạt. Khi bật, khoảng 36 lỗi xuất hiện ở giao diện, API, dữ liệu, bảo mật và hiệu năng, và chân trang hiện "Chế độ lỗi: BẬT".
+Mặc định **tắt**: app chạy đúng [SPEC](docs/SPEC.md), mọi test case phải Đạt. Khi bật, khoảng 38 lỗi xuất hiện ở giao diện, API, dữ liệu, bảo mật và hiệu năng, và chân trang hiện "Chế độ lỗi: BẬT".
 
 ```bash
 curl -X PUT http://localhost:4000/api/v1/test/bugs -H "X-Test-Key: qa-secret-key" -H "Content-Type: application/json" -d '{"mode":"on"}'
@@ -161,7 +161,7 @@ Cách luyện: chạy bộ test case khi lỗi tắt (mọi case Đạt) → b�
 | [postman/](postman/) | Collection, environment, dữ liệu CSV cho data-driven test |
 | [docs/POSTMAN_GUIDE.md](docs/POSTMAN_GUIDE.md) | Hướng dẫn và bài tập Postman / newman |
 | [docs/sql/](docs/sql/) | Bài tập SQL từ dễ tới khó, đáp án, script kiểm tra sức khỏe dữ liệu |
-| [docs/BUGS_ANSWER_KEY.md](docs/BUGS_ANSWER_KEY.md) | Đáp án 36 lỗi cố ý (đừng mở sớm) |
+| [docs/BUGS_ANSWER_KEY.md](docs/BUGS_ANSWER_KEY.md) | Đáp án 38 lỗi cố ý (đừng mở sớm) |
 
 Sửa test case: chỉnh `testcases/data/*.json` rồi sinh lại file Excel:
 

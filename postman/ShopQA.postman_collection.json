@@ -18523,6 +18523,1658 @@
 					}
 				}
 			]
+		},
+		{
+			"id": "37a14ce8-69c4-4be8-a8b8-1353f6c32bf7",
+			"name": "13 Returns",
+			"description": "**Trả hàng, hoàn tiền một phần, hoàn kho (REQ-RET-01..15).** Dùng customer02 (khách), customer03 (IDOR), staff và admin.\n\nBài học: **state machine** (REQUESTED → APPROVED → REFUNDING → REFUNDED, nhánh REFUND_FAILED và thử lại), **đối soát tiền** (giảm giá phân bổ theo tỷ lệ, phần dư dồn cho lần trả cuối, phí ship chỉ hoàn khi trả cả đơn vì lỗi shop, tổng hoàn = số đã trả), **webhook hoàn tiền bất đồng bộ** (chờ rồi kiểm tra), thẻ 4000 0000 0000 0259 (hoàn bị từ chối), hạn 7 ngày, race condition, hoàn mã giảm giá.\n\nChạy cả folder theo thứ tự (Runner/Newman). Nếu gặp `COUPON_USER_LIMIT`, gọi `POST /test/reset` rồi chạy lại.",
+			"item": [
+				{
+					"id": "36c4c6d0-e2b8-4623-92e6-06ae94efa82d",
+					"name": "Luồng chính: trả một phần rồi trả nốt",
+					"description": "Tạo đơn thẻ đã giao có mã giảm giá, trả 2 lần, đối soát tiền, kho, thanh toán và mã giảm giá.",
+					"item": [
+						{
+							"id": "1a24f241-9ba1-4100-b8da-6d2bb242a753",
+							"name": "Tạo đơn thẻ đã giao có mã giảm giá (API test)",
+							"event": [
+								{
+									"listen": "prerequest",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"var lib = eval(pm.collectionVariables.get('shopqaLib'))(pm); // thư viện chung (Scripts của collection)",
+											"var api = lib.api, tok = lib.tok, chain = lib.chain;",
+											"",
+											"// Ghi số lần đã dùng mã WELCOME10 trước khi tạo đơn, để đối soát khi mã được hoàn lại (REQ-RET-15)",
+											"api('GET', '/admin/coupons?limit=100', tok('admin'), null, function (res) {",
+											"  var list = res.json().items || [];",
+											"  var cp = list.filter(function (x) { return x.code === 'WELCOME10'; })[0];",
+											"  pm.collectionVariables.set('r_usedBefore', cp ? cp.usedCount : '');",
+											"});"
+										]
+									}
+								},
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 201', function () { pm.response.to.have.status(201); });",
+											"var o = pm.response.json();",
+											"pm.collectionVariables.set('r_code', o.code);",
+											"o.items.forEach(function (i) { pm.collectionVariables.set('r_' + i.sku.replace('-', ''), i.id); });",
+											"pm.test('Đơn Đã giao, tổng 1.446.000 ₫ (tạm tính 1.496.000 − giảm 50.000, miễn phí ship)', function () {",
+											"  pm.expect(o.status).to.eql('DELIVERED');",
+											"  pm.expect(o.subtotal).to.eql(1496000);",
+											"  pm.expect(o.discount).to.eql(50000);",
+											"  pm.expect(o.total).to.eql(1446000);",
+											"});",
+											"pm.test('Đơn trả được: canReturn = true, returnDeadline = deliveredAt + 7 ngày (REQ-RET-03)', function () {",
+											"  pm.expect(o.canReturn).to.eql(true);",
+											"  pm.expect(new Date(o.returnDeadline).getTime() - new Date(o.deliveredAt).getTime()).to.eql(7 * 86400000);",
+											"  pm.expect(o.refundedAmount).to.eql(0);",
+											"  o.items.forEach(function (i) { pm.expect(i.returnableQty, i.sku).to.eql(i.quantity); });",
+											"});"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "noauth"
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "X-Prefetch-Token",
+										"value": "{{token_customer02}} {{token_customer03}} {{token_staff}} {{token_admin}}",
+										"disabled": true
+									},
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": "{{baseUrl}}/test/orders/delivered",
+								"description": "Tạo nhanh đơn **đã giao** thanh toán thẻ để luyện trả hàng. Nếu gặp `COUPON_USER_LIMIT`, mã WELCOME10 của customer02 đã dùng: gọi `POST /test/reset`.",
+								"body": {
+									"mode": "raw",
+									"raw": "{\"email\":\"customer02@shopqa.test\",\"paymentMethod\":\"CARD\",\"couponCode\":\"WELCOME10\",\"items\":[{\"sku\":\"AC-001\",\"quantity\":2},{\"sku\":\"AC-004\",\"quantity\":1},{\"sku\":\"AC-003\",\"quantity\":3}],\"deliveredDaysAgo\":1}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"id": "b4d40384-8281-47cb-b8b6-1b482699604d",
+							"name": "Xem trước số tiền hoàn: trả 1 trong 2 tai nghe",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 200', function () { pm.response.to.have.status(200); });",
+											"var b = pm.response.json();",
+											"pm.test('Giảm giá phân bổ = floor(50.000 × 500.000 / 1.496.000) = 16.711; hoàn 483.289 (REQ-RET-05)', function () {",
+											"  pm.expect(b.itemsValue).to.eql(500000);",
+											"  pm.expect(b.discountShare).to.eql(16711);",
+											"  pm.expect(b.refundAmount).to.eql(483289);",
+											"  pm.expect(b.shippingFeeRefunded).to.eql(0);",
+											"});",
+											"pm.test('Preview không tạo dữ liệu (REQ-RET-06)', function () { pm.expect(b.code).to.be.undefined; });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_customer02}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "X-Prefetch-Token",
+										"value": "{{token_customer02}} {{token_customer03}} {{token_staff}} {{token_admin}}",
+										"disabled": true
+									},
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": "{{baseUrl}}/orders/{{r_code}}/returns/preview",
+								"description": "REQ-RET-05, 06. Giảm giá của đơn được chia theo tỷ lệ tiền hàng, làm tròn xuống.",
+								"body": {
+									"mode": "raw",
+									"raw": "{\"items\":[{\"orderItemId\":{{r_AC001}},\"quantity\":1}]}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"id": "3379018d-fdf8-4524-ad0e-6fe2685975a6",
+							"name": "Xem trước: số lượng vượt quá số đã mua → 422",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 422', function () { pm.response.to.have.status(422); });",
+											"pm.test('error.code = RETURN_QTY_EXCEEDED', function () { pm.expect(pm.response.json().error.code).to.eql('RETURN_QTY_EXCEEDED'); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_customer02}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "X-Prefetch-Token",
+										"value": "{{token_customer02}} {{token_customer03}} {{token_staff}} {{token_admin}}",
+										"disabled": true
+									},
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": "{{baseUrl}}/orders/{{r_code}}/returns/preview",
+								"description": "REQ-RET-04",
+								"body": {
+									"mode": "raw",
+									"raw": "{\"items\":[{\"orderItemId\":{{r_AC001}},\"quantity\":3}]}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"id": "d35db774-87f3-4d92-92f0-94274a433193",
+							"name": "Xem trước: items rỗng → 400",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 400', function () { pm.response.to.have.status(400); });",
+											"pm.test('VALIDATION_ERROR, details có field items', function () {",
+											"  var e = pm.response.json().error;",
+											"  pm.expect(e.code).to.eql('VALIDATION_ERROR');",
+											"  pm.expect(e.details.map(function (d) { return d.field; })).to.include('items');",
+											"});"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_customer02}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "X-Prefetch-Token",
+										"value": "{{token_customer02}} {{token_customer03}} {{token_staff}} {{token_admin}}",
+										"disabled": true
+									},
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": "{{baseUrl}}/orders/{{r_code}}/returns/preview",
+								"description": "REQ-RET-04",
+								"body": {
+									"mode": "raw",
+									"raw": "{\"items\":[]}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"id": "82cd0a8c-fa21-4395-a850-24ec329956d3",
+							"name": "Tạo yêu cầu trả 1 tai nghe (lý do: đổi ý)",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 201', function () { pm.response.to.have.status(201); });",
+											"var b = pm.response.json();",
+											"pm.collectionVariables.set('r_rt1', b.code);",
+											"pm.test('Mã dạng RT + yyMMdd + 5 chữ số, status REQUESTED, hoàn 483.289 ₫', function () {",
+											"  pm.expect(b.code).to.match(/^RT\\d{11}$/);",
+											"  pm.expect(b.status).to.eql('REQUESTED');",
+											"  pm.expect(b.refundAmount).to.eql(483289);",
+											"  pm.expect(b.canCancel).to.eql(true);",
+											"  pm.expect(b.history).to.have.length(1);",
+											"});"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_customer02}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "X-Prefetch-Token",
+										"value": "{{token_customer02}} {{token_customer03}} {{token_staff}} {{token_admin}}",
+										"disabled": true
+									},
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": "{{baseUrl}}/orders/{{r_code}}/returns",
+								"description": "REQ-RET-02, 04, 05",
+								"body": {
+									"mode": "raw",
+									"raw": "{\"reason\":\"CHANGED_MIND\",\"note\":\"Không cần nữa\",\"items\":[{\"orderItemId\":{{r_AC001}},\"quantity\":1}]}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"id": "2018b783-dd26-43ca-bdaa-2fb335d1b1c1",
+							"name": "IDOR: customer03 xem yêu cầu của customer02 → 404",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 404 (không phải 200 hoặc 403) (REQ-RET-01)', function () { pm.response.to.have.status(404); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_customer03}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "GET",
+								"header": [
+									{
+										"key": "X-Prefetch-Token",
+										"value": "{{token_customer02}} {{token_customer03}} {{token_staff}} {{token_admin}}",
+										"disabled": true
+									}
+								],
+								"url": "{{baseUrl}}/returns/{{r_rt1}}",
+								"description": "Người khác không được biết yêu cầu có tồn tại."
+							}
+						},
+						{
+							"id": "15d8f01f-b7ab-4c8a-b285-9c2a2bef50bd",
+							"name": "RBAC: khách duyệt yêu cầu → 403",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 403', function () { pm.response.to.have.status(403); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_customer02}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "X-Prefetch-Token",
+										"value": "{{token_customer02}} {{token_customer03}} {{token_staff}} {{token_admin}}",
+										"disabled": true
+									}
+								],
+								"url": "{{baseUrl}}/admin/returns/{{r_rt1}}/approve",
+								"description": "REQ-RET-01"
+							}
+						},
+						{
+							"id": "d9de791c-cf59-4f03-b6fe-ce79a43790d1",
+							"name": "Nhận hàng khi chưa duyệt → 409",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 409', function () { pm.response.to.have.status(409); });",
+											"pm.test('error.code = INVALID_RETURN_TRANSITION (REQ-RET-07)', function () { pm.expect(pm.response.json().error.code).to.eql('INVALID_RETURN_TRANSITION'); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_staff}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "X-Prefetch-Token",
+										"value": "{{token_customer02}} {{token_customer03}} {{token_staff}} {{token_admin}}",
+										"disabled": true
+									}
+								],
+								"url": "{{baseUrl}}/admin/returns/{{r_rt1}}/receive",
+								"description": "REQ-RET-07"
+							}
+						},
+						{
+							"id": "21bc52a1-924a-498f-98d1-d90672f85782",
+							"name": "staff duyệt yêu cầu",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 200', function () { pm.response.to.have.status(200); });",
+											"var b = pm.response.json();",
+											"pm.test('status APPROVED, lịch sử có REQUESTED → APPROVED', function () {",
+											"  pm.expect(b.status).to.eql('APPROVED');",
+											"  var h = b.history[b.history.length - 1];",
+											"  pm.expect(h.fromStatus).to.eql('REQUESTED');",
+											"  pm.expect(h.toStatus).to.eql('APPROVED');",
+											"});"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_staff}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "X-Prefetch-Token",
+										"value": "{{token_customer02}} {{token_customer03}} {{token_staff}} {{token_admin}}",
+										"disabled": true
+									}
+								],
+								"url": "{{baseUrl}}/admin/returns/{{r_rt1}}/approve",
+								"description": "REQ-RET-08"
+							}
+						},
+						{
+							"id": "f38f7233-74de-4b1a-9f16-def6ccf132b9",
+							"name": "Duyệt lại yêu cầu đã duyệt → 409",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 409', function () { pm.response.to.have.status(409); });",
+											"pm.test('error.code = INVALID_RETURN_TRANSITION', function () { pm.expect(pm.response.json().error.code).to.eql('INVALID_RETURN_TRANSITION'); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_staff}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "X-Prefetch-Token",
+										"value": "{{token_customer02}} {{token_customer03}} {{token_staff}} {{token_admin}}",
+										"disabled": true
+									}
+								],
+								"url": "{{baseUrl}}/admin/returns/{{r_rt1}}/approve",
+								"description": "REQ-RET-07"
+							}
+						},
+						{
+							"id": "df1b290d-0bed-494f-b46f-af41cda2ebb7",
+							"name": "Nhận hàng → Đang hoàn tiền (đơn thẻ)",
+							"event": [
+								{
+									"listen": "prerequest",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"var lib = eval(pm.collectionVariables.get('shopqaLib'))(pm); // thư viện chung (Scripts của collection)",
+											"var api = lib.api, tok = lib.tok, chain = lib.chain;",
+											"",
+											"// Ghi tồn kho AC-001 trước khi nhận hàng để kiểm tra nhập lại kho",
+											"api('GET', '/products/' + pm.variables.get('pid_AC001'), null, null, function (res) { pm.collectionVariables.set('r_stockBefore', res.json().stock); });"
+										]
+									}
+								},
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 200', function () { pm.response.to.have.status(200); });",
+											"var b = pm.response.json();",
+											"pm.test('REFUNDING; giao dịch hoàn CARD đang PENDING, 483.289 ₫', function () {",
+											"  pm.expect(b.status).to.eql('REFUNDING');",
+											"  pm.expect(b.refund.method).to.eql('CARD');",
+											"  pm.expect(b.refund.status).to.eql('PENDING');",
+											"  pm.expect(b.refund.amount).to.eql(483289);",
+											"});",
+											"pm.test('Lý do đổi ý: mặc định nhập lại kho (restock = true) (REQ-RET-09)', function () { pm.expect(b.items[0].restock).to.eql(true); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_staff}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "X-Prefetch-Token",
+										"value": "{{token_customer02}} {{token_customer03}} {{token_staff}} {{token_admin}}",
+										"disabled": true
+									}
+								],
+								"url": "{{baseUrl}}/admin/returns/{{r_rt1}}/receive",
+								"description": "REQ-RET-09"
+							}
+						},
+						{
+							"id": "5d8dd57f-6dfa-47b0-9df7-e5b55d24e8eb",
+							"name": "Webhook refund.succeeded đã xử lý → Đã hoàn tiền",
+							"event": [
+								{
+									"listen": "prerequest",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"var lib = eval(pm.collectionVariables.get('shopqaLib'))(pm); // thư viện chung (Scripts của collection)",
+											"var api = lib.api, tok = lib.tok, chain = lib.chain;",
+											"setTimeout(function () {}, 1800);"
+										]
+									}
+								},
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 200', function () { pm.response.to.have.status(200); });",
+											"var b = pm.response.json();",
+											"pm.test('REFUNDED, giao dịch hoàn SUCCEEDED, lịch sử do \"Hệ thống\" (REQ-RET-10)', function () {",
+											"  pm.expect(b.status).to.eql('REFUNDED');",
+											"  pm.expect(b.refund.status).to.eql('SUCCEEDED');",
+											"  var h = b.history[b.history.length - 1];",
+											"  pm.expect(h.toStatus).to.eql('REFUNDED');",
+											"  pm.expect(h.changedBy.role).to.eql('system');",
+											"});"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_staff}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "GET",
+								"header": [
+									{
+										"key": "X-Prefetch-Token",
+										"value": "{{token_customer02}} {{token_customer03}} {{token_staff}} {{token_admin}}",
+										"disabled": true
+									}
+								],
+								"url": "{{baseUrl}}/admin/returns/{{r_rt1}}",
+								"description": "Webhook MockPay về sau khoảng vài trăm ms. Nếu thấy REFUNDING, gửi lại request này."
+							}
+						},
+						{
+							"id": "4bcbba51-96f6-4d16-8f3d-207e10ad8d13",
+							"name": "Đơn sau hoàn một phần: thanh toán \"Đã hoàn một phần\", kho đã cộng lại",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 200', function () { pm.response.to.have.status(200); });",
+											"var o = pm.response.json();",
+											"pm.test('refundedAmount 483.289; payment PARTIALLY_REFUNDED (REQ-RET-12)', function () {",
+											"  pm.expect(o.refundedAmount).to.eql(483289);",
+											"  pm.expect(o.payments[0].status).to.eql('PARTIALLY_REFUNDED');",
+											"  pm.expect(o.payments[0].refundedAmount).to.eql(483289);",
+											"});",
+											"pm.test('Dòng tai nghe còn 1 có thể trả; vẫn canReturn', function () {",
+											"  var it = o.items.filter(function (i) { return i.sku === 'AC-001'; })[0];",
+											"  pm.expect(it.returnableQty).to.eql(1);",
+											"  pm.expect(o.canReturn).to.eql(true);",
+											"});"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_customer02}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "GET",
+								"header": [
+									{
+										"key": "X-Prefetch-Token",
+										"value": "{{token_customer02}} {{token_customer03}} {{token_staff}} {{token_admin}}",
+										"disabled": true
+									}
+								],
+								"url": "{{baseUrl}}/orders/{{r_code}}",
+								"description": "REQ-RET-12"
+							}
+						},
+						{
+							"id": "168537a3-9dd5-443b-b0f9-e744c15f1a72",
+							"name": "Trả nốt phần còn lại → nhận phần giảm giá còn dư",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 201', function () { pm.response.to.have.status(201); });",
+											"var b = pm.response.json();",
+											"pm.collectionVariables.set('r_rt2', b.code);",
+											"pm.test('discountShare = 50.000 − 16.711 = 33.289; hoàn 962.711; tổng hai lần = 1.446.000 (REQ-RET-05)', function () {",
+											"  pm.expect(b.itemsValue).to.eql(996000);",
+											"  pm.expect(b.discountShare).to.eql(33289);",
+											"  pm.expect(b.refundAmount).to.eql(962711);",
+											"  pm.expect(483289 + b.refundAmount).to.eql(1446000);",
+											"});"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_customer02}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "X-Prefetch-Token",
+										"value": "{{token_customer02}} {{token_customer03}} {{token_staff}} {{token_admin}}",
+										"disabled": true
+									},
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": "{{baseUrl}}/orders/{{r_code}}/returns",
+								"description": "REQ-RET-05",
+								"body": {
+									"mode": "raw",
+									"raw": "{\"reason\":\"CHANGED_MIND\",\"items\":[{\"orderItemId\":{{r_AC001}},\"quantity\":1},{\"orderItemId\":{{r_AC004}},\"quantity\":1},{\"orderItemId\":{{r_AC003}},\"quantity\":3}]}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"id": "bcab093a-ade9-42a8-8b7d-9bb4e6172e74",
+							"name": "Duyệt, nhận hàng rồi chờ webhook (trả nốt)",
+							"event": [
+								{
+									"listen": "prerequest",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"var lib = eval(pm.collectionVariables.get('shopqaLib'))(pm); // thư viện chung (Scripts của collection)",
+											"var api = lib.api, tok = lib.tok, chain = lib.chain;",
+											"",
+											"// Arrange: duyệt rồi nhận hàng yêu cầu thứ hai bằng staff, sau đó chờ webhook hoàn tiền",
+											"chain([",
+											"  ['POST', '/admin/returns/' + pm.variables.get('r_rt2') + '/approve', tok('staff')],",
+											"  ['POST', '/admin/returns/' + pm.variables.get('r_rt2') + '/receive', tok('staff')]",
+											"]);",
+											"setTimeout(function () {}, 2500);"
+										]
+									}
+								},
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 200', function () { pm.response.to.have.status(200); });",
+											"pm.test('Yêu cầu thứ hai đã REFUNDED', function () { pm.expect(pm.response.json().status).to.eql('REFUNDED'); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_staff}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "GET",
+								"header": [
+									{
+										"key": "X-Prefetch-Token",
+										"value": "{{token_customer02}} {{token_customer03}} {{token_staff}} {{token_admin}}",
+										"disabled": true
+									}
+								],
+								"url": "{{baseUrl}}/admin/returns/{{r_rt2}}",
+								"description": "Request này tự duyệt và nhận hàng ở bước Pre-request (Arrange)."
+							}
+						},
+						{
+							"id": "d94503e9-0bd2-4c91-a3b2-1d1b63dab7f8",
+							"name": "Đối soát: tổng hoàn bằng số đã trả, thanh toán \"Đã hoàn tiền\", mã giảm giá được hoàn",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 200', function () { pm.response.to.have.status(200); });",
+											"var o = pm.response.json();",
+											"pm.test('refundedAmount = total = 1.446.000; payment REFUNDED; hết số lượng trả được (REQ-RET-12)', function () {",
+											"  pm.expect(o.refundedAmount).to.eql(o.total);",
+											"  pm.expect(o.payments[0].status).to.eql('REFUNDED');",
+											"  pm.expect(o.payments[0].refundedAmount).to.eql(o.payments[0].amount);",
+											"  pm.expect(o.canReturn).to.eql(false);",
+											"  o.items.forEach(function (i) { pm.expect(i.returnableQty, i.sku).to.eql(0); });",
+											"});",
+											"pm.test('Hai yêu cầu đều REFUNDED', function () {",
+											"  pm.expect(o.returns).to.have.length(2);",
+											"  o.returns.forEach(function (r) { pm.expect(r.status).to.eql('REFUNDED'); });",
+											"});"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_customer02}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "GET",
+								"header": [
+									{
+										"key": "X-Prefetch-Token",
+										"value": "{{token_customer02}} {{token_customer03}} {{token_staff}} {{token_admin}}",
+										"disabled": true
+									}
+								],
+								"url": "{{baseUrl}}/orders/{{r_code}}",
+								"description": "REQ-RET-12, 15. Trả hết đơn nên mã WELCOME10 được hoàn lại cho customer02 (chạy lại folder không bị COUPON_USER_LIMIT)."
+							}
+						},
+						{
+							"id": "1ce9618f-7194-4802-9f7b-0de8260a6369",
+							"name": "Trả hết đơn → mã WELCOME10 được hoàn lại (used_count về như ban đầu)",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 200', function () { pm.response.to.have.status(200); });",
+											"pm.test('usedCount của WELCOME10 bằng giá trị trước khi tạo đơn (đơn dùng +1, trả hết đơn −1) (REQ-RET-15)', function () {",
+											"  var cp = pm.response.json().items.filter(function (x) { return x.code === 'WELCOME10'; })[0];",
+											"  pm.expect(cp).to.be.an('object');",
+											"  pm.expect(String(cp.usedCount)).to.eql(String(pm.collectionVariables.get('r_usedBefore')));",
+											"});"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_admin}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "GET",
+								"header": [
+									{
+										"key": "X-Prefetch-Token",
+										"value": "{{token_customer02}} {{token_customer03}} {{token_staff}} {{token_admin}}",
+										"disabled": true
+									}
+								],
+								"url": "{{baseUrl}}/admin/coupons?limit=100",
+								"description": "REQ-RET-15. Trả một phần thì mã chưa được hoàn (có thể kiểm tra ở bước giữa). Kiểm chứng bằng SQL: `SELECT used_count FROM coupons WHERE code = 'WELCOME10'`."
+							}
+						}
+					]
+				},
+				{
+					"id": "d031e964-122f-4d1b-b339-8210e75654d9",
+					"name": "Hoàn tiền thất bại và thử lại (thẻ 0259)",
+					"description": "Giao dịch hoàn bị từ chối, staff không được thử lại, admin thử lại thành công.",
+					"item": [
+						{
+							"id": "d60a125f-1bfe-4bed-a560-00553393f626",
+							"name": "Thẻ 0259: tạo đơn, yêu cầu, duyệt, nhận hàng → hoàn tiền bị từ chối",
+							"event": [
+								{
+									"listen": "prerequest",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"var lib = eval(pm.collectionVariables.get('shopqaLib'))(pm); // thư viện chung (Scripts của collection)",
+											"var api = lib.api, tok = lib.tok, chain = lib.chain;",
+											"",
+											"// Arrange: tạo đơn đã giao cho customer02 bằng API test (đi qua luồng đặt hàng thật)",
+											"api('POST', '/test/orders/delivered', null, { email: \"customer02@shopqa.test\", paymentMethod: \"CARD\", items: [{ sku: \"AC-001\", quantity: 2 }], deliveredDaysAgo: 1, cardLast4: \"0259\" }, function (res) {",
+											"  if (res.code !== 201) { console.warn('[Arrange] Không tạo được đơn đã giao: ' + res.text() + ' (nếu COUPON_USER_LIMIT: chạy POST /test/reset)'); return; }",
+											"  var o = res.json();",
+											"  pm.collectionVariables.set('f_code', o.code);",
+											"  o.items.forEach(function (i) { pm.collectionVariables.set('f_' + i.sku.replace('-', ''), i.id); });",
+											"  ",
+											"  api('POST', '/orders/' + o.code + '/returns', tok('customer02'), { reason: 'WRONG_ITEM', items: [{ orderItemId: o.items[0].id, quantity: 2 }] }, function (r1) {",
+											"    var rt = r1.json().code;",
+											"    pm.collectionVariables.set('f_rt', rt);",
+											"    api('POST', '/admin/returns/' + rt + '/approve', tok('staff'), null, function () {",
+											"      api('POST', '/admin/returns/' + rt + '/receive', tok('staff'), null);",
+											"    });",
+											"  });",
+											"});",
+											"setTimeout(function () {}, 3500);"
+										]
+									}
+								},
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 200', function () { pm.response.to.have.status(200); });",
+											"pm.test('Đơn thẻ 0259 đã thanh toán thành công', function () { pm.expect(pm.response.json().payments[0].status).to.eql('SUCCEEDED'); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_customer02}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "GET",
+								"header": [
+									{
+										"key": "X-Prefetch-Token",
+										"value": "{{token_customer02}} {{token_customer03}} {{token_staff}} {{token_admin}}",
+										"disabled": true
+									}
+								],
+								"url": "{{baseUrl}}/orders/{{f_code}}",
+								"description": "Thẻ `4000 0000 0000 0259`: thanh toán được, nhưng lần hoàn đầu bị từ chối (REQ-RET-11). Pre-request tự dựng toàn bộ tới bước nhận hàng."
+							}
+						},
+						{
+							"id": "2d08cd3b-c57c-4f83-b24f-f8a81e844714",
+							"name": "Yêu cầu ở trạng thái \"Hoàn tiền thất bại\"",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 200', function () { pm.response.to.have.status(200); });",
+											"var b = pm.response.json();",
+											"pm.test('REFUND_FAILED, giao dịch hoàn FAILED / REFUND_REJECTED, canRetryRefund', function () {",
+											"  pm.expect(b.status).to.eql('REFUND_FAILED');",
+											"  pm.expect(b.refund.status).to.eql('FAILED');",
+											"  pm.expect(b.refund.failureReason).to.eql('REFUND_REJECTED');",
+											"  pm.expect(b.canRetryRefund).to.eql(true);",
+											"});"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_staff}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "GET",
+								"header": [
+									{
+										"key": "X-Prefetch-Token",
+										"value": "{{token_customer02}} {{token_customer03}} {{token_staff}} {{token_admin}}",
+										"disabled": true
+									}
+								],
+								"url": "{{baseUrl}}/admin/returns/{{f_rt}}",
+								"description": "REQ-RET-10, 11"
+							}
+						},
+						{
+							"id": "780d1d10-93b6-4e7a-88b7-876ae66363e4",
+							"name": "staff thử lại hoàn tiền → 403",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 403 (chỉ admin) (REQ-RET-11)', function () { pm.response.to.have.status(403); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_staff}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "X-Prefetch-Token",
+										"value": "{{token_customer02}} {{token_customer03}} {{token_staff}} {{token_admin}}",
+										"disabled": true
+									}
+								],
+								"url": "{{baseUrl}}/admin/returns/{{f_rt}}/retry-refund",
+								"description": ""
+							}
+						},
+						{
+							"id": "95beaeb6-f459-46b5-8c5d-f15a1c0e7507",
+							"name": "admin thử lại hoàn tiền → Đang hoàn tiền",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 200', function () { pm.response.to.have.status(200); });",
+											"var b = pm.response.json();",
+											"pm.test('REFUNDING với giao dịch hoàn mới (2 dòng: cũ FAILED, mới PENDING)', function () {",
+											"  pm.expect(b.status).to.eql('REFUNDING');",
+											"  pm.expect(b.refunds).to.have.length(2);",
+											"  pm.expect(b.refunds[0].status).to.eql('FAILED');",
+											"  pm.expect(b.refunds[1].status).to.eql('PENDING');",
+											"});"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_admin}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "X-Prefetch-Token",
+										"value": "{{token_customer02}} {{token_customer03}} {{token_staff}} {{token_admin}}",
+										"disabled": true
+									}
+								],
+								"url": "{{baseUrl}}/admin/returns/{{f_rt}}/retry-refund",
+								"description": "REQ-RET-11"
+							}
+						},
+						{
+							"id": "244c5d96-ad4f-4e19-b14c-6caa86840cb5",
+							"name": "Sau thử lại: Đã hoàn tiền, thử lại lần nữa → 409",
+							"event": [
+								{
+									"listen": "prerequest",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"var lib = eval(pm.collectionVariables.get('shopqaLib'))(pm); // thư viện chung (Scripts của collection)",
+											"var api = lib.api, tok = lib.tok, chain = lib.chain;",
+											"setTimeout(function () {}, 1800);"
+										]
+									}
+								},
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 409 (đã REFUNDED, không còn thử lại được)', function () { pm.response.to.have.status(409); });",
+											"pm.test('error.code = INVALID_RETURN_TRANSITION', function () { pm.expect(pm.response.json().error.code).to.eql('INVALID_RETURN_TRANSITION'); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_admin}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "X-Prefetch-Token",
+										"value": "{{token_customer02}} {{token_customer03}} {{token_staff}} {{token_admin}}",
+										"disabled": true
+									}
+								],
+								"url": "{{baseUrl}}/admin/returns/{{f_rt}}/retry-refund",
+								"description": "Pre-request chờ webhook thành công của lần thử lại."
+							}
+						}
+					]
+				},
+				{
+					"id": "173acb66-0159-46db-b60d-37269b9ca655",
+					"name": "Phí ship, hạn 7 ngày, COD, webhook, race",
+					"description": "Các quy tắc biên và tình huống bất thường.",
+					"item": [
+						{
+							"id": "e5881ba6-e8eb-44c6-bc24-23a8451d4bce",
+							"name": "Đơn có phí ship: tạo đơn đã giao (AC-003 x2, thẻ)",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 201', function () { pm.response.to.have.status(201); });",
+											"var o = pm.response.json();",
+											"pm.collectionVariables.set('s_code', o.code);",
+											"pm.collectionVariables.set('s_AC003', o.items[0].id);",
+											"pm.test('Tạm tính 198.000, phí ship 30.000, tổng 228.000', function () {",
+											"  pm.expect(o.subtotal).to.eql(198000);",
+											"  pm.expect(o.shippingFee).to.eql(30000);",
+											"  pm.expect(o.total).to.eql(228000);",
+											"});"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "noauth"
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "X-Prefetch-Token",
+										"value": "{{token_customer02}} {{token_customer03}} {{token_staff}} {{token_admin}}",
+										"disabled": true
+									},
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": "{{baseUrl}}/test/orders/delivered",
+								"description": "",
+								"body": {
+									"mode": "raw",
+									"raw": "{\"email\":\"customer02@shopqa.test\",\"paymentMethod\":\"CARD\",\"items\":[{\"sku\":\"AC-003\",\"quantity\":2}],\"deliveredDaysAgo\":1}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"id": "38d6cd6e-ceaf-4177-9541-f157f10e7eb0",
+							"name": "Phí ship: trả toàn bộ vì sản phẩm lỗi → hoàn cả phí ship",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 200', function () { pm.response.to.have.status(200); });",
+											"var b = pm.response.json();",
+											"pm.test('shippingFeeRefunded 30.000; refundAmount 228.000 = tổng đơn (REQ-RET-05)', function () {",
+											"  pm.expect(b.shippingFeeRefunded).to.eql(30000);",
+											"  pm.expect(b.refundAmount).to.eql(228000);",
+											"});"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_customer02}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "X-Prefetch-Token",
+										"value": "{{token_customer02}} {{token_customer03}} {{token_staff}} {{token_admin}}",
+										"disabled": true
+									},
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": "{{baseUrl}}/orders/{{s_code}}/returns/preview",
+								"description": "REQ-RET-05. Trả nốt cả đơn vì lỗi phía shop thì được hoàn phí vận chuyển.",
+								"body": {
+									"mode": "raw",
+									"raw": "{\"reason\":\"DEFECTIVE\",\"items\":[{\"orderItemId\":{{s_AC003}},\"quantity\":2}]}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"id": "e1a61b5b-483d-4434-ac9c-9bed290da30a",
+							"name": "Phí ship: trả toàn bộ vì đổi ý → không hoàn phí ship",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 200', function () { pm.response.to.have.status(200); });",
+											"var b = pm.response.json();",
+											"pm.test('shippingFeeRefunded 0; refundAmount 198.000', function () {",
+											"  pm.expect(b.shippingFeeRefunded).to.eql(0);",
+											"  pm.expect(b.refundAmount).to.eql(198000);",
+											"});"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_customer02}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "X-Prefetch-Token",
+										"value": "{{token_customer02}} {{token_customer03}} {{token_staff}} {{token_admin}}",
+										"disabled": true
+									},
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": "{{baseUrl}}/orders/{{s_code}}/returns/preview",
+								"description": "",
+								"body": {
+									"mode": "raw",
+									"raw": "{\"reason\":\"CHANGED_MIND\",\"items\":[{\"orderItemId\":{{s_AC003}},\"quantity\":2}]}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"id": "ee37019b-42e7-4c77-89f3-5d6c9f15d887",
+							"name": "Phí ship: trả một phần vì sản phẩm lỗi → không hoàn phí ship",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 200', function () { pm.response.to.have.status(200); });",
+											"var b = pm.response.json();",
+											"pm.test('shippingFeeRefunded 0; refundAmount 99.000', function () {",
+											"  pm.expect(b.shippingFeeRefunded).to.eql(0);",
+											"  pm.expect(b.refundAmount).to.eql(99000);",
+											"});"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_customer02}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "X-Prefetch-Token",
+										"value": "{{token_customer02}} {{token_customer03}} {{token_staff}} {{token_admin}}",
+										"disabled": true
+									},
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": "{{baseUrl}}/orders/{{s_code}}/returns/preview",
+								"description": "",
+								"body": {
+									"mode": "raw",
+									"raw": "{\"reason\":\"DEFECTIVE\",\"items\":[{\"orderItemId\":{{s_AC003}},\"quantity\":1}]}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"id": "d2e3fa62-1bfd-46fb-9f5c-178718da013b",
+							"name": "Hạn 7 ngày: lùi ngày giao còn 1 giờ rồi tạo yêu cầu → 201",
+							"event": [
+								{
+									"listen": "prerequest",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"var lib = eval(pm.collectionVariables.get('shopqaLib'))(pm); // thư viện chung (Scripts của collection)",
+											"var api = lib.api, tok = lib.tok, chain = lib.chain;",
+											"",
+											"api('POST', '/test/orders/' + pm.variables.get('s_code') + '/age', null, { deliveredDaysAgo: 7, hoursOffset: 1 }); // còn 1 giờ nữa mới hết hạn"
+										]
+									}
+								},
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 201 (còn hạn 1 giờ) (REQ-RET-03)', function () { pm.response.to.have.status(201); });",
+											"pm.collectionVariables.set('s_rt', pm.response.json().code);"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_customer02}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "X-Prefetch-Token",
+										"value": "{{token_customer02}} {{token_customer03}} {{token_staff}} {{token_admin}}",
+										"disabled": true
+									},
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": "{{baseUrl}}/orders/{{s_code}}/returns",
+								"description": "Hủy yêu cầu ở request sau để trả lại số lượng.",
+								"body": {
+									"mode": "raw",
+									"raw": "{\"reason\":\"CHANGED_MIND\",\"items\":[{\"orderItemId\":{{s_AC003}},\"quantity\":1}]}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"id": "a165f24c-bd0e-40c1-8ad4-7a9faed7a21a",
+							"name": "Hạn 7 ngày: hủy yêu cầu, lùi ngày giao quá 1 giờ → 422",
+							"event": [
+								{
+									"listen": "prerequest",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"var lib = eval(pm.collectionVariables.get('shopqaLib'))(pm); // thư viện chung (Scripts của collection)",
+											"var api = lib.api, tok = lib.tok, chain = lib.chain;",
+											"",
+											"chain([",
+											"  ['POST', '/returns/' + pm.variables.get('s_rt') + '/cancel', tok('customer02')],",
+											"  ['POST', '/test/orders/' + pm.variables.get('s_code') + '/age', null, { deliveredDaysAgo: 7, hoursOffset: -1 }]",
+											"]);"
+										]
+									}
+								},
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 422', function () { pm.response.to.have.status(422); });",
+											"pm.test('error.code = RETURN_WINDOW_EXPIRED (hạn tính từ ngày giao) (REQ-RET-03)', function () { pm.expect(pm.response.json().error.code).to.eql('RETURN_WINDOW_EXPIRED'); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_customer02}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "X-Prefetch-Token",
+										"value": "{{token_customer02}} {{token_customer03}} {{token_staff}} {{token_admin}}",
+										"disabled": true
+									},
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": "{{baseUrl}}/orders/{{s_code}}/returns",
+								"description": "",
+								"body": {
+									"mode": "raw",
+									"raw": "{\"reason\":\"CHANGED_MIND\",\"items\":[{\"orderItemId\":{{s_AC003}},\"quantity\":1}]}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"id": "216b6351-75e0-46cc-b645-c45f8a20f7aa",
+							"name": "Đơn COD: nhận hàng → Đã hoàn tiền ngay, hoàn thủ công",
+							"event": [
+								{
+									"listen": "prerequest",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"var lib = eval(pm.collectionVariables.get('shopqaLib'))(pm); // thư viện chung (Scripts của collection)",
+											"var api = lib.api, tok = lib.tok, chain = lib.chain;",
+											"",
+											"// Arrange: tạo đơn đã giao cho customer02 bằng API test (đi qua luồng đặt hàng thật)",
+											"api('POST', '/test/orders/delivered', null, { email: \"customer02@shopqa.test\", paymentMethod: \"COD\", items: [{ sku: \"AC-007\", quantity: 2 }], deliveredDaysAgo: 2 }, function (res) {",
+											"  if (res.code !== 201) { console.warn('[Arrange] Không tạo được đơn đã giao: ' + res.text() + ' (nếu COUPON_USER_LIMIT: chạy POST /test/reset)'); return; }",
+											"  var o = res.json();",
+											"  pm.collectionVariables.set('c_code', o.code);",
+											"  o.items.forEach(function (i) { pm.collectionVariables.set('c_' + i.sku.replace('-', ''), i.id); });",
+											"  ",
+											"  api('POST', '/orders/' + o.code + '/returns', tok('customer02'), { reason: 'NOT_AS_DESCRIBED', items: [{ orderItemId: o.items[0].id, quantity: 2 }] }, function (r1) {",
+											"    var rt = r1.json().code;",
+											"    pm.collectionVariables.set('c_rt', rt);",
+											"    api('POST', '/admin/returns/' + rt + '/approve', tok('staff'), null, function () {",
+											"      api('POST', '/admin/returns/' + rt + '/receive', tok('staff'), null);",
+											"    });",
+											"  });",
+											"});",
+											"setTimeout(function () {}, 2500);"
+										]
+									}
+								},
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 200', function () { pm.response.to.have.status(200); });",
+											"var b = pm.response.json();",
+											"pm.test('REFUNDED ngay (không chờ webhook), refund MANUAL / SUCCEEDED, hoàn 900.000 ₫ (REQ-RET-09)', function () {",
+											"  pm.expect(b.status).to.eql('REFUNDED');",
+											"  pm.expect(b.refund.method).to.eql('MANUAL');",
+											"  pm.expect(b.refund.status).to.eql('SUCCEEDED');",
+											"  pm.expect(b.refundAmount).to.eql(900000);",
+											"});"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_staff}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "GET",
+								"header": [
+									{
+										"key": "X-Prefetch-Token",
+										"value": "{{token_customer02}} {{token_customer03}} {{token_staff}} {{token_admin}}",
+										"disabled": true
+									}
+								],
+								"url": "{{baseUrl}}/admin/returns/{{c_rt}}",
+								"description": "Pre-request tự dựng đơn COD, yêu cầu, duyệt, nhận hàng."
+							}
+						},
+						{
+							"id": "9169d8a1-7a52-49b4-bc81-53fe65e3679d",
+							"name": "Webhook refund thiếu chữ ký → 401",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 401 (REQ-RET-10, REQ-PAY-05)', function () { pm.response.to.have.status(401); });",
+											"pm.test('error.code = INVALID_SIGNATURE', function () { pm.expect(pm.response.json().error.code).to.eql('INVALID_SIGNATURE'); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "noauth"
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "X-Prefetch-Token",
+										"value": "{{token_customer02}} {{token_customer03}} {{token_staff}} {{token_admin}}",
+										"disabled": true
+									},
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": "{{baseUrl}}/payments/webhook",
+								"description": "refund.* dùng chung endpoint và cách ký với payment.*. Muốn thử ký đúng/sai số tiền: dùng `POST /test/refunds/{refundId}/simulate`.",
+								"body": {
+									"mode": "raw",
+									"raw": "{\"id\":\"evt_pm_nosig\",\"type\":\"refund.succeeded\",\"data\":{\"refundId\":\"00000000-0000-0000-0000-000000000000\",\"amount\":1000},\"createdAt\":\"2026-01-01T00:00:00.000Z\"}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"id": "6dbdbe89-b980-49fe-a101-4efc677def45",
+							"name": "Race: hai yêu cầu đồng thời trả cùng số lượng → đúng một thành công",
+							"event": [
+								{
+									"listen": "prerequest",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"var lib = eval(pm.collectionVariables.get('shopqaLib'))(pm); // thư viện chung (Scripts của collection)",
+											"var api = lib.api, tok = lib.tok, chain = lib.chain;",
+											"",
+											"// Arrange: tạo đơn đã giao cho customer02 bằng API test (đi qua luồng đặt hàng thật)",
+											"api('POST', '/test/orders/delivered', null, { email: \"customer02@shopqa.test\", paymentMethod: \"COD\", items: [{ sku: \"AC-003\", quantity: 2 }], deliveredDaysAgo: 1 }, function (res) {",
+											"  if (res.code !== 201) { console.warn('[Arrange] Không tạo được đơn đã giao: ' + res.text() + ' (nếu COUPON_USER_LIMIT: chạy POST /test/reset)'); return; }",
+											"  var o = res.json();",
+											"  pm.collectionVariables.set('k_code', o.code);",
+											"  o.items.forEach(function (i) { pm.collectionVariables.set('k_' + i.sku.replace('-', ''), i.id); });",
+											"  ",
+											"  var body = { reason: 'CHANGED_MIND', items: [{ orderItemId: o.items[0].id, quantity: 2 }] };",
+											"  var out = [];",
+											"  function done(res) { out.push(res.code); if (out.length === 2) pm.collectionVariables.set('k_statuses', out.sort().join(',')); }",
+											"  api('POST', '/orders/' + o.code + '/returns', tok('customer02'), body, done);",
+											"  api('POST', '/orders/' + o.code + '/returns', tok('customer02'), body, done);",
+											"});",
+											"setTimeout(function () {}, 2500);"
+										]
+									}
+								},
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 200', function () { pm.response.to.have.status(200); });",
+											"pm.test('Hai yêu cầu đồng thời: đúng một 201 và một 422, không quá số lượng đã mua (REQ-RET-04)', function () {",
+											"  pm.expect(pm.collectionVariables.get('k_statuses')).to.eql('201,422');",
+											"  var o = pm.response.json();",
+											"  pm.expect(o.returns.filter(function (r) { return r.status === 'REQUESTED'; })).to.have.length(1);",
+											"});"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_customer02}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "GET",
+								"header": [
+									{
+										"key": "X-Prefetch-Token",
+										"value": "{{token_customer02}} {{token_customer03}} {{token_staff}} {{token_admin}}",
+										"disabled": true
+									}
+								],
+								"url": "{{baseUrl}}/orders/{{k_code}}",
+								"description": "Pre-request bắn hai yêu cầu cùng lúc bằng `pm.sendRequest`. Khi bật lỗi cố ý về race, cả hai trả 201."
+							}
+						}
+					]
+				}
+			]
 		}
 	],
 	"event": [

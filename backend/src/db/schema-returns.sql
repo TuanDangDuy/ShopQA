@@ -33,6 +33,7 @@ CREATE TABLE IF NOT EXISTS returns (
   created_at     TIMESTAMPTZ NOT NULL DEFAULT now(),
   updated_at     TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+ALTER TABLE returns ADD COLUMN IF NOT EXISTS shipping_refund INT NOT NULL DEFAULT 0;
 CREATE INDEX IF NOT EXISTS ix_returns_order  ON returns(order_id);
 CREATE INDEX IF NOT EXISTS ix_returns_user   ON returns(user_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS ix_returns_status ON returns(status);
