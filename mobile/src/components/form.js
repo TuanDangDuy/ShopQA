@@ -25,7 +25,7 @@ export function TextField({ label, error, hint, required = false, testID, right,
         {required && <Text style={styles.error}> *</Text>}
       </Text>
       <View style={[styles.inputRow, error && styles.inputError]}>
-        <TextInput testID={testID} accessibilityLabel={label} style={styles.input} autoCapitalize="none" autoCorrect={false} {...input} />
+        <TextInput testID={testID} accessibilityLabel={label} style={[styles.input, input.multiline && styles.multiline]} autoCapitalize="none" autoCorrect={false} {...input} />
         {right}
       </View>
       {hint && !error && <Text style={styles.hint}>{hint}</Text>}
@@ -66,6 +66,16 @@ export function Checkbox({ testID, label, checked, onChange }) {
   );
 }
 
+/** Một lựa chọn trong nhóm chọn một. children thay cho nhãn khi cần hiện nhiều dòng */
+export function RadioOption({ testID, label, selected, disabled = false, onPress, children }) {
+  return (
+    <Pressable testID={testID} accessibilityRole="radio" accessibilityLabel={label} accessibilityState={{ checked: selected, disabled }} disabled={disabled} onPress={onPress} style={[styles.radioRow, disabled && styles.disabled]}>
+      <View style={[styles.radio, selected && styles.radioOn]}>{selected && <View style={styles.radioDot} />}</View>
+      <View style={styles.radioBody}>{children ?? <Text style={styles.radioLabel}>{label}</Text>}</View>
+    </Pressable>
+  );
+}
+
 /** Dải thông báo trong màn hình. type: error | success | warning */
 export function Message({ testID, type = 'error', children }) {
   if (!children) return null;
@@ -92,6 +102,7 @@ const styles = StyleSheet.create({
   inputRow: { flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderColor: colors.border, borderRadius: 8, backgroundColor: colors.card },
   inputError: { borderColor: colors.danger },
   input: { flex: 1, minHeight: 48, paddingHorizontal: 12, fontSize: 16, color: colors.text },
+  multiline: { minHeight: 88, paddingVertical: 12, textAlignVertical: 'top' },
   hint: { fontSize: 13, color: colors.muted },
   error: { fontSize: 14, color: colors.danger },
   toggle: { paddingHorizontal: 12, minHeight: 48, justifyContent: 'center' },
@@ -103,6 +114,12 @@ const styles = StyleSheet.create({
   checkBoxOn: { backgroundColor: colors.primary, borderColor: colors.primary },
   checkMark: { color: '#fff', fontSize: 15, fontWeight: '700', lineHeight: 18 },
   checkLabel: { flex: 1, fontSize: 15, color: colors.text },
+  radioRow: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44 },
+  radio: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: colors.muted, alignItems: 'center', justifyContent: 'center' },
+  radioOn: { borderColor: colors.primary },
+  radioDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: colors.primary },
+  radioBody: { flex: 1, gap: 2 },
+  radioLabel: { fontSize: 15, color: colors.text },
   message: { borderRadius: 8, borderWidth: 1, padding: 12 },
   errorBox: { backgroundColor: '#fef2f2', borderColor: '#fecaca' },
   errorText: { color: colors.danger, fontSize: 15 },

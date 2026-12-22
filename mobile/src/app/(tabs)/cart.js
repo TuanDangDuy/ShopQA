@@ -4,9 +4,10 @@ import { useCallback, useState } from 'react';
 import { ActivityIndicator, Alert, KeyboardAvoidingView, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { errorText } from '../../api';
 import { LinkButton, Message, TextField } from '../../components/form';
+import { LoginPrompt } from '../../components/LoginPrompt';
 import { ProductImage } from '../../components/product';
 import { QuantityStepper } from '../../components/QuantityStepper';
-import { Button, Card } from '../../components/ui';
+import { Button, Card, SummaryRow } from '../../components/ui';
 import { useAuth } from '../../context/AuthContext';
 import { useCart } from '../../context/CartContext';
 import { useToast } from '../../context/ToastContext';
@@ -20,18 +21,7 @@ const QUANTITY_IDS = { decrease: 'cart-qty-decrease', value: 'cart-qty-input', i
 
 export default function Cart() {
   const { user } = useAuth();
-  return user ? <UserCart key={user.id} /> : <Guest />;
-}
-
-function Guest() {
-  const router = useRouter();
-  return (
-    <View testID="cart-guest" style={styles.center}>
-      <Text style={styles.title}>Bạn chưa đăng nhập</Text>
-      <Text style={styles.centerText}>Đăng nhập để xem giỏ hàng của bạn</Text>
-      <Button testID="cart-login" title="Đăng nhập" onPress={() => router.navigate('/login')} />
-    </View>
-  );
+  return user ? <UserCart key={user.id} /> : <LoginPrompt testID="cart-guest" buttonTestID="cart-login" text="Đăng nhập để xem giỏ hàng của bạn" />;
 }
 
 function UserCart() {
@@ -235,21 +225,11 @@ function Summary({ summary, couponCode }) {
   );
 }
 
-function SummaryRow({ label, value, testID }) {
-  return (
-    <View style={styles.summaryRow}>
-      <Text style={styles.text}>{label}</Text>
-      <Text testID={testID} style={styles.text}>{value}</Text>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   flex: { flex: 1, backgroundColor: colors.bg },
   flexShrink: { flexShrink: 1 },
   center: { flex: 1, justifyContent: 'center', padding: 24, gap: 16, backgroundColor: colors.bg },
   centerContent: { flexGrow: 1, justifyContent: 'center', padding: 24, gap: 16 },
-  centerText: { fontSize: 15, color: colors.muted, textAlign: 'center' },
   title: { fontSize: 20, fontWeight: '600', color: colors.text, textAlign: 'center' },
   content: { padding: 16, gap: 12 },
   heading: { fontSize: 15, fontWeight: '500', color: colors.text },
@@ -266,7 +246,6 @@ const styles = StyleSheet.create({
   issue: { fontSize: 14, color: colors.danger },
   couponApply: { paddingHorizontal: 12 },
   couponCode: { fontSize: 16, fontWeight: '700', color: colors.success },
-  summaryRow: { flexDirection: 'row', justifyContent: 'space-between', gap: 12 },
   footer: { padding: 12, gap: 8, backgroundColor: colors.card, borderTopWidth: 1, borderColor: colors.border },
   footerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   total: { fontSize: 19, fontWeight: '700', color: colors.danger },

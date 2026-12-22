@@ -14,6 +14,16 @@ export function Row({ label, value, testID }) {
   );
 }
 
+/** Dòng tiền: nhãn bên trái, số tiền bên phải */
+export function SummaryRow({ label, value, testID }) {
+  return (
+    <View style={styles.summaryRow}>
+      <Text style={styles.summaryLabel}>{label}</Text>
+      <Text testID={testID} style={styles.value}>{value}</Text>
+    </View>
+  );
+}
+
 export function Button({ title, onPress, disabled = false, variant = 'primary', small = false, testID }) {
   return (
     <Pressable
@@ -52,6 +62,8 @@ const styles = StyleSheet.create({
   row: { gap: 2 },
   label: { fontSize: 13, color: colors.muted },
   value: { fontSize: 15, color: colors.text },
+  summaryRow: { flexDirection: 'row', justifyContent: 'space-between', gap: 12 },
+  summaryLabel: { flexShrink: 1, fontSize: 15, color: colors.text },
   empty: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 8, backgroundColor: colors.bg },
   emptyTitle: { fontSize: 20, fontWeight: '600', color: colors.text },
   muted: { color: colors.muted, fontSize: 15, textAlign: 'center' },
