@@ -10,6 +10,7 @@ ShopQA là website bán hàng trực tuyến dùng để luyện kiểm thử th
 | Thành phần | Công nghệ | Địa chỉ (máy local) |
 |---|---|---|
 | Frontend (FE) | React 18 + Vite, phục vụ bằng Nginx | http://localhost:3000 |
+| App mobile (đang phát triển) | React Native + Expo | `mobile/`, iOS và Android |
 | Backend (BE) / REST API | Node.js 22 + Express | http://localhost:4000/api/v1 |
 | Tài liệu API (Swagger) | OpenAPI 3.0 | http://localhost:4000/api-docs |
 | Cổng thanh toán giả lập MockPay | Chạy trong BE | http://localhost:4000/mockpay/... |
@@ -22,7 +23,7 @@ Quy ước chung:
 - Tiền tệ: VND, số nguyên. Hiển thị trên giao diện dạng `1.250.000 ₫` (dấu chấm phân cách hàng nghìn, khoảng trắng, ký hiệu ₫).
 - Thời gian lưu trong DB theo UTC (`timestamptz`), hiển thị trên giao diện theo giờ Việt Nam (Asia/Ho_Chi_Minh) dạng `dd/MM/yyyy HH:mm`.
 - Mọi API trả JSON dạng camelCase. Lỗi trả theo định dạng ở mục 13.
-- Mã module: AUTH, ACC, CAT, CART, CPN, PRC, ORD, PAY, RET, FLS, MFA, SHP, APV, REV, NTF, ADM, RBAC, SEC, PG, TST, DATA, NFR.
+- Mã module: AUTH, ACC, CAT, CART, CPN, PRC, ORD, PAY, RET, FLS, MFA, SHP, APV, MOB, REV, NTF, ADM, RBAC, SEC, PG, TST, DATA, NFR.
 
 ## 1. Vai trò và tài khoản mẫu
 
@@ -621,3 +622,19 @@ Hợp đồng máy đọc được: v2 ở `http://localhost:4000/api-docs/v2` (
 - **REQ-APV-16 – Đặt và hủy đơn:** `POST /api/v2/orders` body `{ addressId, payment: { method }, delivery?: { method }, note? }` → 201, header `Location: /api/v2/orders/{code}`, thân là chi tiết đơn v2. `POST /api/v2/orders/{code}/cancel` body `{ reason }` → 200. Quy tắc nghiệp vụ và mã lỗi giống v1 (REQ-ORD-01..11, REQ-SHP-01..06).
 - **REQ-APV-17 – Idempotency:** `Idempotency-Key` theo REQ-ORD-08, dùng chung không gian khóa với v1. Cùng khóa nhưng gọi khác phiên bản → 422 `IDEMPOTENCY_KEY_REUSED`, không tạo đơn thứ hai.
 - **REQ-APV-18 – Nhất quán:** Hai phiên bản đọc và ghi cùng dữ liệu: đơn tạo hoặc hủy ở một phiên bản thấy ngay ở phiên bản kia, cùng mã đơn, trạng thái và số tiền. Đơn của người khác → 404 ở cả hai.
+
+## 25. App mobile (MOB)
+
+**Mục tiêu:** app iOS và Android cho khách mua hàng, dùng chung backend và dữ liệu với website, để luyện kiểm thử mobile.
+
+**Ngoài phạm vi:** trang quản trị và UI Playground (chỉ có trên web); push notification khi app đã đóng.
+
+Quy tắc nghiệp vụ, cách hiển thị tiền và thời gian giống website. App gọi API v2 cho sản phẩm và đơn hàng, API v1 cho phần còn lại. Mục này được bổ sung theo từng phần của app.
+
+### 25.1 Khung app và kết nối
+
+- **REQ-MOB-01 – Địa chỉ máy chủ:** Lấy theo thứ tự: `EXPO_PUBLIC_API_URL` trong `mobile/.env` (bỏ dấu `/` ở cuối); địa chỉ máy đang chạy `expo start`, cổng 4000; `http://10.0.2.2:4000` trên Android hoặc `http://localhost:4000` trên iOS.
+- **REQ-MOB-02 – Điều hướng:** Thanh dưới cùng có 5 mục theo thứ tự: Trang chủ, Sản phẩm, Giỏ hàng, Đơn hàng, Tài khoản. Mở app vào Trang chủ. Deep link `shopqa://` tới đường dẫn không tồn tại → màn hình `Không tìm thấy màn hình này` có nút `Về trang chủ`.
+- **REQ-MOB-03 – Trạng thái kết nối:** Trang chủ tự gọi `GET /api/v1/health` khi mở. Thành công → `Đã kết nối` và phiên bản máy chủ; thất bại → `Mất kết nối` kèm lý do. Nút `Kiểm tra lại` bị khóa trong lúc đang kiểm tra.
+- **REQ-MOB-04 – Lỗi mạng:** Không gọi được máy chủ → `Không kết nối được máy chủ. Vui lòng kiểm tra mạng và thử lại`. Quá 15 giây chưa có phản hồi → `Máy chủ phản hồi quá lâu. Vui lòng thử lại`. Máy chủ trả lỗi nghiệp vụ → hiển thị đúng thông báo của API.
+- **REQ-MOB-05 – Định danh phần tử:** Phần tử chính có `testID` ổn định.

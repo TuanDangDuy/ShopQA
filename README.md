@@ -15,6 +15,7 @@ Dữ liệu, thương hiệu và tên miền (`.test`) đều là giả.
 | Thành phần | Công nghệ | Địa chỉ |
 |---|---|---|
 | Giao diện web | React 18 + Vite | http://localhost:3000 |
+| App mobile (đang phát triển) | React Native + Expo | thư mục `mobile/`, xem [App mobile](#app-mobile) |
 | API | Node.js 22 + Express | http://localhost:4000/api/v1 |
 | Tài liệu API (Swagger) | OpenAPI 3 | http://localhost:4000/api-docs (JSON: `/api-docs.json`) |
 | API v2 (sản phẩm, đơn hàng) | OpenAPI 3, schema chặt | http://localhost:4000/api/v2 (tài liệu: http://localhost:4000/api-docs/v2, JSON: `/api-docs-v2.json`) |
@@ -80,6 +81,38 @@ cd frontend && npm install && npm run dev
 ```
 
 Email: muốn xem email thì cài Mailpit (`brew install mailpit`, rồi chạy `mailpit`). Không có Mailpit thì backend chỉ ghi lỗi gửi mail ra log, các chức năng khác vẫn chạy.
+
+## App mobile
+
+App iOS và Android viết bằng React Native + Expo (SDK 58), nằm trong `mobile/`, dùng chung backend với website. **Đang phát triển:** hiện có khung app, thanh điều hướng 5 mục và màn hình kiểm tra kết nối. Quy tắc: mục 25 của [docs/SPEC.md](docs/SPEC.md).
+
+Chạy backend trước (xem [Cài đặt](#cài-đặt)), rồi:
+
+```bash
+cd mobile && npm install && npm start
+```
+
+Mở app theo một trong hai cách:
+
+- **Điện thoại thật:** cài **Expo Go**, để điện thoại cùng Wi-Fi với máy tính rồi quét mã QR.
+  Riêng iPhone phải đăng nhập cùng một tài khoản Expo (miễn phí) ở cả hai nơi: chạy `npx expo login` trong `mobile/`, rồi trong Expo Go chạm biểu tượng tài khoản ở góc trên bên phải. Android không cần.
+- **Máy ảo:** nhấn `i` (iOS Simulator) hoặc `a` (Android Emulator) trong cửa sổ đang chạy.
+
+Khi luyện Appium hoặc Maestro, hoặc cần deep link `shopqa://`, hãy build app riêng thay cho Expo Go:
+
+```bash
+cd mobile && npm run android
+```
+
+```bash
+cd mobile && npm run ios
+```
+
+Yêu cầu: Android cần Android Studio (SDK 37) và một máy ảo; iOS cần macOS với Xcode 26.4 trở lên và một iOS Simulator runtime.
+
+Nếu Expo Go báo `Failed to download remote update`, đóng hẳn Expo Go rồi mở lại (Expo Go phải là bản 58.x).
+
+App tự tìm địa chỉ backend. Nếu báo `Mất kết nối`, tạo `mobile/.env` từ `mobile/.env.example`, điền `EXPO_PUBLIC_API_URL` (ví dụ `http://192.168.1.10:4000`) rồi chạy lại `npm start`. App cho phép HTTP không mã hóa vì chỉ dùng với backend trên máy local.
 
 ## Tài khoản mẫu
 
@@ -259,6 +292,7 @@ Dự án cố ý **không** kèm khung automation để bạn tự dựng. Một
 ```
 backend/            API Node.js (src/routes, src/services, src/db/schema.sql, src/db/seed.js, src/openapi.yaml)
 frontend/           React (src/pages, src/components, public/playground)
+mobile/             App iOS/Android, React Native + Expo (src/app là các màn hình)
 postman/            Collection và environment
 docs/               SPEC, đáp án lỗi, Postman, SQL
 testcases/          File Excel test case, dữ liệu JSON và công cụ sinh file
