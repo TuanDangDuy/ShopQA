@@ -81,6 +81,13 @@ export const mails = {
       text: `Đơn ${order.code} đã được hoàn ${formatVnd(amount)}.`,
       html: layout('Hoàn tiền', `<p>Đơn hàng <b>${order.code}</b> đã được hoàn <b>${formatVnd(amount)}</b> về thẻ của bạn.</p>`),
     }),
+  securityChange: (user, title, text) =>
+    sendMail({
+      to: user.email,
+      subject: `[ShopQA] ${title}`,
+      text,
+      html: layout(title, `<p>Chào <b>${user.full_name}</b>,</p><p data-testid="mail-security-text">${text}</p><p>Nếu không phải bạn thực hiện, hãy đổi mật khẩu ngay.</p>`),
+    }),
   returnUpdate: (user, ret, title, text) =>
     sendMail({
       to: user.email,

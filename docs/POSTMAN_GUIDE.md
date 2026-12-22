@@ -6,7 +6,7 @@ Tài liệu này hướng dẫn dùng bộ collection Postman của ShopQA để
 
 | File | Nội dung |
 |---|---|
-| `postman/ShopQA.postman_collection.json` | Collection chính, gồm 15 folder (00 → 14) và khoảng 580 request có assertion |
+| `postman/ShopQA.postman_collection.json` | Collection chính, gồm 16 folder (00 → 15) và khoảng 530 request có assertion |
 | `postman/ShopQA.local.postman_environment.json` | Environment **ShopQA Local**: `baseUrl`, `testKey`, tài khoản mẫu, `webhookSecret`, `mailpitUrl`, `wsUrl`... |
 | `postman/ShopQA-data-driven.postman_collection.json` | Collection nhỏ minh họa data-driven (`pm.iterationData`) |
 | `postman/data/login-negative.csv` | Dữ liệu đăng nhập sai: `email,password,expectedStatus,expectedCode` |
@@ -32,6 +32,7 @@ Nội dung từng folder:
 | 12 Playground | Echo, mã trạng thái, XML (`xml2Json`), Basic Auth, API Key, endpoint chập chờn (retry), endpoint chậm (SLA), upload/download |
 | 13 Returns | Trả hàng và hoàn tiền: state machine, giảm giá phân bổ, phí ship, webhook hoàn tiền bất đồng bộ, thẻ 0259 (hoàn bị từ chối, admin thử lại), hạn 7 ngày, hoàn mã giảm giá, race condition. Chạy cả folder theo thứ tự; gặp `COUPON_USER_LIMIT` thì gọi `POST /test/reset` |
 | 14 Flash sale | Flash sale và tồn kho giới hạn: giá theo thời gian (dời mốc bằng `/test/flash-sales/{id}/shift`), hạn mức mỗi khách qua nhiều đơn, trả lại suất khi hủy đơn, quyền admin/staff, và **race condition** (12 khách cùng mua 5 suất, hai khách cùng mua chiếc cuối) bắn song song bằng `pm.sendRequest`. Chạy xong nên `POST /test/reset` (phần PH-006 chỉ có 1 chiếc) |
+| 15 Xác thực nâng cao (2FA, Google, phiên) | 2FA TOTP (lấy mã bằng `GET /test/users/{email}/totp`), đăng nhập hai bước, mã khôi phục, khóa sau 5 lần sai, replay mã, đăng nhập Google qua MockGoogle (state, redirect_uri, email chưa xác minh), danh sách và thu hồi phiên, refresh luân phiên, reuse detection và refresh song song. Mỗi lần chạy tạo user mới nên không cần reset. Bật B43..B50 để thấy request tương ứng đỏ |
 
 ## 2. Chuẩn bị
 
@@ -200,7 +201,7 @@ Token nằm trong liên kết `http://localhost:3000/verify-email?token=...` ho�
 
 Collection này kiểm tra ứng dụng chạy **đúng SPEC** khi bug mode tắt. Để luyện tìm lỗi:
 
-1. Gửi `PUT /test/bugs` với body `{"mode":"on"}` để bật toàn bộ 42 lỗi cố ý. Có thể bật từng lỗi, ví dụ `{"enable":["B07","B12"]}`.
+1. Gửi `PUT /test/bugs` với body `{"mode":"on"}` để bật toàn bộ 50 lỗi cố ý. Có thể bật từng lỗi, ví dụ `{"enable":["B07","B12"]}`.
 2. Chạy lại collection. Mỗi test fail là một manh mối. Đọc tên test và mã REQ để viết bug report.
 3. Tự tìm trước, sau đó mới đối chiếu với `docs/BUGS_ANSWER_KEY.md`.
 4. Tắt lại bằng `{"mode":"off"}`. Request `00 Setup / Tắt bug mode` làm việc này.

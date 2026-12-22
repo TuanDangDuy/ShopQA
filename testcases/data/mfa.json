@@ -1,0 +1,1989 @@
+[
+  {
+    "module": "Xác thực nâng cao (2FA, Google, phiên)",
+    "platform": "API",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Use case",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Smoke, Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Junior",
+    "skills": "Đọc đặc tả định dạng, kiểm tra chưa bật khi chưa xác nhận",
+    "catchesBugs": [],
+    "title": "Khách đã đăng nhập chưa bật 2FA - Gọi thiết lập 2FA - Nhận khóa bí mật base32 và đường dẫn otpauth đúng định dạng",
+    "req": "REQ-MFA-01",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Tạo khách mới chưa bật 2FA: POST http://localhost:4000/api/v1/test/users (header X-Test-Key: qa-secret-key) body {\"email\":\"plain01@shopqa.test\",\"fullName\":\"Khách Thường\"}; lưu accessToken vào {{tok}}; mật khẩu Customer@123"
+    ],
+    "steps": [
+      "Gọi POST http://localhost:4000/api/v1/auth/2fa/setup với header Authorization: Bearer {{tok}}, không có body",
+      "Gọi lại GET http://localhost:4000/api/v1/auth/security với cùng token",
+      "Gọi POST http://localhost:4000/api/v1/auth/2fa/setup không có header Authorization"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "HTTP 200; secret gồm đúng 32 ký tự chữ in hoa A-Z và số 2-7; otpauthUrl bắt đầu bằng otpauth://totp/ShopQA:plain01%40shopqa.test hoặc otpauth://totp/ShopQA:plain01@shopqa.test, chứa secret, issuer=ShopQA, digits=6, period=30; algorithm là SHA1"
+      },
+      {
+        "step": 2,
+        "text": "twoFactorEnabled vẫn là false (chưa xác nhận thì chưa bật), recoveryCodesRemaining là 0"
+      },
+      {
+        "step": 3,
+        "text": "HTTP 401"
+      }
+    ],
+    "id": "TC-MFA-001"
+  },
+  {
+    "module": "Xác thực nâng cao (2FA, Google, phiên)",
+    "platform": "API",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Use case",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Smoke, Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Junior",
+    "skills": "Kiểm tra định dạng bằng regex, đọc trạng thái sau thao tác",
+    "catchesBugs": [],
+    "title": "Khách đã thiết lập khóa 2FA - Xác nhận bằng mã đúng - 2FA được bật và nhận 10 mã khôi phục dạng XXXX-XXXX",
+    "req": "REQ-MFA-02, REQ-MFA-03",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Tạo khách mới chưa bật 2FA: POST http://localhost:4000/api/v1/test/users (header X-Test-Key: qa-secret-key) body {\"email\":\"plain01@shopqa.test\",\"fullName\":\"Khách Thường\"}; lưu accessToken vào {{tok}}; mật khẩu Customer@123",
+      "Đã gọi POST /auth/2fa/setup với {{tok}}",
+      "Lấy mã TOTP hiện tại của user bằng GET http://localhost:4000/api/v1/test/users/<email>/totp (header X-Test-Key: qa-secret-key), đọc trường code; thêm ?offset=1 để lấy mã của bước kế tiếp"
+    ],
+    "steps": [
+      "Gọi POST http://localhost:4000/api/v1/auth/2fa/enable với Authorization: Bearer {{tok}}, body {\"code\":\"<mã TOTP hiện tại>\"}",
+      "Gọi GET http://localhost:4000/api/v1/auth/security"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "HTTP 200; recoveryCodes có đúng 10 phần tử, mỗi phần tử khớp ^[A-Z2-9]{4}-[A-Z2-9]{4}$ và đôi một khác nhau; message nhắc lưu mã vì chỉ hiện một lần"
+      },
+      {
+        "step": 2,
+        "text": "twoFactorEnabled là true, recoveryCodesRemaining là 10"
+      }
+    ],
+    "id": "TC-MFA-002"
+  },
+  {
+    "module": "Xác thực nâng cao (2FA, Google, phiên)",
+    "platform": "API",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Use case",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Smoke, Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Junior",
+    "skills": "Đọc phản hồi theo hai nhánh; sai mật khẩu không lộ thông tin",
+    "catchesBugs": [],
+    "title": "Khách đã bật 2FA - Đăng nhập đúng email và mật khẩu - Chưa nhận token, nhận challengeToken hết hạn sau 300 giây",
+    "req": "REQ-MFA-04",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Tạo khách mới đã bật sẵn 2FA: POST http://localhost:4000/api/v1/test/users (header X-Test-Key: qa-secret-key) body {\"email\":\"tfa01@shopqa.test\",\"fullName\":\"Khách Hai Bước\",\"twoFactor\":true}; lưu twoFactor.recoveryCodes vào {{rc}}; mật khẩu mặc định Customer@123"
+    ],
+    "steps": [
+      "Gọi POST http://localhost:4000/api/v1/auth/login body {\"email\":\"tfa01@shopqa.test\",\"password\":\"Customer@123\"}",
+      "Gọi POST http://localhost:4000/api/v1/auth/login body {\"email\":\"tfa01@shopqa.test\",\"password\":\"Sai@12345\"}"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "HTTP 200; twoFactorRequired là true; có challengeToken và expiresIn bằng 300; không có accessToken và refreshToken"
+      },
+      {
+        "step": 2,
+        "text": "HTTP 401, mã INVALID_CREDENTIALS, không có challengeToken (sai mật khẩu không được lộ rằng tài khoản có 2FA)"
+      }
+    ],
+    "id": "TC-MFA-003"
+  },
+  {
+    "module": "Xác thực nâng cao (2FA, Google, phiên)",
+    "platform": "API",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Use case",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Smoke, Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Junior",
+    "skills": "Luồng hai bước, dùng API hỗ trợ test thay cho ứng dụng Authenticator",
+    "catchesBugs": [],
+    "title": "Khách đã bật 2FA - Hoàn tất đăng nhập bằng mã TOTP đúng - Nhận cặp token và thông tin người dùng",
+    "req": "REQ-MFA-05, REQ-MFA-06, REQ-MFA-16",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Tạo khách mới đã bật sẵn 2FA: POST http://localhost:4000/api/v1/test/users (header X-Test-Key: qa-secret-key) body {\"email\":\"tfa01@shopqa.test\",\"fullName\":\"Khách Hai Bước\",\"twoFactor\":true}; lưu twoFactor.recoveryCodes vào {{rc}}; mật khẩu mặc định Customer@123",
+      "Đăng nhập bước 1: POST http://localhost:4000/api/v1/auth/login body {\"email\":\"tfa01@shopqa.test\",\"password\":\"Customer@123\"}; lưu challengeToken vào {{ch}}",
+      "Lấy mã TOTP hiện tại của user bằng GET http://localhost:4000/api/v1/test/users/<email>/totp (header X-Test-Key: qa-secret-key), đọc trường code; thêm ?offset=1 để lấy mã của bước kế tiếp"
+    ],
+    "steps": [
+      "Gọi POST http://localhost:4000/api/v1/auth/2fa/verify body {\"challengeToken\":\"{{ch}}\",\"code\":\"<mã TOTP hiện tại>\"}",
+      "Gọi GET http://localhost:4000/api/v1/users/me với accessToken vừa nhận"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "HTTP 200; có accessToken, refreshToken, user.twoFactorEnabled là true, twoFactorMethod là totp, recoveryCodesRemaining là 10"
+      },
+      {
+        "step": 2,
+        "text": "HTTP 200; email là tfa01@shopqa.test"
+      }
+    ],
+    "id": "TC-MFA-004"
+  },
+  {
+    "module": "Xác thực nâng cao (2FA, Google, phiên)",
+    "platform": "API",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Negative",
+    "technique": "Phân vùng tương đương",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Junior",
+    "skills": "Kiểm tra lỗi một lần không khóa ngay",
+    "catchesBugs": [],
+    "title": "Khách nhập sai mã ở bước hai - Gửi mã 000000 - Bị từ chối và vẫn thử lại được bằng mã đúng",
+    "req": "REQ-MFA-05",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Tạo khách mới đã bật sẵn 2FA: POST http://localhost:4000/api/v1/test/users (header X-Test-Key: qa-secret-key) body {\"email\":\"tfa01@shopqa.test\",\"fullName\":\"Khách Hai Bước\",\"twoFactor\":true}; lưu twoFactor.recoveryCodes vào {{rc}}; mật khẩu mặc định Customer@123",
+      "Đăng nhập bước 1: POST http://localhost:4000/api/v1/auth/login body {\"email\":\"tfa01@shopqa.test\",\"password\":\"Customer@123\"}; lưu challengeToken vào {{ch}}",
+      "Lấy mã TOTP hiện tại của user bằng GET http://localhost:4000/api/v1/test/users/<email>/totp (header X-Test-Key: qa-secret-key), đọc trường code; thêm ?offset=1 để lấy mã của bước kế tiếp"
+    ],
+    "steps": [
+      "Gọi POST http://localhost:4000/api/v1/auth/2fa/verify body {\"challengeToken\":\"{{ch}}\",\"code\":\"000000\"}",
+      "Gọi lại với {\"challengeToken\":\"{{ch}}\",\"code\":\"<mã TOTP hiện tại>\"}"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "HTTP 401, error.code là INVALID_TWO_FACTOR_CODE, message \"Mã xác thực không đúng hoặc đã hết hạn\"; không có token"
+      },
+      {
+        "step": 2,
+        "text": "HTTP 200 và nhận token (một lần sai chưa làm hỏng phiên chờ)"
+      }
+    ],
+    "id": "TC-MFA-005"
+  },
+  {
+    "module": "Xác thực nâng cao (2FA, Google, phiên)",
+    "platform": "Web",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Use case",
+    "automation": "Manual",
+    "layer": "",
+    "suite": "Smoke, Regression",
+    "noAutoReason": "Chỉ kiểm tra có mặt các thành phần giao diện, không có logic để tự động hóa",
+    "notes": "",
+    "level": "Junior",
+    "skills": "Kiểm tra giao diện, nhãn tiếng Việt",
+    "catchesBugs": [],
+    "title": "Khách mở trang Đăng nhập - Quan sát các lựa chọn đăng nhập - Có nút Đăng nhập bằng Google và biểu mẫu email, mật khẩu",
+    "req": "REQ-MFA-17",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Mở http://localhost:3000 trên trình duyệt chưa đăng nhập; MockGoogle chạy sẵn cùng backend (http://localhost:4000/mock-google/authorize)"
+    ],
+    "steps": [
+      "Truy cập http://localhost:3000/login",
+      "Quan sát phần dưới nút \"Đăng nhập\""
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "Có ô Email, ô Mật khẩu, nút \"Đăng nhập\""
+      },
+      {
+        "step": 2,
+        "text": "Có dòng phân cách \"hoặc\" và nút \"Đăng nhập bằng Google\" nằm dưới nút Đăng nhập; liên kết \"Quên mật khẩu?\" và \"Tạo tài khoản mới\" vẫn còn"
+      }
+    ],
+    "id": "TC-MFA-006"
+  },
+  {
+    "module": "Xác thực nâng cao (2FA, Google, phiên)",
+    "platform": "Web",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Use case",
+    "automation": "Manual",
+    "layer": "",
+    "suite": "Regression",
+    "noAutoReason": "Luồng giao diện nhiều bước có cảnh báo và mã chỉ hiện một lần; logic bật 2FA đã có case API",
+    "notes": "",
+    "level": "Junior",
+    "skills": "Kiểm tra thông tin chỉ hiện một lần",
+    "catchesBugs": [],
+    "title": "Khách bật 2FA bằng giao diện - Làm theo các bước ở tab Bảo mật - Thấy khóa bí mật, nhập mã xác nhận, nhận 10 mã khôi phục một lần",
+    "req": "REQ-MFA-18, REQ-MFA-02, REQ-MFA-03",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Tạo khách mới chưa bật 2FA: POST http://localhost:4000/api/v1/test/users (header X-Test-Key: qa-secret-key) body {\"email\":\"plain01@shopqa.test\",\"fullName\":\"Khách Thường\"}; lưu accessToken vào {{tok}}; mật khẩu Customer@123",
+      "Đăng nhập plain01@shopqa.test / Customer@123 trên http://localhost:3000/login",
+      "Lấy mã TOTP hiện tại của user bằng GET http://localhost:4000/api/v1/test/users/<email>/totp (header X-Test-Key: qa-secret-key), đọc trường code; thêm ?offset=1 để lấy mã của bước kế tiếp"
+    ],
+    "steps": [
+      "Truy cập http://localhost:3000/account rồi chọn tab \"Bảo mật\"",
+      "Nhấn \"Bật xác thực hai bước\"",
+      "Nhập mã TOTP hiện tại vào ô \"Mã xác thực (6 chữ số)\" rồi nhấn \"Xác nhận và bật\"",
+      "Nhấn \"Tôi đã lưu\"",
+      "Tải lại trang (F5)"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "Tab \"Bảo mật\" có mục \"Xác thực hai bước (2FA)\" với \"Trạng thái: Chưa bật\", mục \"Tài khoản liên kết\" và \"Phiên đăng nhập\" có một dòng \"Phiên hiện tại\""
+      },
+      {
+        "step": 2,
+        "text": "Hiện khóa bí mật 32 ký tự và liên kết otpauth, ô nhập mã và nút \"Xác nhận và bật\""
+      },
+      {
+        "step": 3,
+        "text": "Thông báo \"Đã bật xác thực hai bước\"; hộp cảnh báo \"Lưu các mã khôi phục này ở nơi an toàn\" với 10 mã; trạng thái \"Đang bật · Còn 10 mã khôi phục\""
+      },
+      {
+        "step": 4,
+        "text": "Hộp mã khôi phục biến mất"
+      },
+      {
+        "step": 5,
+        "text": "Không còn cách nào xem lại 10 mã đó; trạng thái vẫn \"Đang bật\" và \"Còn 10 mã khôi phục\""
+      }
+    ],
+    "id": "TC-MFA-007"
+  },
+  {
+    "module": "Xác thực nâng cao (2FA, Google, phiên)",
+    "platform": "Web",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Use case",
+    "automation": "Manual",
+    "layer": "",
+    "suite": "Smoke, Regression",
+    "noAutoReason": "Cần xem chuyển bước và thông báo lỗi trên giao diện; luồng API đã có case riêng",
+    "notes": "",
+    "level": "Junior",
+    "skills": "Kiểm tra giao diện hai bước và ràng buộc ô nhập",
+    "catchesBugs": [],
+    "title": "Khách đã bật 2FA đăng nhập bằng giao diện - Nhập mật khẩu rồi nhập mã ở bước hai - Vào được trang chủ; mã sai hiện đúng lỗi",
+    "req": "REQ-MFA-17, REQ-MFA-04, REQ-MFA-05",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Tạo khách mới đã bật sẵn 2FA: POST http://localhost:4000/api/v1/test/users (header X-Test-Key: qa-secret-key) body {\"email\":\"tfa01@shopqa.test\",\"fullName\":\"Khách Hai Bước\",\"twoFactor\":true}; lưu twoFactor.recoveryCodes vào {{rc}}; mật khẩu mặc định Customer@123",
+      "Lấy mã TOTP hiện tại của user bằng GET http://localhost:4000/api/v1/test/users/<email>/totp (header X-Test-Key: qa-secret-key), đọc trường code; thêm ?offset=1 để lấy mã của bước kế tiếp"
+    ],
+    "steps": [
+      "Truy cập http://localhost:3000/login, nhập tfa01@shopqa.test / Customer@123 rồi nhấn \"Đăng nhập\"",
+      "Nhập 000000 vào ô \"Mã xác thực (6 chữ số)\", nhấn \"Xác nhận\"",
+      "Gõ thử chữ \"ab1\" vào ô mã",
+      "Nhập mã TOTP hiện tại và nhấn \"Xác nhận\""
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "Chuyển sang màn \"Xác thực hai bước\" với ô nhập mã, nút \"Xác nhận\", liên kết \"Dùng mã khôi phục\" và \"Quay lại\"; chưa vào trang chủ"
+      },
+      {
+        "step": 2,
+        "text": "Hiện lỗi \"Mã xác thực không đúng hoặc đã hết hạn\", vẫn ở màn nhập mã"
+      },
+      {
+        "step": 3,
+        "text": "Ô chỉ nhận chữ số, chỉ còn \"1\" và tối đa 6 ký tự"
+      },
+      {
+        "step": 4,
+        "text": "Về trang chủ, thông báo \"Xin chào Khách Hai Bước\", tên hiện ở góc phải menu"
+      }
+    ],
+    "id": "TC-MFA-008"
+  },
+  {
+    "module": "Xác thực nâng cao (2FA, Google, phiên)",
+    "platform": "API",
+    "data": "Phiên thứ ba là phiên được tạo khi POST /test/users trả token",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Use case",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Junior",
+    "skills": "Hiểu cách hệ thống định nghĩa phiên",
+    "catchesBugs": [],
+    "title": "Khách đăng nhập lần lượt ở hai nơi - Xem danh sách phiên - Thấy hai phiên, đúng một phiên được đánh dấu hiện tại",
+    "req": "REQ-MFA-14",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Tạo khách mới chưa bật 2FA: POST http://localhost:4000/api/v1/test/users (header X-Test-Key: qa-secret-key) body {\"email\":\"plain01@shopqa.test\",\"fullName\":\"Khách Thường\"}; lưu accessToken vào {{tok}}; mật khẩu Customer@123"
+    ],
+    "steps": [
+      "Đăng nhập plain01@shopqa.test hai lần bằng POST /auth/login, giữ accessToken của lần 1 là {{a1}} và của lần 2 là {{a2}}",
+      "Gọi GET http://localhost:4000/api/v1/auth/sessions với {{a1}}",
+      "Gọi GET http://localhost:4000/api/v1/auth/sessions với {{a2}}"
+    ],
+    "expected": [
+      {
+        "step": 2,
+        "text": "HTTP 200; items có 3 phiên (một phiên tạo lúc tạo user bằng API test và hai phiên vừa đăng nhập), mỗi phiên có id UUID, userAgent, startedAt, lastActiveAt; đúng 1 phiên current là true"
+      },
+      {
+        "step": 3,
+        "text": "Cũng 3 phiên nhưng phiên current là phiên khác với bước trước"
+      }
+    ],
+    "id": "TC-MFA-009"
+  },
+  {
+    "module": "Xác thực nâng cao (2FA, Google, phiên)",
+    "platform": "API",
+    "data": "",
+    "priority": "Trung bình",
+    "testType": "Chức năng",
+    "scenarioType": "Negative",
+    "technique": "Giá trị biên",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Mid",
+    "skills": "Phân tích giá trị biên 5, 6, 7 ký tự; phân biệt lỗi định dạng với lỗi giá trị",
+    "catchesBugs": [],
+    "title": "Khách xác nhận 2FA - Nhập mã sai định dạng hoặc sai giá trị - Bị từ chối đúng thông báo và 2FA chưa bật",
+    "req": "REQ-MFA-02",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Tạo khách mới chưa bật 2FA: POST http://localhost:4000/api/v1/test/users (header X-Test-Key: qa-secret-key) body {\"email\":\"plain01@shopqa.test\",\"fullName\":\"Khách Thường\"}; lưu accessToken vào {{tok}}; mật khẩu Customer@123",
+      "Đã gọi POST /auth/2fa/setup với {{tok}}"
+    ],
+    "steps": [
+      "Gọi POST /auth/2fa/enable với body {\"code\":\"12345\"} (5 chữ số)",
+      "Gọi với {\"code\":\"1234567\"} (7 chữ số)",
+      "Gọi với {\"code\":\"12a456\"}",
+      "Gọi với body {} không có code",
+      "Gọi với {\"code\":\"000000\"} (đúng định dạng, sai giá trị)",
+      "Gọi GET /auth/security"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "HTTP 400, error.code VALIDATION_ERROR, details có field code với message \"Mã xác thực gồm đúng 6 chữ số\""
+      },
+      {
+        "step": 2,
+        "text": "HTTP 400, cùng thông báo ở bước 1"
+      },
+      {
+        "step": 3,
+        "text": "HTTP 400, cùng thông báo ở bước 1"
+      },
+      {
+        "step": 4,
+        "text": "HTTP 400, details có field code"
+      },
+      {
+        "step": 5,
+        "text": "HTTP 400, error.code INVALID_TWO_FACTOR_CODE, message \"Mã xác thực không đúng hoặc đã hết hạn\""
+      },
+      {
+        "step": 6,
+        "text": "twoFactorEnabled vẫn là false"
+      }
+    ],
+    "id": "TC-MFA-010"
+  },
+  {
+    "module": "Xác thực nâng cao (2FA, Google, phiên)",
+    "platform": "API",
+    "data": "",
+    "priority": "Trung bình",
+    "testType": "Chức năng",
+    "scenarioType": "Negative",
+    "technique": "Chuyển trạng thái",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Mid",
+    "skills": "Bảng trạng thái: chưa thiết lập, đã thiết lập, đã bật",
+    "catchesBugs": [],
+    "title": "Khách gọi các bước 2FA sai thứ tự - Xác nhận khi chưa thiết lập, thiết lập hoặc bật lại khi đã bật - Nhận lỗi 409 đúng mã",
+    "req": "REQ-MFA-01, REQ-MFA-02",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Tạo khách mới chưa bật 2FA: POST http://localhost:4000/api/v1/test/users (header X-Test-Key: qa-secret-key) body {\"email\":\"plain01@shopqa.test\",\"fullName\":\"Khách Thường\"}; lưu accessToken vào {{tok}}; mật khẩu Customer@123",
+      "Tạo khách mới đã bật sẵn 2FA: POST http://localhost:4000/api/v1/test/users (header X-Test-Key: qa-secret-key) body {\"email\":\"tfa02@shopqa.test\",\"fullName\":\"Khách Hai Bước\",\"twoFactor\":true}; lưu twoFactor.recoveryCodes vào {{rc2}}; mật khẩu mặc định Customer@123"
+    ],
+    "steps": [
+      "Với khách chưa setup ({{tok}}): gọi POST /auth/2fa/enable body {\"code\":\"123456\"}",
+      "Với khách đã bật 2FA (tfa02, đăng nhập đủ hai bước để có token {{tok2}}): gọi POST /auth/2fa/setup",
+      "Với {{tok2}}: gọi POST /auth/2fa/enable body {\"code\":\"123456\"}",
+      "Với {{tok}} (chưa bật): gọi POST /auth/2fa/disable body {\"password\":\"Customer@123\",\"code\":\"123456\"}"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "HTTP 409, error.code TWO_FACTOR_NOT_SETUP"
+      },
+      {
+        "step": 2,
+        "text": "HTTP 409, error.code TWO_FACTOR_ALREADY_ENABLED, message \"Xác thực hai bước đã được bật\"; khóa cũ không bị thay"
+      },
+      {
+        "step": 3,
+        "text": "HTTP 409, error.code TWO_FACTOR_ALREADY_ENABLED"
+      },
+      {
+        "step": 4,
+        "text": "HTTP 409, error.code TWO_FACTOR_NOT_ENABLED"
+      }
+    ],
+    "id": "TC-MFA-011"
+  },
+  {
+    "module": "Xác thực nâng cao (2FA, Google, phiên)",
+    "platform": "API",
+    "data": "",
+    "priority": "Trung bình",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Phân vùng tương đương",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Mid",
+    "skills": "Chuẩn hóa dữ liệu nhập",
+    "catchesBugs": [],
+    "title": "Khách dùng mã khôi phục để đăng nhập - Nhập chữ thường, bỏ dấu gạch - Đăng nhập được và số mã còn lại giảm 1",
+    "req": "REQ-MFA-07",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Tạo khách mới đã bật sẵn 2FA: POST http://localhost:4000/api/v1/test/users (header X-Test-Key: qa-secret-key) body {\"email\":\"tfa01@shopqa.test\",\"fullName\":\"Khách Hai Bước\",\"twoFactor\":true}; lưu twoFactor.recoveryCodes vào {{rc}}; mật khẩu mặc định Customer@123",
+      "Đăng nhập bước 1: POST http://localhost:4000/api/v1/auth/login body {\"email\":\"tfa01@shopqa.test\",\"password\":\"Customer@123\"}; lưu challengeToken vào {{ch}}"
+    ],
+    "steps": [
+      "Lấy mã đầu tiên trong {{rc}}, ví dụ AB3D-9XYZ, đổi thành chữ thường và bỏ dấu gạch: ab3d9xyz",
+      "Gọi POST /auth/2fa/verify body {\"challengeToken\":\"{{ch}}\",\"recoveryCode\":\"ab3d9xyz\"}",
+      "Gọi GET /auth/security với accessToken vừa nhận"
+    ],
+    "expected": [
+      {
+        "step": 2,
+        "text": "HTTP 200; twoFactorMethod là recovery; recoveryCodesRemaining là 9"
+      },
+      {
+        "step": 3,
+        "text": "recoveryCodesRemaining là 9"
+      }
+    ],
+    "id": "TC-MFA-012"
+  },
+  {
+    "module": "Xác thực nâng cao (2FA, Google, phiên)",
+    "platform": "API",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Negative",
+    "technique": "Kinh nghiệm",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Smoke, Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Mid",
+    "skills": "Mã một lần phải bị loại sau khi dùng",
+    "catchesBugs": [
+      "B45"
+    ],
+    "title": "Khách dùng lại một mã khôi phục đã dùng - Đăng nhập lần hai bằng cùng mã - Bị từ chối với thông báo mã khôi phục không đúng",
+    "req": "REQ-MFA-07",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Tạo khách mới đã bật sẵn 2FA: POST http://localhost:4000/api/v1/test/users (header X-Test-Key: qa-secret-key) body {\"email\":\"tfa01@shopqa.test\",\"fullName\":\"Khách Hai Bước\",\"twoFactor\":true}; lưu twoFactor.recoveryCodes vào {{rc}}; mật khẩu mặc định Customer@123",
+      "Đăng nhập bước 1: POST http://localhost:4000/api/v1/auth/login body {\"email\":\"tfa01@shopqa.test\",\"password\":\"Customer@123\"}; lưu challengeToken vào {{ch}}"
+    ],
+    "steps": [
+      "Gọi POST /auth/2fa/verify với {{ch}} và recoveryCode là mã đầu tiên của {{rc}}",
+      "Đăng nhập bước 1 lần nữa lấy challengeToken mới {{ch2}}",
+      "Gọi POST /auth/2fa/verify với {{ch2}} và đúng mã khôi phục ở bước 1",
+      "Gọi GET /auth/security với token ở bước 1"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "HTTP 200"
+      },
+      {
+        "step": 3,
+        "text": "HTTP 401, error.code INVALID_TWO_FACTOR_CODE, message \"Mã khôi phục không đúng\""
+      },
+      {
+        "step": 4,
+        "text": "recoveryCodesRemaining là 9, không phải 10 hay 8"
+      }
+    ],
+    "id": "TC-MFA-013"
+  },
+  {
+    "module": "Xác thực nâng cao (2FA, Google, phiên)",
+    "platform": "API",
+    "data": "",
+    "priority": "Trung bình",
+    "testType": "Chức năng",
+    "scenarioType": "Negative",
+    "technique": "Bảng quyết định",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Mid",
+    "skills": "Bảng quyết định cho hai điều kiện (mật khẩu, yếu tố thứ hai)",
+    "catchesBugs": [],
+    "title": "Khách tắt 2FA - Gửi thiếu hoặc sai mật khẩu, thiếu hoặc thừa yếu tố thứ hai - Mỗi trường hợp bị từ chối đúng lỗi; đủ điều kiện thì tắt được",
+    "req": "REQ-MFA-08, REQ-MFA-19",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Tạo khách mới đã bật sẵn 2FA: POST http://localhost:4000/api/v1/test/users (header X-Test-Key: qa-secret-key) body {\"email\":\"tfa01@shopqa.test\",\"fullName\":\"Khách Hai Bước\",\"twoFactor\":true}; lưu twoFactor.recoveryCodes vào {{rc}}; mật khẩu mặc định Customer@123",
+      "Đăng nhập đủ hai bước, lưu accessToken vào {{tok}}",
+      "Lấy mã TOTP hiện tại của user bằng GET http://localhost:4000/api/v1/test/users/<email>/totp (header X-Test-Key: qa-secret-key), đọc trường code; thêm ?offset=1 để lấy mã của bước kế tiếp",
+      "Mở Mailpit http://localhost:8025"
+    ],
+    "steps": [
+      "POST /auth/2fa/disable body {\"code\":\"<mã TOTP>\"} (thiếu password)",
+      "Body {\"password\":\"Sai@12345\",\"code\":\"<mã TOTP>\"}",
+      "Body {\"password\":\"Customer@123\"} (thiếu yếu tố thứ hai)",
+      "Body {\"password\":\"Customer@123\",\"code\":\"123456\",\"recoveryCode\":\"AAAA-BBBB\"} (thừa)",
+      "Body {\"password\":\"Customer@123\",\"code\":\"000000\"}",
+      "Body {\"password\":\"Customer@123\",\"recoveryCode\":\"<mã đầu tiên của {{rc}}>\"}",
+      "Đăng nhập lại bằng email và mật khẩu"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "HTTP 400 VALIDATION_ERROR, field password \"Mật khẩu là bắt buộc\""
+      },
+      {
+        "step": 2,
+        "text": "HTTP 400, error.code WRONG_PASSWORD"
+      },
+      {
+        "step": 3,
+        "text": "HTTP 400, details[0].message chứa \"Nhập mã xác thực hoặc mã khôi phục\""
+      },
+      {
+        "step": 4,
+        "text": "HTTP 400, message chứa \"Chỉ nhập một trong hai\""
+      },
+      {
+        "step": 5,
+        "text": "HTTP 400, error.code INVALID_TWO_FACTOR_CODE"
+      },
+      {
+        "step": 6,
+        "text": "HTTP 200, message \"Đã tắt xác thực hai bước\"; Mailpit có thư tiêu đề \"[ShopQA] Đã tắt xác thực hai bước\" gửi tới tfa01@shopqa.test"
+      },
+      {
+        "step": 7,
+        "text": "Bước 7: đăng nhập ngay có token, không còn twoFactorRequired"
+      }
+    ],
+    "id": "TC-MFA-014"
+  },
+  {
+    "module": "Xác thực nâng cao (2FA, Google, phiên)",
+    "platform": "API",
+    "data": "",
+    "priority": "Trung bình",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Use case",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Mid",
+    "skills": "Hiệu lực của dữ liệu cũ sau khi tạo lại",
+    "catchesBugs": [],
+    "title": "Khách tạo lại mã khôi phục - Thực hiện với mật khẩu và mã hợp lệ - Nhận bộ mã mới và mọi mã cũ mất hiệu lực",
+    "req": "REQ-MFA-03, REQ-MFA-08",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Tạo khách mới đã bật sẵn 2FA: POST http://localhost:4000/api/v1/test/users (header X-Test-Key: qa-secret-key) body {\"email\":\"tfa01@shopqa.test\",\"fullName\":\"Khách Hai Bước\",\"twoFactor\":true}; lưu twoFactor.recoveryCodes vào {{rc}}; mật khẩu mặc định Customer@123",
+      "Đăng nhập đủ hai bước, lưu accessToken vào {{tok}}",
+      "Lấy mã TOTP hiện tại của user bằng GET http://localhost:4000/api/v1/test/users/<email>/totp (header X-Test-Key: qa-secret-key), đọc trường code; thêm ?offset=1 để lấy mã của bước kế tiếp"
+    ],
+    "steps": [
+      "POST /auth/2fa/recovery-codes body {\"password\":\"Customer@123\",\"recoveryCode\":\"<mã thứ 2 của {{rc}}>\"}",
+      "Đăng nhập bước 1, lấy challengeToken mới",
+      "POST /auth/2fa/verify bằng recoveryCode là mã thứ 3 của bộ cũ {{rc}}",
+      "POST /auth/2fa/verify bằng một mã trong bộ mới",
+      "GET /auth/security"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "HTTP 200, có đúng 10 mã mới, không mã nào trùng bộ cũ"
+      },
+      {
+        "step": 3,
+        "text": "HTTP 401, mã cũ không còn hiệu lực dù chưa từng dùng"
+      },
+      {
+        "step": 4,
+        "text": "HTTP 200"
+      },
+      {
+        "step": 5,
+        "text": "recoveryCodesRemaining là 9"
+      }
+    ],
+    "id": "TC-MFA-015"
+  },
+  {
+    "module": "Xác thực nâng cao (2FA, Google, phiên)",
+    "platform": "API",
+    "data": "",
+    "priority": "Trung bình",
+    "testType": "Chức năng",
+    "scenarioType": "Negative",
+    "technique": "Phân vùng tương đương",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "Hết hạn sau 300 giây: kiểm tra bằng cách chờ hoặc sửa expires_at trong DB nếu có quyền ghi; không có API dời giờ.",
+    "level": "Mid",
+    "skills": "Vòng đời của token tạm",
+    "catchesBugs": [],
+    "title": "Khách dùng challengeToken sai, đã dùng hoặc hết hạn - Gọi bước hai - Luôn nhận 401 INVALID_CHALLENGE",
+    "req": "REQ-MFA-05",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Tạo khách mới đã bật sẵn 2FA: POST http://localhost:4000/api/v1/test/users (header X-Test-Key: qa-secret-key) body {\"email\":\"tfa01@shopqa.test\",\"fullName\":\"Khách Hai Bước\",\"twoFactor\":true}; lưu twoFactor.recoveryCodes vào {{rc}}; mật khẩu mặc định Customer@123",
+      "Đăng nhập bước 1: POST http://localhost:4000/api/v1/auth/login body {\"email\":\"tfa01@shopqa.test\",\"password\":\"Customer@123\"}; lưu challengeToken vào {{ch}}",
+      "Lấy mã TOTP hiện tại của user bằng GET http://localhost:4000/api/v1/test/users/<email>/totp (header X-Test-Key: qa-secret-key), đọc trường code; thêm ?offset=1 để lấy mã của bước kế tiếp"
+    ],
+    "steps": [
+      "POST /auth/2fa/verify với challengeToken là chuỗi bất kỳ \"abc\" và code 123456",
+      "POST /auth/2fa/verify không có challengeToken",
+      "POST /auth/2fa/verify với {{ch}} và mã TOTP đúng",
+      "Dùng lại {{ch}} với mã TOTP của bước kế tiếp (offset=1)"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "HTTP 401, error.code INVALID_CHALLENGE, message \"Phiên xác thực không hợp lệ hoặc đã hết hạn. Vui lòng đăng nhập lại\""
+      },
+      {
+        "step": 2,
+        "text": "HTTP 400 VALIDATION_ERROR, field challengeToken \"challengeToken là bắt buộc\""
+      },
+      {
+        "step": 3,
+        "text": "HTTP 200"
+      },
+      {
+        "step": 4,
+        "text": "HTTP 401 INVALID_CHALLENGE (challenge chỉ dùng một lần)"
+      }
+    ],
+    "id": "TC-MFA-016"
+  },
+  {
+    "module": "Xác thực nâng cao (2FA, Google, phiên)",
+    "platform": "API",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Use case",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Smoke, Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Mid",
+    "skills": "Liên kết danh tính theo email đã xác minh",
+    "catchesBugs": [],
+    "title": "Khách đăng nhập Google bằng email trùng tài khoản có sẵn và Google đã xác minh - Hoàn tất callback - Tài khoản được liên kết, không tạo trùng",
+    "req": "REQ-MFA-12",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Lấy đường dẫn đồng ý: GET http://localhost:4000/api/v1/auth/oauth/google/url; lưu url vào {{gurl}}, state vào {{state}}",
+      "Gửi biểu mẫu ủy quyền: POST http://localhost:4000/mock-google/authorize (application/x-www-form-urlencoded) với đủ các tham số trong {{gurl}} (client_id, redirect_uri, response_type, scope, state) cộng decision=allow, email=customer01@shopqa.test, name, verified=1 (bỏ trường verified để mô phỏng email chưa xác minh); đọc code và state ở header Location của phản hồi 302"
+    ],
+    "steps": [
+      "Thực hiện POST /mock-google/authorize với email=customer01@shopqa.test, name=Khách Một, verified=1, decision=allow",
+      "Gọi POST /auth/oauth/google/callback body {\"code\":\"<code>\",\"state\":\"<state>\"}",
+      "Gọi GET /auth/security với accessToken vừa nhận",
+      "Đăng nhập Google lại lần nữa (lấy url, ủy quyền, callback) với cùng email"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "HTTP 302 tới http://localhost:3000/oauth/callback kèm code và đúng state đã gửi"
+      },
+      {
+        "step": 2,
+        "text": "HTTP 200; user.email là customer01@shopqa.test; oauth là {provider google, isNewUser false, linked true}; không tạo user mới"
+      },
+      {
+        "step": 3,
+        "text": "passwordSet là true; oauthIdentities có 1 phần tử provider google, email customer01@shopqa.test"
+      },
+      {
+        "step": 4,
+        "text": "oauth.linked là false, isNewUser là false, cùng user id"
+      }
+    ],
+    "id": "TC-MFA-017"
+  },
+  {
+    "module": "Xác thực nâng cao (2FA, Google, phiên)",
+    "platform": "API",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Use case",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Mid",
+    "skills": "Dữ liệu sinh từ nhà cung cấp ngoài",
+    "catchesBugs": [],
+    "title": "Khách mới đăng nhập Google lần đầu - Hoàn tất callback - Tạo tài khoản mới đã xác thực email và chưa có mật khẩu",
+    "req": "REQ-MFA-12, REQ-MFA-13",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Lấy đường dẫn đồng ý: GET http://localhost:4000/api/v1/auth/oauth/google/url; lưu url vào {{gurl}}, state vào {{state}}",
+      "Gửi biểu mẫu ủy quyền: POST http://localhost:4000/mock-google/authorize (application/x-www-form-urlencoded) với đủ các tham số trong {{gurl}} (client_id, redirect_uri, response_type, scope, state) cộng decision=allow, email, name, verified=1 (bỏ trường verified để mô phỏng email chưa xác minh); đọc code và state ở header Location của phản hồi 302"
+    ],
+    "steps": [
+      "Ủy quyền với email=newg01@gmail.test, name=\"Nguyễn Văn Gờ 123\", verified=1",
+      "Callback với code và state",
+      "GET /auth/security",
+      "POST /auth/login với newg01@gmail.test và mật khẩu Customer@123"
+    ],
+    "expected": [
+      {
+        "step": 2,
+        "text": "HTTP 200; oauth.isNewUser true; user.role customer, emailVerified true; user.fullName là \"Nguyễn Văn Gờ\" (ký tự không phải chữ cái bị bỏ)"
+      },
+      {
+        "step": 3,
+        "text": "passwordSet false; oauthIdentities có 1 phần tử"
+      },
+      {
+        "step": 4,
+        "text": "HTTP 401 INVALID_CREDENTIALS (chưa có mật khẩu dùng được)"
+      }
+    ],
+    "id": "TC-MFA-018"
+  },
+  {
+    "module": "Xác thực nâng cao (2FA, Google, phiên)",
+    "platform": "API",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Negative",
+    "technique": "Bảng quyết định",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Smoke, Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Mid",
+    "skills": "Nguyên tắc chống chiếm tài khoản: chỉ tin email đã xác minh",
+    "catchesBugs": [
+      "B47"
+    ],
+    "title": "Khách đăng nhập Google bằng email chưa được Google xác minh - Hoàn tất callback - Bị từ chối 403, không tạo hay liên kết tài khoản",
+    "req": "REQ-MFA-12",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Lấy đường dẫn đồng ý: GET http://localhost:4000/api/v1/auth/oauth/google/url; lưu url vào {{gurl}}, state vào {{state}}",
+      "Gửi biểu mẫu ủy quyền: POST http://localhost:4000/mock-google/authorize (application/x-www-form-urlencoded) với đủ các tham số trong {{gurl}} (client_id, redirect_uri, response_type, scope, state) cộng decision=allow, email, name, verified=1 (bỏ trường verified để mô phỏng email chưa xác minh); đọc code và state ở header Location của phản hồi 302",
+      "Kết nối được DB shopqa (localhost:5432) bằng user chỉ đọc qa_readonly / Readonly@123 (Adminer http://localhost:8080 hoặc DBeaver)"
+    ],
+    "steps": [
+      "Ủy quyền với email=customer02@shopqa.test, bỏ trường verified; gọi callback",
+      "Làm lại với email mới unverified01@gmail.test, bỏ trường verified; gọi callback",
+      "SELECT count(*) FROM oauth_identities; SELECT count(*) FROM users WHERE email='unverified01@gmail.test'"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "HTTP 403, error.code OAUTH_EMAIL_NOT_VERIFIED, message \"Email Google chưa được xác minh nên không thể đăng nhập bằng Google\"; không có token"
+      },
+      {
+        "step": 2,
+        "text": "HTTP 403 cùng mã lỗi"
+      },
+      {
+        "step": 3,
+        "text": "Cả hai kết quả là 0: không có liên kết nào, không có user mới"
+      }
+    ],
+    "id": "TC-MFA-019"
+  },
+  {
+    "module": "Xác thực nâng cao (2FA, Google, phiên)",
+    "platform": "Web",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Negative",
+    "technique": "Use case",
+    "automation": "Manual",
+    "layer": "",
+    "suite": "Regression",
+    "noAutoReason": "Luồng chuyển hướng qua hai website khác nhau, cần xem lại trên trình duyệt thật",
+    "notes": "",
+    "level": "Mid",
+    "skills": "Kiểm tra luồng chuyển hướng giữa hai origin",
+    "catchesBugs": [],
+    "title": "Khách từ chối cấp quyền trên MockGoogle - Nhấn Từ chối - Quay về ShopQA với thông báo bị từ chối và có đường quay lại đăng nhập",
+    "req": "REQ-MFA-10, REQ-MFA-17",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Mở http://localhost:3000 trên trình duyệt chưa đăng nhập; MockGoogle chạy sẵn cùng backend (http://localhost:4000/mock-google/authorize)"
+    ],
+    "steps": [
+      "Truy cập http://localhost:3000/login và nhấn \"Đăng nhập bằng Google\"",
+      "Quan sát trang MockGoogle và nhấn \"Từ chối\"",
+      "Nhấn \"Quay lại đăng nhập\""
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "Trình duyệt sang http://localhost:4000/mock-google/authorize với client_id=shopqa-web và state trên địa chỉ"
+      },
+      {
+        "step": 2,
+        "text": "Quay về http://localhost:3000/oauth/callback; hiện lỗi \"Bạn đã từ chối đăng nhập bằng Google\"; chưa đăng nhập"
+      },
+      {
+        "step": 3,
+        "text": "Về trang http://localhost:3000/login"
+      }
+    ],
+    "id": "TC-MFA-020"
+  },
+  {
+    "module": "Xác thực nâng cao (2FA, Google, phiên)",
+    "platform": "API",
+    "data": "",
+    "priority": "Trung bình",
+    "testType": "Chức năng",
+    "scenarioType": "Negative",
+    "technique": "Use case",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Mid",
+    "skills": "Tính dùng một lần của tham số ủy quyền",
+    "catchesBugs": [],
+    "title": "Khách dùng lại một code OAuth đã dùng - Gọi callback lần hai với cùng code và state - Bị từ chối 400",
+    "req": "REQ-MFA-11",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Lấy đường dẫn đồng ý: GET http://localhost:4000/api/v1/auth/oauth/google/url; lưu url vào {{gurl}}, state vào {{state}}",
+      "Gửi biểu mẫu ủy quyền: POST http://localhost:4000/mock-google/authorize (application/x-www-form-urlencoded) với đủ các tham số trong {{gurl}} (client_id, redirect_uri, response_type, scope, state) cộng decision=allow, email, name, verified=1 (bỏ trường verified để mô phỏng email chưa xác minh); đọc code và state ở header Location của phản hồi 302"
+    ],
+    "steps": [
+      "Ủy quyền với email=once01@gmail.test, verified=1; gọi callback lần 1",
+      "Gọi callback lần 2 với đúng code và state đó",
+      "GET /auth/security (token lần 1)"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "HTTP 200 có token"
+      },
+      {
+        "step": 2,
+        "text": "HTTP 400; error.code INVALID_OAUTH_STATE vì state đã dùng (state bị đánh dấu ngay khi chấp nhận)"
+      },
+      {
+        "step": 3,
+        "text": "oauthIdentities đúng 1 phần tử, không nhân đôi"
+      }
+    ],
+    "id": "TC-MFA-021"
+  },
+  {
+    "module": "Xác thực nâng cao (2FA, Google, phiên)",
+    "platform": "API",
+    "data": "",
+    "priority": "Trung bình",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Use case",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Mid",
+    "skills": "Kiểm tra vòng đời phiên và mã lỗi",
+    "catchesBugs": [],
+    "title": "Khách thu hồi một phiên - Xóa phiên khác rồi dùng refresh token của phiên đó - Refresh bị từ chối, thu hồi lần hai và id sai đều báo lỗi đúng",
+    "req": "REQ-MFA-15",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Tạo khách mới chưa bật 2FA: POST http://localhost:4000/api/v1/test/users (header X-Test-Key: qa-secret-key) body {\"email\":\"plain01@shopqa.test\",\"fullName\":\"Khách Thường\"}; lưu accessToken vào {{tok}}; mật khẩu Customer@123",
+      "Hai lần đăng nhập, giữ accessToken/refreshToken của lần 1 ({{a1}}, {{r1}}) và lần 2 ({{a2}}, {{r2}})"
+    ],
+    "steps": [
+      "GET /auth/sessions với {{a1}}, lấy id của phiên không phải current",
+      "DELETE /auth/sessions/<id đó> với {{a1}}",
+      "DELETE lại cùng id",
+      "DELETE /auth/sessions/abc",
+      "POST /auth/refresh với refresh token của phiên bị thu hồi"
+    ],
+    "expected": [
+      {
+        "step": 2,
+        "text": "HTTP 204, không có nội dung"
+      },
+      {
+        "step": 3,
+        "text": "HTTP 404 NOT_FOUND, message \"Không tìm thấy phiên đăng nhập\""
+      },
+      {
+        "step": 4,
+        "text": "HTTP 400, message \"Mã phiên không hợp lệ\""
+      },
+      {
+        "step": 5,
+        "text": "HTTP 401 INVALID_REFRESH_TOKEN"
+      }
+    ],
+    "id": "TC-MFA-022"
+  },
+  {
+    "module": "Xác thực nâng cao (2FA, Google, phiên)",
+    "platform": "API",
+    "data": "",
+    "priority": "Trung bình",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Use case",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Mid",
+    "skills": "Phân biệt access token không trạng thái và refresh token có trạng thái",
+    "catchesBugs": [],
+    "title": "Khách đăng xuất mọi thiết bị - Gọi logout-all - Mọi refresh token bị thu hồi nhưng access token còn dùng được đến khi hết hạn",
+    "req": "REQ-MFA-15",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Tạo khách mới chưa bật 2FA: POST http://localhost:4000/api/v1/test/users (header X-Test-Key: qa-secret-key) body {\"email\":\"plain01@shopqa.test\",\"fullName\":\"Khách Thường\"}; lưu accessToken vào {{tok}}; mật khẩu Customer@123",
+      "Hai lần đăng nhập, giữ {{a1}}, {{r1}}, {{r2}}"
+    ],
+    "steps": [
+      "POST /auth/logout-all với {{a1}}",
+      "POST /auth/refresh với {{r1}}",
+      "POST /auth/refresh với {{r2}}",
+      "GET /users/me với {{a1}}",
+      "GET /auth/sessions với {{a1}}"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "HTTP 204"
+      },
+      {
+        "step": 2,
+        "text": "HTTP 401 INVALID_REFRESH_TOKEN"
+      },
+      {
+        "step": 3,
+        "text": "HTTP 401 INVALID_REFRESH_TOKEN"
+      },
+      {
+        "step": 4,
+        "text": "HTTP 200 (access token JWT 15 phút vẫn hợp lệ, đây là hành vi đã biết của đặc tả REQ-MFA-15)"
+      },
+      {
+        "step": 5,
+        "text": "HTTP 200 và items rỗng"
+      }
+    ],
+    "id": "TC-MFA-023"
+  },
+  {
+    "module": "Xác thực nâng cao (2FA, Google, phiên)",
+    "platform": "API",
+    "data": "",
+    "priority": "Trung bình",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Use case",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Mid",
+    "skills": "Đọc claim trong JWT; luân phiên không tạo phiên mới",
+    "catchesBugs": [],
+    "title": "Khách làm mới phiên - Gọi refresh với refresh token hợp lệ - Nhận cặp token mới, token cũ không dùng lại được, phiên giữ nguyên id",
+    "req": "REQ-MFA-14, REQ-MFA-15",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Tạo khách mới chưa bật 2FA: POST http://localhost:4000/api/v1/test/users (header X-Test-Key: qa-secret-key) body {\"email\":\"plain01@shopqa.test\",\"fullName\":\"Khách Thường\"}; lưu accessToken vào {{tok}}; mật khẩu Customer@123",
+      "Đăng nhập lấy {{a1}} và {{r1}}"
+    ],
+    "steps": [
+      "POST /auth/refresh body {\"refreshToken\":\"{{r1}}\"}; giải mã payload access token mới và token {{a1}} (phần giữa của JWT, base64url), so sánh trường sid",
+      "GET /auth/sessions với access token mới",
+      "Gọi lại POST /auth/refresh với {{r1}} (đã luân phiên)"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "HTTP 200; refreshToken mới khác {{r1}}; hai access token có cùng giá trị sid"
+      },
+      {
+        "step": 2,
+        "text": "Số phiên không tăng thêm sau refresh; phiên current là true"
+      },
+      {
+        "step": 3,
+        "text": "HTTP 401 INVALID_REFRESH_TOKEN"
+      }
+    ],
+    "id": "TC-MFA-024"
+  },
+  {
+    "module": "Xác thực nâng cao (2FA, Google, phiên)",
+    "platform": "API",
+    "data": "",
+    "priority": "Trung bình",
+    "testType": "Chức năng",
+    "scenarioType": "Negative",
+    "technique": "Kinh nghiệm",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Mid",
+    "skills": "Trạng thái đổi giữa các bước của một luồng",
+    "catchesBugs": [],
+    "title": "Admin khóa một khách giữa hai bước đăng nhập - Khách nhập mã đúng sau khi bị khóa - Bị từ chối 403 và không nhận token",
+    "req": "REQ-MFA-05",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Tạo khách mới đã bật sẵn 2FA: POST http://localhost:4000/api/v1/test/users (header X-Test-Key: qa-secret-key) body {\"email\":\"tfa01@shopqa.test\",\"fullName\":\"Khách Hai Bước\",\"twoFactor\":true}; lưu twoFactor.recoveryCodes vào {{rc}}; mật khẩu mặc định Customer@123",
+      "Đăng nhập bước 1: POST http://localhost:4000/api/v1/auth/login body {\"email\":\"tfa01@shopqa.test\",\"password\":\"Customer@123\"}; lưu challengeToken vào {{ch}}",
+      "Lấy mã TOTP hiện tại của user bằng GET http://localhost:4000/api/v1/test/users/<email>/totp (header X-Test-Key: qa-secret-key), đọc trường code; thêm ?offset=1 để lấy mã của bước kế tiếp",
+      "Đăng nhập admin@shopqa.test / Admin@123, lưu {{tokenA}}"
+    ],
+    "steps": [
+      "Khóa khách: PATCH /admin/users/<id tfa01>/status body {\"status\":\"blocked\"} với {{tokenA}}",
+      "POST /auth/2fa/verify với {{ch}} và mã TOTP hiện tại"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "HTTP 200"
+      },
+      {
+        "step": 2,
+        "text": "HTTP 403, error.code ACCOUNT_BLOCKED, không có accessToken"
+      }
+    ],
+    "id": "TC-MFA-025"
+  },
+  {
+    "module": "Xác thực nâng cao (2FA, Google, phiên)",
+    "platform": "Web",
+    "data": "",
+    "priority": "Trung bình",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Use case",
+    "automation": "Manual",
+    "layer": "",
+    "suite": "Regression",
+    "noAutoReason": "Cần đọc email trong Mailpit, hộp thư test không có API ổn định để tự động hóa tiện lợi",
+    "notes": "",
+    "level": "Mid",
+    "skills": "Kiểm tra thông báo và rò rỉ dữ liệu nhạy cảm qua email",
+    "catchesBugs": [],
+    "title": "Khách bật rồi tắt 2FA - Kiểm tra hộp thư - Mỗi thay đổi có một email đúng tiêu đề và nội dung",
+    "req": "REQ-MFA-19",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Tạo khách mới chưa bật 2FA: POST http://localhost:4000/api/v1/test/users (header X-Test-Key: qa-secret-key) body {\"email\":\"plain01@shopqa.test\",\"fullName\":\"Khách Thường\"}; lưu accessToken vào {{tok}}; mật khẩu Customer@123",
+      "Mở Mailpit http://localhost:8025",
+      "Lấy mã TOTP hiện tại của user bằng GET http://localhost:4000/api/v1/test/users/<email>/totp (header X-Test-Key: qa-secret-key), đọc trường code; thêm ?offset=1 để lấy mã của bước kế tiếp"
+    ],
+    "steps": [
+      "Bật 2FA bằng API setup rồi enable với mã TOTP đúng",
+      "Mở thư mới nhất trong Mailpit",
+      "Tắt 2FA bằng POST /auth/2fa/disable với mật khẩu và một mã khôi phục",
+      "Mở thư mới nhất"
+    ],
+    "expected": [
+      {
+        "step": 2,
+        "text": "Có thư gửi tới plain01@shopqa.test, tiêu đề \"[ShopQA] Đã bật xác thực hai bước\"; nội dung nói 2FA vừa được bật và nhắc đổi mật khẩu nếu không phải bạn"
+      },
+      {
+        "step": 4,
+        "text": "Có thư tiêu đề \"[ShopQA] Đã tắt xác thực hai bước\" với nội dung tương ứng; tổng cộng 2 thư, không thư nào chứa secret hoặc mã khôi phục"
+      }
+    ],
+    "id": "TC-MFA-026"
+  },
+  {
+    "module": "Xác thực nâng cao (2FA, Google, phiên)",
+    "platform": "API",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Edge case",
+    "technique": "Giá trị biên",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "Chạy các bước trong cùng một khoảng 30 giây để các giá trị offset không bị trôi.",
+    "level": "Senior",
+    "skills": "Biên của cửa sổ thời gian, quan hệ với chống dùng lại",
+    "catchesBugs": [],
+    "title": "Khách nhập mã TOTP lệch thời gian - Thử mã của bước trước, bước sau và xa hơn hai bước - Chỉ trong khoảng cộng trừ một bước được nhận",
+    "req": "REQ-MFA-06",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Tạo khách mới đã bật sẵn 2FA: POST http://localhost:4000/api/v1/test/users (header X-Test-Key: qa-secret-key) body {\"email\":\"tfa01@shopqa.test\",\"fullName\":\"Khách Hai Bước\",\"twoFactor\":true}; lưu twoFactor.recoveryCodes vào {{rc}}; mật khẩu mặc định Customer@123",
+      "Lấy mã TOTP hiện tại của user bằng GET http://localhost:4000/api/v1/test/users/<email>/totp (header X-Test-Key: qa-secret-key), đọc trường code; thêm ?offset=1 để lấy mã của bước kế tiếp"
+    ],
+    "steps": [
+      "Đăng nhập bước 1, lấy mã offset=-2 và gửi POST /auth/2fa/verify",
+      "Gửi mã offset=2",
+      "Gửi mã offset=1 (bước kế tiếp) với cùng challengeToken",
+      "Đăng nhập bước 1 lại, lấy mã offset=-1 và gửi"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "HTTP 401 INVALID_TWO_FACTOR_CODE"
+      },
+      {
+        "step": 2,
+        "text": "HTTP 401 INVALID_TWO_FACTOR_CODE"
+      },
+      {
+        "step": 3,
+        "text": "HTTP 200 (bước kế tiếp nằm trong cửa sổ)"
+      },
+      {
+        "step": 4,
+        "text": "HTTP 401 INVALID_TWO_FACTOR_CODE vì bước -1 nhỏ hơn bước đã dùng ở bước 3 (mỗi mã chỉ dùng một lần, chỉ nhận bước lớn hơn bước đã dùng)"
+      }
+    ],
+    "id": "TC-MFA-027"
+  },
+  {
+    "module": "Xác thực nâng cao (2FA, Google, phiên)",
+    "platform": "API",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Negative",
+    "technique": "Kinh nghiệm",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Smoke, Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Senior",
+    "skills": "Replay attack với OTP",
+    "catchesBugs": [
+      "B43"
+    ],
+    "title": "Kẻ tấn công có mã TOTP vừa bị lộ - Dùng lại đúng mã đó ở phiên đăng nhập khác - Bị từ chối vì mã chỉ dùng một lần",
+    "req": "REQ-MFA-06",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Tạo khách mới đã bật sẵn 2FA: POST http://localhost:4000/api/v1/test/users (header X-Test-Key: qa-secret-key) body {\"email\":\"tfa01@shopqa.test\",\"fullName\":\"Khách Hai Bước\",\"twoFactor\":true}; lưu twoFactor.recoveryCodes vào {{rc}}; mật khẩu mặc định Customer@123",
+      "Lấy mã TOTP hiện tại của user bằng GET http://localhost:4000/api/v1/test/users/<email>/totp (header X-Test-Key: qa-secret-key), đọc trường code; thêm ?offset=1 để lấy mã của bước kế tiếp"
+    ],
+    "steps": [
+      "Lấy mã TOTP hiện tại {{c}}",
+      "Đăng nhập bước 1, gửi POST /auth/2fa/verify với {{c}}",
+      "Đăng nhập bước 1 lần nữa, gửi POST /auth/2fa/verify với cùng {{c}}",
+      "Lặp lại bước 3 với mã của bước kế tiếp (offset=1)"
+    ],
+    "expected": [
+      {
+        "step": 2,
+        "text": "HTTP 200"
+      },
+      {
+        "step": 3,
+        "text": "HTTP 401 INVALID_TWO_FACTOR_CODE: cùng mã trong cùng cửa sổ 30 giây không dùng lại được"
+      },
+      {
+        "step": 4,
+        "text": "HTTP 200"
+      }
+    ],
+    "id": "TC-MFA-028"
+  },
+  {
+    "module": "Xác thực nâng cao (2FA, Google, phiên)",
+    "platform": "API",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Negative",
+    "technique": "Giá trị biên",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Smoke, Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Senior",
+    "skills": "Ngưỡng khóa 5 lần, không để việc khóa trở thành tấn công từ chối dịch vụ",
+    "catchesBugs": [
+      "B44"
+    ],
+    "title": "Kẻ tấn công biết mật khẩu và đoán mã 6 chữ số - Gửi liên tiếp 5 mã sai trên một challenge - Bị khóa 423 và challenge bị hủy",
+    "req": "REQ-MFA-05",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Tạo khách mới đã bật sẵn 2FA: POST http://localhost:4000/api/v1/test/users (header X-Test-Key: qa-secret-key) body {\"email\":\"tfa01@shopqa.test\",\"fullName\":\"Khách Hai Bước\",\"twoFactor\":true}; lưu twoFactor.recoveryCodes vào {{rc}}; mật khẩu mặc định Customer@123",
+      "Đăng nhập bước 1: POST http://localhost:4000/api/v1/auth/login body {\"email\":\"tfa01@shopqa.test\",\"password\":\"Customer@123\"}; lưu challengeToken vào {{ch}}",
+      "Lấy mã TOTP hiện tại của user bằng GET http://localhost:4000/api/v1/test/users/<email>/totp (header X-Test-Key: qa-secret-key), đọc trường code; thêm ?offset=1 để lấy mã của bước kế tiếp"
+    ],
+    "steps": [
+      "Gửi POST /auth/2fa/verify với {{ch}} và code 111111, 222222, 333333, 444444 (bốn lần sai)",
+      "Gửi lần sai thứ năm: code 555555",
+      "Gửi {{ch}} với mã TOTP đúng",
+      "Đăng nhập bước 1 lại, gửi mã đúng với challenge mới"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "Cả bốn lần HTTP 401 INVALID_TWO_FACTOR_CODE"
+      },
+      {
+        "step": 2,
+        "text": "HTTP 423, error.code TWO_FACTOR_LOCKED, message \"Nhập sai mã quá 5 lần. Vui lòng đăng nhập lại bằng mật khẩu\""
+      },
+      {
+        "step": 3,
+        "text": "HTTP 401 INVALID_CHALLENGE: challenge đã bị hủy, mã đúng cũng không dùng được"
+      },
+      {
+        "step": 4,
+        "text": "HTTP 200: khách thật đăng nhập lại được bình thường (không khóa tài khoản vĩnh viễn)"
+      }
+    ],
+    "id": "TC-MFA-029"
+  },
+  {
+    "module": "Xác thực nâng cao (2FA, Google, phiên)",
+    "platform": "API",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Negative",
+    "technique": "Kinh nghiệm",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Smoke, Regression",
+    "noAutoReason": "",
+    "notes": "Chỉ callback thành công mới tiêu hao state và code (REQ-MFA-11).",
+    "level": "Senior",
+    "skills": "CSRF trong OAuth: state phải do server cấp, dùng một lần, gắn với code",
+    "catchesBugs": [
+      "B46"
+    ],
+    "title": "Kẻ tấn công ép nạn nhân đăng nhập vào tài khoản của mình - Gọi callback thiếu, sai hoặc lệch state - Mọi trường hợp bị từ chối",
+    "req": "REQ-MFA-09, REQ-MFA-11",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Lấy đường dẫn đồng ý: GET http://localhost:4000/api/v1/auth/oauth/google/url; lưu url vào {{gurl}}, state vào {{state}}",
+      "Gửi biểu mẫu ủy quyền: POST http://localhost:4000/mock-google/authorize (application/x-www-form-urlencoded) với đủ các tham số trong {{gurl}} (client_id, redirect_uri, response_type, scope, state) cộng decision=allow, email, name, verified=1 (bỏ trường verified để mô phỏng email chưa xác minh); đọc code và state ở header Location của phản hồi 302"
+    ],
+    "steps": [
+      "Ủy quyền xong có code; gọi callback chỉ với code, không có state",
+      "Gọi callback với code và state \"tu-nghi-ra-12345\"",
+      "Lấy một url mới (state thứ hai), rồi gọi callback với code cũ nhưng state mới",
+      "Gọi callback với đúng cặp code và state ban đầu"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "HTTP 400, error.code INVALID_OAUTH_STATE, message \"Thiếu tham số state\""
+      },
+      {
+        "step": 2,
+        "text": "HTTP 400 INVALID_OAUTH_STATE"
+      },
+      {
+        "step": 3,
+        "text": "HTTP 400 INVALID_OAUTH_STATE (code gắn với state đã khởi tạo)"
+      },
+      {
+        "step": 4,
+        "text": "HTTP 200: các lần bị từ chối ở bước 1 đến 3 không làm hỏng state và code hợp lệ"
+      }
+    ],
+    "id": "TC-MFA-030"
+  },
+  {
+    "module": "Xác thực nâng cao (2FA, Google, phiên)",
+    "platform": "API",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Negative",
+    "technique": "Kinh nghiệm",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Smoke, Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Senior",
+    "skills": "Chiếm tài khoản qua liên kết danh tính",
+    "catchesBugs": [
+      "B47"
+    ],
+    "title": "Kẻ tấn công đăng ký email của nạn nhân trên nhà cung cấp ngoài - Đăng nhập bằng email đó chưa xác minh - Không vào được tài khoản của nạn nhân",
+    "req": "REQ-MFA-12",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Lấy đường dẫn đồng ý: GET http://localhost:4000/api/v1/auth/oauth/google/url; lưu url vào {{gurl}}, state vào {{state}}",
+      "Gửi biểu mẫu ủy quyền: POST http://localhost:4000/mock-google/authorize (application/x-www-form-urlencoded) với đủ các tham số trong {{gurl}} (client_id, redirect_uri, response_type, scope, state) cộng decision=allow, email, name, verified=1 (bỏ trường verified để mô phỏng email chưa xác minh); đọc code và state ở header Location của phản hồi 302"
+    ],
+    "steps": [
+      "Ủy quyền với email=customer03@shopqa.test, name=\"Kẻ Tấn Công\", không gửi verified; gọi callback",
+      "Gọi POST /auth/login với customer03@shopqa.test / Customer@123",
+      "SELECT user_id, email FROM oauth_identities WHERE email='customer03@shopqa.test'"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "HTTP 403 OAUTH_EMAIL_NOT_VERIFIED, không có accessToken"
+      },
+      {
+        "step": 2,
+        "text": "HTTP 200, chủ thật vẫn đăng nhập được, tài khoản không đổi"
+      },
+      {
+        "step": 3,
+        "text": "Không có dòng nào"
+      }
+    ],
+    "id": "TC-MFA-031"
+  },
+  {
+    "module": "Xác thực nâng cao (2FA, Google, phiên)",
+    "platform": "Web",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Negative",
+    "technique": "Kinh nghiệm",
+    "automation": "Manual",
+    "layer": "",
+    "suite": "Regression",
+    "noAutoReason": "Cần kiểm tra thủ công trang HTML trên trình duyệt; phần API của lỗi đã có script auth-attacks.mjs",
+    "notes": "",
+    "level": "Senior",
+    "skills": "Open redirect, so khớp tuyệt đối redirect_uri",
+    "catchesBugs": [
+      "B49"
+    ],
+    "title": "Kẻ tấn công dựng liên kết ủy quyền giả - Mở trang MockGoogle với redirect_uri chỉ trùng tiền tố hoặc tên miền khác - Bị từ chối 400",
+    "req": "REQ-MFA-10",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Lấy đường dẫn đồng ý: GET http://localhost:4000/api/v1/auth/oauth/google/url; lưu url vào {{gurl}}, state vào {{state}}"
+    ],
+    "steps": [
+      "Trên {{gurl}} đổi redirect_uri thành http://localhost:3000.evil.test/oauth/callback rồi mở bằng GET",
+      "Đổi redirect_uri thành https://evil.test/cb",
+      "Đổi redirect_uri thành http://localhost:3000/oauth/callback/ (thêm dấu gạch cuối)",
+      "Đổi client_id thành khác rồi mở",
+      "Dùng đúng {{gurl}} gốc"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "HTTP 400, trang lỗi \"Yêu cầu không hợp lệ: redirect_uri không nằm trong danh sách được phép\", không có biểu mẫu"
+      },
+      {
+        "step": 2,
+        "text": "HTTP 400 cùng thông báo"
+      },
+      {
+        "step": 3,
+        "text": "HTTP 400 cùng thông báo (khớp tuyệt đối, không khớp gần đúng)"
+      },
+      {
+        "step": 4,
+        "text": "HTTP 400, \"Yêu cầu không hợp lệ: client_id không hợp lệ\""
+      },
+      {
+        "step": 5,
+        "text": "HTTP 200, có biểu mẫu với nút Cho phép"
+      }
+    ],
+    "id": "TC-MFA-032"
+  },
+  {
+    "module": "Xác thực nâng cao (2FA, Google, phiên)",
+    "platform": "API",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Negative",
+    "technique": "Kinh nghiệm",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Smoke, Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Senior",
+    "skills": "Phát hiện dùng lại token (token reuse detection)",
+    "catchesBugs": [
+      "B50"
+    ],
+    "title": "Kẻ trộm dùng lại refresh token cũ - Người dùng thật đã refresh rồi - Mọi phiên của người đó bị thu hồi kể cả token mới nhất",
+    "req": "REQ-MFA-15, REQ-AUTH-17",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Tạo khách mới chưa bật 2FA: POST http://localhost:4000/api/v1/test/users (header X-Test-Key: qa-secret-key) body {\"email\":\"plain01@shopqa.test\",\"fullName\":\"Khách Thường\"}; lưu accessToken vào {{tok}}; mật khẩu Customer@123",
+      "Đăng nhập lấy {{r0}}"
+    ],
+    "steps": [
+      "Người dùng thật: POST /auth/refresh với {{r0}}, lưu refreshToken mới {{r1}}",
+      "Kẻ trộm: POST /auth/refresh với {{r0}} (đã luân phiên)",
+      "Người dùng thật: POST /auth/refresh với {{r1}}",
+      "GET /auth/sessions bằng access token của người dùng"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "HTTP 200"
+      },
+      {
+        "step": 2,
+        "text": "HTTP 401 INVALID_REFRESH_TOKEN"
+      },
+      {
+        "step": 3,
+        "text": "HTTP 401 INVALID_REFRESH_TOKEN: hệ thống coi là bị lộ và thu hồi toàn bộ phiên"
+      },
+      {
+        "step": 4,
+        "text": "items rỗng, không còn phiên hoạt động nào"
+      }
+    ],
+    "id": "TC-MFA-033"
+  },
+  {
+    "module": "Xác thực nâng cao (2FA, Google, phiên)",
+    "platform": "API",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Negative",
+    "technique": "Kinh nghiệm",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Senior",
+    "skills": "IDOR trên tài nguyên theo người dùng",
+    "catchesBugs": [],
+    "title": "Khách A thử thu hồi phiên của khách B - Gọi DELETE với id phiên của B - Nhận 404 và phiên của B còn nguyên",
+    "req": "REQ-MFA-15",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Hai khách riêng A và B (POST /test/users), mỗi khách có token và một phiên",
+      "Lấy id phiên của B bằng GET /auth/sessions với token của B"
+    ],
+    "steps": [
+      "Với token của A: DELETE /auth/sessions/<id của B>",
+      "Với token của B: GET /auth/sessions",
+      "Với token của B: POST /auth/refresh bằng refresh token của B"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "HTTP 404 NOT_FOUND (không lộ rằng phiên đó tồn tại)"
+      },
+      {
+        "step": 2,
+        "text": "Phiên của B vẫn có trong danh sách"
+      },
+      {
+        "step": 3,
+        "text": "HTTP 200"
+      }
+    ],
+    "id": "TC-MFA-034"
+  },
+  {
+    "module": "Xác thực nâng cao (2FA, Google, phiên)",
+    "platform": "API",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Edge case",
+    "technique": "Kinh nghiệm",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Senior",
+    "skills": "Hai tính năng giao nhau: OAuth và 2FA",
+    "catchesBugs": [],
+    "title": "Khách đăng nhập Google vào tài khoản đã bật 2FA - Hoàn tất callback rồi nhập mã - Vẫn phải qua bước hai trước khi nhận token",
+    "req": "REQ-MFA-12, REQ-MFA-05",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Tạo khách mới đã bật sẵn 2FA: POST http://localhost:4000/api/v1/test/users (header X-Test-Key: qa-secret-key) body {\"email\":\"tfag@gmail.test\",\"fullName\":\"Khách Hai Bước\",\"twoFactor\":true}; lưu twoFactor.recoveryCodes vào {{rc}}; mật khẩu mặc định Customer@123",
+      "Lấy đường dẫn đồng ý: GET http://localhost:4000/api/v1/auth/oauth/google/url; lưu url vào {{gurl}}, state vào {{state}}",
+      "Gửi biểu mẫu ủy quyền: POST http://localhost:4000/mock-google/authorize (application/x-www-form-urlencoded) với đủ các tham số trong {{gurl}} (client_id, redirect_uri, response_type, scope, state) cộng decision=allow, email, name, verified=1 (bỏ trường verified để mô phỏng email chưa xác minh); đọc code và state ở header Location của phản hồi 302"
+    ],
+    "steps": [
+      "Ủy quyền với email=tfag@gmail.test, verified=1; gọi callback",
+      "POST /auth/2fa/verify với challengeToken vừa nhận và mã TOTP đúng"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "HTTP 200; twoFactorRequired true, có challengeToken, oauth.linked true; không có accessToken"
+      },
+      {
+        "step": 2,
+        "text": "HTTP 200, có token"
+      }
+    ],
+    "id": "TC-MFA-035"
+  },
+  {
+    "module": "Xác thực nâng cao (2FA, Google, phiên)",
+    "platform": "API",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Negative",
+    "technique": "Kinh nghiệm",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Senior",
+    "skills": "Kiểm tra rò rỉ dữ liệu bí mật ở cả API và DB",
+    "catchesBugs": [],
+    "title": "Quản trị viên kiểm tra rò rỉ dữ liệu nhạy cảm - Đọc phản hồi API và truy vấn DB bằng user chỉ đọc - Không thấy khóa 2FA, mã khôi phục, challenge",
+    "req": "REQ-MFA-20",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Tạo khách mới đã bật sẵn 2FA: POST http://localhost:4000/api/v1/test/users (header X-Test-Key: qa-secret-key) body {\"email\":\"tfa01@shopqa.test\",\"fullName\":\"Khách Hai Bước\",\"twoFactor\":true}; lưu twoFactor.recoveryCodes vào {{rc}}; mật khẩu mặc định Customer@123",
+      "Kết nối được DB shopqa (localhost:5432) bằng user chỉ đọc qa_readonly / Readonly@123 (Adminer http://localhost:8080 hoặc DBeaver)",
+      "Đăng nhập admin, lưu {{tokenA}}"
+    ],
+    "steps": [
+      "Tìm kiếm trong phản hồi GET /users/me, GET /admin/users?q=tfa01, GET /auth/security, GET /auth/sessions chuỗi secret của tfa01 và các mã trong {{rc}}",
+      "Kết nối DB bằng qa_readonly và chạy SELECT * FROM user_two_factor; SELECT * FROM recovery_codes; SELECT * FROM auth_challenges; SELECT * FROM oauth_states; SELECT * FROM oauth_codes",
+      "Chạy SELECT provider, subject, email FROM oauth_identities"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "Không phản hồi nào chứa secret, mã khôi phục hay challengeToken; user chỉ có cờ twoFactorEnabled"
+      },
+      {
+        "step": 2,
+        "text": "Cả 5 truy vấn bị từ chối quyền (permission denied)"
+      },
+      {
+        "step": 3,
+        "text": "Truy vấn thành công (bảng này cho phép đọc)"
+      }
+    ],
+    "id": "TC-MFA-036"
+  },
+  {
+    "module": "Xác thực nâng cao (2FA, Google, phiên)",
+    "platform": "API",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Edge case",
+    "technique": "Bảng quyết định",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Senior",
+    "skills": "Trạng thái đặc biệt: tài khoản không có mật khẩu",
+    "catchesBugs": [],
+    "title": "Khách tạo qua Google chưa có mật khẩu - Bật rồi tắt 2FA, đặt mật khẩu bằng quên mật khẩu - Không cần mật khẩu khi chưa có, rồi đăng nhập bằng mật khẩu được",
+    "req": "REQ-MFA-08, REQ-MFA-13",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Lấy đường dẫn đồng ý: GET http://localhost:4000/api/v1/auth/oauth/google/url; lưu url vào {{gurl}}, state vào {{state}}",
+      "Gửi biểu mẫu ủy quyền: POST http://localhost:4000/mock-google/authorize (application/x-www-form-urlencoded) với đủ các tham số trong {{gurl}} (client_id, redirect_uri, response_type, scope, state) cộng decision=allow, email, name, verified=1 (bỏ trường verified để mô phỏng email chưa xác minh); đọc code và state ở header Location của phản hồi 302"
+    ],
+    "steps": [
+      "Đăng nhập Google với email=nopw01@gmail.test, verified=1, lưu accessToken",
+      "POST /auth/2fa/setup; POST /auth/2fa/enable với mã TOTP đúng",
+      "POST /auth/2fa/disable body chỉ có {\"code\":\"<TOTP bước kế tiếp>\"} (không có password)",
+      "POST /auth/forgot-password body {\"email\":\"nopw01@gmail.test\"}; mở thư trong Mailpit; đặt mật khẩu mới Moi@12345 qua liên kết",
+      "POST /auth/login với email đó và Moi@12345",
+      "GET /auth/security"
+    ],
+    "expected": [
+      {
+        "step": 2,
+        "text": "Bật thành công không cần mật khẩu"
+      },
+      {
+        "step": 3,
+        "text": "HTTP 200 tắt được mà không cần password"
+      },
+      {
+        "step": 4,
+        "text": "Đặt lại mật khẩu thành công"
+      },
+      {
+        "step": 5,
+        "text": "HTTP 200 có token"
+      },
+      {
+        "step": 6,
+        "text": "oauthIdentities vẫn có Google (đăng nhập bằng cả hai cách)"
+      }
+    ],
+    "id": "TC-MFA-037"
+  },
+  {
+    "module": "Xác thực nâng cao (2FA, Google, phiên)",
+    "platform": "API",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Edge case",
+    "technique": "Kinh nghiệm",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "Có script mẫu: node scripts/race/auth-attacks.mjs --only refresh",
+    "level": "Lead",
+    "skills": "Race condition ở luân phiên token; phân biệt lỗi chỉ lộ khi chạy song song",
+    "catchesBugs": [
+      "B48"
+    ],
+    "title": "Kẻ tấn công bắn đồng thời nhiều yêu cầu refresh với cùng một token - 8 yêu cầu cùng lúc - Chỉ một yêu cầu thành công, phiên không bị nhân bản",
+    "req": "REQ-MFA-15, REQ-AUTH-17",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Tạo khách mới chưa bật 2FA: POST http://localhost:4000/api/v1/test/users (header X-Test-Key: qa-secret-key) body {\"email\":\"plain01@shopqa.test\",\"fullName\":\"Khách Thường\"}; lưu accessToken vào {{tok}}; mật khẩu Customer@123",
+      "Đăng nhập lấy {{r0}}",
+      "Có công cụ bắn song song (Postman Runner, k6 hoặc script Node)",
+      "Kết nối được DB shopqa (localhost:5432) bằng user chỉ đọc qa_readonly / Readonly@123 (Adminer http://localhost:8080 hoặc DBeaver)"
+    ],
+    "steps": [
+      "Bắn đồng thời 8 yêu cầu POST /auth/refresh với cùng refreshToken {{r0}}",
+      "Đếm số phản hồi 200 và 401",
+      "GET /auth/sessions bằng accessToken ban đầu và đếm số phiên",
+      "SELECT count(*) FROM refresh_tokens WHERE user_id=<id> AND revoked_at IS NULL"
+    ],
+    "expected": [
+      {
+        "step": 2,
+        "text": "Đúng 1 phản hồi 200, 7 phản hồi 401 INVALID_REFRESH_TOKEN; không yêu cầu nào 500"
+      },
+      {
+        "step": 3,
+        "text": "Số phiên không tăng so với trước khi bắn"
+      },
+      {
+        "step": 4,
+        "text": "Chỉ có 1 refresh token chưa thu hồi cho phiên đó"
+      }
+    ],
+    "id": "TC-MFA-038"
+  },
+  {
+    "module": "Xác thực nâng cao (2FA, Google, phiên)",
+    "platform": "API",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Edge case",
+    "technique": "Kinh nghiệm",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Lead",
+    "skills": "Dùng một lần phải đúng cả khi chạy song song",
+    "catchesBugs": [],
+    "title": "Kẻ tấn công gửi song song cùng một mã khôi phục từ nhiều challenge - 5 yêu cầu cùng lúc - Chỉ một yêu cầu thành công",
+    "req": "REQ-MFA-07",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Tạo khách mới đã bật sẵn 2FA: POST http://localhost:4000/api/v1/test/users (header X-Test-Key: qa-secret-key) body {\"email\":\"tfa01@shopqa.test\",\"fullName\":\"Khách Hai Bước\",\"twoFactor\":true}; lưu twoFactor.recoveryCodes vào {{rc}}; mật khẩu mặc định Customer@123",
+      "Đăng nhập bước 1 năm lần để có 5 challengeToken khác nhau",
+      "Có công cụ bắn song song"
+    ],
+    "steps": [
+      "Bắn đồng thời 5 yêu cầu POST /auth/2fa/verify, mỗi yêu cầu một challengeToken, cùng một recoveryCode (mã đầu tiên của {{rc}})",
+      "GET /auth/security bằng token của yêu cầu thành công"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "Đúng 1 phản hồi 200 và 4 phản hồi 401 INVALID_TWO_FACTOR_CODE"
+      },
+      {
+        "step": 2,
+        "text": "recoveryCodesRemaining là 9"
+      }
+    ],
+    "id": "TC-MFA-039"
+  },
+  {
+    "module": "Xác thực nâng cao (2FA, Google, phiên)",
+    "platform": "API",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Kinh nghiệm",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Lead",
+    "skills": "Dùng script tấn công làm bộ kiểm thử hồi quy bảo mật; đối chiếu từng lỗi",
+    "catchesBugs": [
+      "B43",
+      "B44",
+      "B45",
+      "B46",
+      "B47",
+      "B48",
+      "B49",
+      "B50"
+    ],
+    "title": "Tester chạy kịch bản tấn công tổng hợp - Chạy script auth-attacks lần lượt khi tắt và khi bật chế độ lỗi - Mọi đòn bị chặn khi tắt, báo đúng đòn lọt qua khi bật lỗi tương ứng",
+    "req": "REQ-MFA-05, REQ-MFA-06, REQ-MFA-07, REQ-MFA-10, REQ-MFA-11, REQ-MFA-12, REQ-MFA-15",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Node 18 trở lên; ở thư mục gốc dự án"
+    ],
+    "steps": [
+      "Tắt bug mode (PUT /test/bugs body {\"mode\":\"off\"}); chạy node scripts/race/auth-attacks.mjs",
+      "Bật lần lượt từng lỗi trong nhóm xác thực nâng cao (body {\"mode\":\"off\",\"enable\":[\"<mã lỗi>\"]}, mã lấy dần từ danh sách đáp án); chạy lại script sau mỗi lần bật",
+      "Bật toàn bộ (PUT /test/bugs body {\"mode\":\"on\"}); chạy lại script",
+      "Trả bug mode về off"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "8 dòng đều \"AN TOÀN\""
+      },
+      {
+        "step": 2,
+        "text": "Chỉ đòn tương ứng với lỗi đã bật đổi thành \"LỌT QUA\" (ví dụ đòn đoán mã không giới hạn), các dòng khác vẫn AN TOÀN"
+      },
+      {
+        "step": 3,
+        "text": "Cả 8 dòng \"LỌT QUA\""
+      }
+    ],
+    "id": "TC-MFA-040"
+  },
+  {
+    "module": "Xác thực nâng cao (2FA, Google, phiên)",
+    "platform": "Web",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Use case",
+    "automation": "Cần tự động hóa",
+    "layer": "E2E",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "Cờ twoFactorEnabled ở Header và /users/me phải đổi theo từng bước.",
+    "level": "Lead",
+    "skills": "Luồng end-to-end qua giao diện; lấy mã TOTP qua API hỗ trợ test",
+    "catchesBugs": [],
+    "title": "Khách đi hết vòng đời xác thực nâng cao - Bật 2FA, đăng xuất, đăng nhập bằng mã, dùng mã khôi phục, tạo lại mã, thu hồi phiên, tắt 2FA - Mọi trạng thái nhất quán ở mỗi bước",
+    "req": "REQ-MFA-01, REQ-MFA-02, REQ-MFA-03, REQ-MFA-04, REQ-MFA-05, REQ-MFA-07, REQ-MFA-08, REQ-MFA-15",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Tạo khách mới chưa bật 2FA: POST http://localhost:4000/api/v1/test/users (header X-Test-Key: qa-secret-key) body {\"email\":\"plain01@shopqa.test\",\"fullName\":\"Khách Thường\"}; lưu accessToken vào {{tok}}; mật khẩu Customer@123",
+      "Công cụ tự động hóa giao diện (Playwright hoặc Cypress) lấy được mã TOTP từ GET /test/users/<email>/totp"
+    ],
+    "steps": [
+      "Đăng nhập plain01@shopqa.test, vào Tài khoản > Bảo mật, bật 2FA bằng mã TOTP; lưu 10 mã khôi phục",
+      "Đăng xuất; đăng nhập lại bằng mật khẩu rồi mã TOTP của bước kế tiếp (offset=1)",
+      "Đăng xuất; đăng nhập lại bằng mật khẩu rồi chọn \"Dùng mã khôi phục\" và nhập một mã",
+      "Vào tab Bảo mật, kiểm tra số mã khôi phục còn lại; nhấn \"Tạo lại mã khôi phục\" với mật khẩu và mã khôi phục khác",
+      "Đăng nhập thêm ở một cửa sổ ẩn danh; ở cửa sổ đầu nhấn \"Đăng xuất phiên này\" cho phiên mới",
+      "Nhấn \"Tắt xác thực hai bước\" với mật khẩu và một mã khôi phục",
+      "Đăng xuất rồi đăng nhập chỉ bằng mật khẩu"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "Trạng thái \"Đang bật · Còn 10 mã khôi phục\""
+      },
+      {
+        "step": 2,
+        "text": "Đăng nhập thành công sau bước hai"
+      },
+      {
+        "step": 3,
+        "text": "Đăng nhập thành công, số mã còn lại là 9"
+      },
+      {
+        "step": 4,
+        "text": "Trước khi tạo lại là 8 (đã dùng thêm một mã ở bước tạo lại), sau khi tạo lại là 10; mã cũ không còn dùng được"
+      },
+      {
+        "step": 5,
+        "text": "Cửa sổ ẩn danh mất phiên sau khi làm mới token; danh sách phiên còn một dòng"
+      },
+      {
+        "step": 6,
+        "text": "Trạng thái \"Chưa bật\", mã khôi phục bị xóa"
+      },
+      {
+        "step": 7,
+        "text": "Đăng nhập thẳng vào trang chủ, không hỏi mã"
+      }
+    ],
+    "id": "TC-MFA-041"
+  },
+  {
+    "module": "Xác thực nâng cao (2FA, Google, phiên)",
+    "platform": "API",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Negative",
+    "technique": "Kinh nghiệm",
+    "automation": "Manual",
+    "layer": "",
+    "suite": "Regression",
+    "noAutoReason": "Bài tập phân tích và viết báo cáo, không có kết quả pass hoặc fail để tự động hóa",
+    "notes": "",
+    "level": "Lead",
+    "skills": "Tư duy kẻ tấn công, kết nối nhiều lỗi thành một chuỗi",
+    "catchesBugs": [],
+    "title": "Hệ thống nhiều lỗi bảo mật xuất hiện cùng lúc - Bật toàn bộ lỗi xác thực nâng cao rồi thử chiếm tài khoản từ đầu đến cuối - Tester vạch được chuỗi tấn công và đề xuất cách chặn",
+    "req": "REQ-MFA-05, REQ-MFA-06, REQ-MFA-11, REQ-MFA-12",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Bật toàn bộ chế độ lỗi: PUT /test/bugs body {\"mode\":\"on\"}"
+    ],
+    "steps": [
+      "Giả sử bạn là kẻ tấn công chỉ biết email của khách customer04@shopqa.test; tìm cách vào tài khoản bằng luồng Google",
+      "Giả sử bạn có mật khẩu của một khách đã bật 2FA; tìm cách vượt bước hai",
+      "Viết báo cáo: chuỗi tấn công, mức Severity và Priority, các lỗi liên quan, đề xuất sửa cho từng mắt xích"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "Tester chỉ ra: email Google chưa xác minh vẫn liên kết được vào tài khoản có sẵn và nhận token (chiếm tài khoản không cần mật khẩu)"
+      },
+      {
+        "step": 2,
+        "text": "Tester chỉ ra: thử mã không giới hạn trên một challenge, hoặc dùng lại mã đã lộ"
+      },
+      {
+        "step": 3,
+        "text": "Báo cáo nêu rõ từng lỗi, mức nghiêm trọng cao, cách chặn (so khớp email đã xác minh, giới hạn 5 lần, mã dùng một lần)"
+      }
+    ],
+    "id": "TC-MFA-042"
+  }
+]

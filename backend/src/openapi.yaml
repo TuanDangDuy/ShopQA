@@ -146,6 +146,8 @@ tags:
     description: Khách yêu cầu trả hàng và nhận hoàn tiền (REQ-RET-01..07, 13)
   - name: Admin - Returns
     description: staff/admin duyệt, nhận hàng, hoàn tiền; admin thử lại hoàn tiền (REQ-RET-08..11)
+  - name: Auth - Nâng cao
+    description: 2FA TOTP, đăng nhập Google (MockGoogle), phiên và refresh token (REQ-MFA-01..16)
   - name: Flash Sale
     description: Flash sale và tồn kho giới hạn - phần công khai (REQ-FLS-09)
   - name: Admin - Flash Sale
@@ -428,6 +430,7 @@ paths:
         3. Sai mật khẩu: lần 1–4 → 401; lần thứ **5 liên tiếp** → 423 và khóa **15 phút** (REQ-AUTH-13).
         4. Đúng mật khẩu nhưng tài khoản bị admin khóa → 403 `ACCOUNT_BLOCKED` (REQ-AUTH-14).
         5. Thành công → bộ đếm sai về 0, cập nhật `last_login_at`.
+        6. Tài khoản đã bật 2FA (REQ-MFA-04): chưa cấp token, trả 200 `{twoFactorRequired:true, challengeToken, expiresIn:300}`; hoàn tất bằng `POST /auth/2fa/verify`.
 
         Tài khoản chưa xác thực email vẫn đăng nhập được (`user.emailVerified=false`, REQ-AUTH-15). Mở khóa nhanh khi test: `POST /api/v1/test/users/{email}/unlock`. Rate limit riêng 30 request/phút/IP.
       security: []
@@ -465,7 +468,9 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/AuthSession"
+                oneOf:
+                  - $ref: "#/components/schemas/AuthSession"
+                  - $ref: "#/components/schemas/TwoFactorChallenge"
               example:
                 accessToken: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOjMsImVtYWlsIjoiY3VzdG9tZXIwMUBzaG9wcWEudGVzdCIsInJvbGUiOiJjdXN0b21lciJ9.signature
                 refreshToken: 9f2c4e6a8b0d1f3e5a7c9e1b3d5f7a9c2e4f6a8b0c1d3e5f7a9b1c3d5e7f9a0b2c4d6e8f0a1b3c5d7e9f1a2b4c6d8
@@ -6552,6 +6557,370 @@ paths:
           $ref: "#/components/responses/RateLimited"
         "500":
           $ref: "#/components/responses/InternalError"
+  /api/v1/auth/2fa/setup:
+    post:
+      tags: ["Auth - Nâng cao"]
+      summary: "Thiết lập 2FA: tạo khóa bí mật"
+      operationId: twoFactorSetup
+      description: |-
+        **Quyền:** đã đăng nhập. REQ-MFA-01.
+
+        Tạo khóa TOTP mới (base32, 32 ký tự) và trả `otpauthUrl`. Chưa bật cho tới khi gọi `/auth/2fa/enable`. Gọi lại khi chưa bật sẽ thay khóa. Đã bật → 409 `TWO_FACTOR_ALREADY_ENABLED`.
+      security: [{bearerAuth: []}]
+      responses:
+        "200":
+          description: Khóa bí mật
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TwoFactorSetup"
+        "409":
+          description: "TWO_FACTOR_ALREADY_ENABLED"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+  /api/v1/auth/2fa/enable:
+    post:
+      tags: ["Auth - Nâng cao"]
+      summary: Xác nhận mã và bật 2FA
+      operationId: twoFactorEnable
+      description: |-
+        **Quyền:** đã đăng nhập. REQ-MFA-02, 03.
+
+        Mã đúng 6 chữ số của bước hiện tại hoặc kề bên. Thành công trả **10 mã khôi phục, chỉ hiện một lần**. Lỗi: 400 `INVALID_TWO_FACTOR_CODE`, 409 `TWO_FACTOR_NOT_SETUP`, 409 `TWO_FACTOR_ALREADY_ENABLED`.
+      security: [{bearerAuth: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TwoFactorCodeRequest"
+      responses:
+        "200":
+          description: Đã bật
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RecoveryCodesResponse"
+        "400":
+          description: "Sai định dạng hoặc sai mã"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: "Chưa setup hoặc đã bật"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+  /api/v1/auth/2fa/disable:
+    post:
+      tags: ["Auth - Nâng cao"]
+      summary: Tắt 2FA
+      operationId: twoFactorDisable
+      description: |-
+        **Quyền:** đã đăng nhập. REQ-MFA-08.
+
+        Cần mật khẩu hiện tại (trừ tài khoản chưa có mật khẩu) và **một** trong `code` hoặc `recoveryCode`. Lỗi: 400 `WRONG_PASSWORD`, 400 `INVALID_TWO_FACTOR_CODE`, 409 `TWO_FACTOR_NOT_ENABLED`. Gửi email thông báo.
+      security: [{bearerAuth: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TwoFactorManageRequest"
+      responses:
+        "200":
+          description: Đã tắt
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+        "400":
+          description: "Dữ liệu sai, sai mật khẩu hoặc sai mã"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: "TWO_FACTOR_NOT_ENABLED"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+  /api/v1/auth/2fa/recovery-codes:
+    post:
+      tags: ["Auth - Nâng cao"]
+      summary: Tạo lại mã khôi phục
+      operationId: twoFactorRegenerate
+      description: |-
+        **Quyền:** đã đăng nhập. REQ-MFA-03, 08.
+
+        Cùng điều kiện với tắt 2FA. Bộ mã cũ mất hiệu lực hoàn toàn.
+      security: [{bearerAuth: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TwoFactorManageRequest"
+      responses:
+        "200":
+          description: Bộ mã mới
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RecoveryCodesResponse"
+        "400":
+          description: "Dữ liệu sai, sai mật khẩu hoặc sai mã"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: "TWO_FACTOR_NOT_ENABLED"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+  /api/v1/auth/2fa/verify:
+    post:
+      tags: ["Auth - Nâng cao"]
+      summary: Đăng nhập bước hai (mã TOTP hoặc mã khôi phục)
+      operationId: twoFactorVerify
+      description: |-
+        **Quyền:** công khai (cần `challengeToken` từ bước một). REQ-MFA-05..07.
+
+        `challengeToken` dùng một lần, hết hạn sau 300 giây. Sai mã: 401 `INVALID_TWO_FACTOR_CODE`; sai lần thứ 5: **423 `TWO_FACTOR_LOCKED`** và challenge bị hủy; challenge sai/hết hạn/đã dùng: 401 `INVALID_CHALLENGE`; user bị khóa: 403 `ACCOUNT_BLOCKED`.
+
+        Mỗi mã TOTP chỉ dùng một lần, nhận bước hiện tại và ±1.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TwoFactorVerifyRequest"
+      responses:
+        "200":
+          description: Đăng nhập thành công
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TwoFactorLoginResponse"
+        "400":
+          description: "Dữ liệu sai"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: "INVALID_CHALLENGE hoặc INVALID_TWO_FACTOR_CODE"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: "ACCOUNT_BLOCKED"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "423":
+          description: "TWO_FACTOR_LOCKED"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /api/v1/auth/security:
+    get:
+      tags: ["Auth - Nâng cao"]
+      summary: Tổng quan bảo mật tài khoản
+      operationId: getSecurity
+      description: |-
+        **Quyền:** đã đăng nhập. REQ-MFA-08.
+
+        Trạng thái 2FA, số mã khôi phục còn lại, có mật khẩu hay không và các danh tính OAuth đã liên kết.
+      security: [{bearerAuth: []}]
+      responses:
+        "200":
+          description: Tổng quan
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SecurityOverview"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+  /api/v1/auth/sessions:
+    get:
+      tags: ["Auth - Nâng cao"]
+      summary: Danh sách phiên đăng nhập
+      operationId: listSessions
+      description: |-
+        **Quyền:** đã đăng nhập. REQ-MFA-14.
+
+        Mỗi lần đăng nhập là một phiên; refresh luân phiên vẫn thuộc cùng phiên. `current` đánh dấu phiên của access token đang dùng (claim `sid`).
+      security: [{bearerAuth: []}]
+      responses:
+        "200":
+          description: Danh sách phiên
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SessionList"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+  /api/v1/auth/sessions/{id}:
+    delete:
+      tags: ["Auth - Nâng cao"]
+      summary: Thu hồi một phiên
+      operationId: revokeSession
+      description: |-
+        **Quyền:** đã đăng nhập. REQ-MFA-15.
+
+        Chỉ thu hồi được phiên của chính mình; phiên người khác hoặc đã thu hồi → 404; `id` không phải UUID → 400. Access token đã cấp vẫn dùng được tới khi hết hạn.
+      security: [{bearerAuth: []}]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: {type: string, format: uuid}
+      responses:
+        "204":
+          description: Đã thu hồi
+        "400":
+          description: "id sai định dạng"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: "Không tìm thấy phiên"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+  /api/v1/auth/logout-all:
+    post:
+      tags: ["Auth - Nâng cao"]
+      summary: Đăng xuất mọi thiết bị
+      operationId: logoutAll
+      description: |-
+        **Quyền:** đã đăng nhập. REQ-MFA-15.
+
+        Thu hồi mọi refresh token của user (kể cả phiên hiện tại).
+      security: [{bearerAuth: []}]
+      responses:
+        "204":
+          description: Đã đăng xuất
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+  /api/v1/auth/oauth/google/url:
+    get:
+      tags: ["Auth - Nâng cao"]
+      summary: Lấy đường dẫn đăng nhập Google (MockGoogle)
+      operationId: oauthGoogleUrl
+      description: |-
+        **Quyền:** công khai. REQ-MFA-09.
+
+        Tạo `state` ngẫu nhiên dùng một lần (10 phút) và trả `url` tới `/mock-google/authorize`. Sau khi "Cho phép", trình duyệt được chuyển về `redirect_uri` (http://localhost:3000/oauth/callback) kèm `code` và `state`.
+      security: []
+      responses:
+        "200":
+          description: Đường dẫn
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OAuthUrl"
+  /api/v1/auth/oauth/google/callback:
+    post:
+      tags: ["Auth - Nâng cao"]
+      summary: Hoàn tất đăng nhập Google
+      operationId: oauthGoogleCallback
+      description: |-
+        **Quyền:** công khai. REQ-MFA-11..13.
+
+        - `state` thiếu, lạ, đã dùng, hết hạn hoặc lệch với `code` → 400 `INVALID_OAUTH_STATE`.
+        - `code` sai, đã dùng hoặc hết hạn → 400 `INVALID_OAUTH_CODE`.
+        - Nhận diện theo `sub` của Google; email trùng tài khoản có sẵn thì **liên kết** (chỉ khi Google xác minh email), chưa có thì tạo mới (`passwordSet=false`).
+        - Email Google chưa xác minh → 403 `OAUTH_EMAIL_NOT_VERIFIED`; user bị khóa → 403 `ACCOUNT_BLOCKED`.
+        - User bật 2FA → 200 với `twoFactorRequired=true` và `challengeToken`, hoàn tất bằng `/auth/2fa/verify`.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OAuthCallbackRequest"
+      responses:
+        "200":
+          description: Đăng nhập thành công hoặc cần mã bước hai
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OAuthLoginResponse"
+        "400":
+          description: "INVALID_OAUTH_STATE hoặc INVALID_OAUTH_CODE"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: "OAUTH_EMAIL_NOT_VERIFIED hoặc ACCOUNT_BLOCKED"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /api/v1/test/users/{email}/totp:
+    get:
+      tags: [Test Support]
+      summary: Lấy mã TOTP hiện tại của user (thay app Authenticator)
+      operationId: testGetTotp
+      description: |-
+        **Quyền:** header `X-Test-Key` hợp lệ và `ENABLE_TEST_API=true`. REQ-MFA-16.
+
+        Trả mã của bước 30 giây hiện tại (hoặc lệch `offset` bước, từ -100 đến 100) cho user đã có khóa 2FA, kể cả mới setup chưa xác nhận. `offset` ngoài khoảng → 400; user chưa có khóa → 404.
+      security: [{testKey: []}]
+      parameters:
+        - name: email
+          in: path
+          required: true
+          schema: {type: string}
+        - name: offset
+          in: query
+          required: false
+          schema: {type: integer, minimum: -100, maximum: 100, default: 0}
+      responses:
+        "200":
+          description: Mã TOTP
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TotpCode"
+        "400":
+          description: "offset không hợp lệ"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: "User chưa có khóa 2FA"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
   /api/v1/test/users/{email}/unlock:
     post:
       tags: [Test Support]
@@ -7536,6 +7905,9 @@ components:
           type: string
           format: date-time
           nullable: true
+        twoFactorEnabled:
+          type: boolean
+          description: Đã bật xác thực hai bước (REQ-MFA-02)
         createdAt:
           type: string
           format: date-time
@@ -7589,6 +7961,129 @@ components:
           type: integer
           description: Số giây accessToken còn hiệu lực
           example: 900
+    TwoFactorSetup:
+      type: object
+      required: [secret, otpauthUrl, algorithm, digits, period]
+      properties:
+        secret: {type: string, example: JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP, description: Base32 32 ký tự}
+        otpauthUrl: {type: string, example: "otpauth://totp/ShopQA:a%40b.test?secret=JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP&issuer=ShopQA&algorithm=SHA1&digits=6&period=30"}
+        algorithm: {type: string, example: SHA1}
+        digits: {type: integer, example: 6}
+        period: {type: integer, example: 30}
+    TwoFactorCodeRequest:
+      type: object
+      required: [code]
+      properties:
+        code: {type: string, pattern: '^[0-9]{6}$', example: "123456"}
+    TwoFactorManageRequest:
+      type: object
+      properties:
+        password: {type: string, description: Bắt buộc nếu tài khoản có mật khẩu}
+        code: {type: string, pattern: '^[0-9]{6}$'}
+        recoveryCode: {type: string, example: AB3D-9XYZ, description: Không phân biệt hoa thường, bỏ qua dấu gạch}
+      description: Phải có đúng một trong `code` hoặc `recoveryCode`.
+    TwoFactorVerifyRequest:
+      type: object
+      required: [challengeToken]
+      properties:
+        challengeToken: {type: string}
+        code: {type: string, pattern: '^[0-9]{6}$'}
+        recoveryCode: {type: string}
+      description: Phải có đúng một trong `code` hoặc `recoveryCode`.
+    RecoveryCodesResponse:
+      type: object
+      required: [message, recoveryCodes]
+      properties:
+        message: {type: string}
+        recoveryCodes:
+          type: array
+          minItems: 10
+          maxItems: 10
+          items: {type: string, example: AB3D-9XYZ}
+    TwoFactorLoginResponse:
+      allOf:
+        - $ref: "#/components/schemas/AuthSession"
+        - type: object
+          required: [twoFactorMethod, recoveryCodesRemaining]
+          properties:
+            twoFactorMethod: {type: string, enum: [totp, recovery]}
+            recoveryCodesRemaining: {type: integer, minimum: 0}
+    TwoFactorChallenge:
+      type: object
+      required: [twoFactorRequired, challengeToken, expiresIn]
+      properties:
+        twoFactorRequired: {type: boolean, example: true}
+        challengeToken: {type: string}
+        expiresIn: {type: integer, example: 300}
+      description: Phản hồi của `POST /auth/login` (và callback OAuth) khi tài khoản bật 2FA; không có token.
+    SecurityOverview:
+      type: object
+      required: [twoFactorEnabled, recoveryCodesRemaining, passwordSet, oauthIdentities]
+      properties:
+        twoFactorEnabled: {type: boolean}
+        recoveryCodesRemaining: {type: integer, minimum: 0}
+        passwordSet: {type: boolean}
+        oauthIdentities:
+          type: array
+          items:
+            type: object
+            required: [provider, email, linkedAt]
+            properties:
+              provider: {type: string, example: google}
+              email: {type: string}
+              linkedAt: {type: string, format: date-time}
+    SessionList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            type: object
+            required: [id, userAgent, startedAt, lastActiveAt, current]
+            properties:
+              id: {type: string, format: uuid}
+              userAgent: {type: string, nullable: true}
+              startedAt: {type: string, format: date-time}
+              lastActiveAt: {type: string, format: date-time}
+              current: {type: boolean}
+    OAuthUrl:
+      type: object
+      required: [url, state]
+      properties:
+        url: {type: string, example: "http://localhost:4000/mock-google/authorize?client_id=shopqa-web&redirect_uri=http%3A%2F%2Flocalhost%3A3000%2Foauth%2Fcallback&response_type=code&scope=openid+email+profile&state=abc"}
+        state: {type: string}
+    OAuthCallbackRequest:
+      type: object
+      required: [code, state]
+      properties:
+        code: {type: string}
+        state: {type: string}
+    OAuthLoginResponse:
+      type: object
+      description: Hoặc `AuthSession` kèm `oauth`, hoặc `TwoFactorChallenge` kèm `oauth` khi user bật 2FA.
+      properties:
+        accessToken: {type: string}
+        refreshToken: {type: string}
+        user: {$ref: "#/components/schemas/User"}
+        twoFactorRequired: {type: boolean}
+        challengeToken: {type: string}
+        expiresIn: {type: integer}
+        oauth:
+          type: object
+          required: [provider, isNewUser, linked]
+          properties:
+            provider: {type: string, example: google}
+            isNewUser: {type: boolean}
+            linked: {type: boolean}
+    TotpCode:
+      type: object
+      required: [code, step, offset, expiresInSeconds]
+      properties:
+        code: {type: string, example: "287082"}
+        step: {type: integer}
+        offset: {type: integer}
+        expiresInSeconds: {type: integer, nullable: true}
     AuthSession:
       allOf:
         - $ref: "#/components/schemas/TokenPair"
@@ -9354,6 +9849,10 @@ components:
           type: boolean
           description: Đã xác thực email chưa (mặc định true)
           default: true
+        twoFactor:
+          type: boolean
+          description: Tạo sẵn 2FA đã bật; phản hồi có `twoFactor.secret`, `otpauthUrl`, `recoveryCodes` (REQ-MFA-16)
+          default: false
     TestUserResult:
       allOf:
         - $ref: "#/components/schemas/TokenPair"

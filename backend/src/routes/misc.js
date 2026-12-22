@@ -15,6 +15,8 @@ import { getOrCreateCart } from './cart.js';
 import { buildEvent, sendWebhook } from '../mockpay/sender.js';
 import { resetDatabase } from '../db/reset.js';
 import bcrypt from 'bcryptjs';
+import { PERIOD, generateSecret, otpauthUrl, stepAt, totpAtStep } from '../utils/totp.js';
+import { newRecoveryCodes, storeRecoveryCodes } from '../services/mfa.js';
 
 const r = asyncRouter();
 const started = new Date();
@@ -217,6 +219,7 @@ r.post(
       fullName: z.string().trim().min(2).max(50).default('Người Dùng Test'),
       role: z.enum(['customer', 'staff', 'admin']).default('customer'),
       verified: z.boolean().default(true),
+      twoFactor: z.boolean().default(false),
     })
   ),
   async (req, res) => {
@@ -232,10 +235,34 @@ r.post(
         throw err;
       })
     ).rows[0];
+    let twoFactor;
+    if (b.twoFactor) {
+      // Tạo sẵn user đã bật 2FA: trả secret và mã khôi phục để test luồng đăng nhập hai bước
+      const secret = generateSecret();
+      const codes = newRecoveryCodes();
+      await query('INSERT INTO user_two_factor(user_id, secret, confirmed_at) VALUES ($1,$2, now())', [user.id, secret]);
+      await query('UPDATE users SET two_factor_enabled=true WHERE id=$1', [user.id]);
+      await storeRecoveryCodes(pool, user.id, codes);
+      user.two_factor_enabled = true;
+      twoFactor = { secret, otpauthUrl: otpauthUrl(user.email, secret), recoveryCodes: codes };
+    }
     const tokens = await issueTokenPair(pool, user, { userAgent: 'test-api' });
-    res.status(201).json({ user: toUserDto(user), password: b.password, ...tokens });
+    res.status(201).json({ user: toUserDto(user), password: b.password, ...(twoFactor ? { twoFactor } : {}), ...tokens });
   }
 );
+
+// REQ-MFA-16: lấy mã TOTP hiện tại (hoặc lệch offset bước 30 giây) của user đã bật 2FA, thay cho app Authenticator
+r.get('/test/users/:email/totp', async (req, res) => {
+  const offset = Number.parseInt(String(req.query.offset ?? '0'), 10);
+  if (!Number.isInteger(offset) || Math.abs(offset) > 100) throw E.badRequest('offset phải là số nguyên từ -100 đến 100', [{ field: 'offset', message: 'offset phải là số nguyên từ -100 đến 100' }]);
+  const tf = (
+    await query('SELECT t.secret FROM user_two_factor t JOIN users u ON u.id=t.user_id WHERE lower(u.email)=lower($1)', [req.params.email])
+  ).rows[0];
+  if (!tf) throw E.notFound('Người dùng chưa thiết lập 2FA');
+  const step = stepAt() + offset;
+  const msIntoStep = Date.now() % (PERIOD * 1000);
+  res.json({ code: totpAtStep(tf.secret, step), step, offset, expiresInSeconds: offset === 0 ? Math.ceil((PERIOD * 1000 - msIntoStep) / 1000) : null });
+});
 
 r.post('/test/users/:email/unlock', async (req, res) => {
   const { rowCount } = await query('UPDATE users SET failed_login_count=0, locked_until=NULL WHERE lower(email)=lower($1)', [req.params.email]);

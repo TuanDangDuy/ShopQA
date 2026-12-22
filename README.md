@@ -6,7 +6,7 @@ ShopQA là một cửa hàng online nhỏ nhưng đủ nghiệp vụ thật: đ�
 - tự động hóa giao diện (Playwright, Selenium, Cypress… tự dựng khung);
 - tự động hóa API và Postman / newman;
 - SQL trên PostgreSQL;
-- săn lỗi: bật chế độ có khoảng 42 lỗi cố ý rồi tìm chúng.
+- săn lỗi: bật chế độ có khoảng 50 lỗi cố ý rồi tìm chúng.
 
 Dữ liệu, thương hiệu và tên miền (`.test`) đều là giả.
 
@@ -123,6 +123,8 @@ Mọi request bên dưới cần header `X-Test-Key: qa-secret-key`. Header này
 | Lùi ngày giao để test biên hạn trả hàng 7 ngày | `POST /api/v1/test/orders/{code}/age` body `{"deliveredDaysAgo":7,"hoursOffset":-1}` (đã quá hạn 1 giờ) |
 | Giả lập webhook hoàn tiền (trễ, trùng, sai số tiền, thất bại) | `POST /api/v1/test/refunds/{refundId}/simulate` body `{"result":"success"}` hoặc `{"result":"failed"}`; thêm `"delaySeconds"`, `"duplicate"`, `"amount"` |
 | Hủy các đơn quá hạn thanh toán ngay, không chờ 15 phút | `POST /api/v1/test/jobs/expire-orders` body `{"olderThanMinutes":0}` |
+| Lấy mã 2FA hiện tại thay cho app Authenticator (`?offset=1` là mã bước kế tiếp) | `GET /api/v1/test/users/{email}/totp` |
+| Tạo sẵn user đã bật 2FA (trả secret và mã khôi phục) | `POST /api/v1/test/users` body `{"email":"...","fullName":"...","twoFactor":true}` |
 | Dời mốc bắt đầu / kết thúc của flash sale để test biên thời gian | `POST /api/v1/test/flash-sales/{id}/shift` body `{"startsInSeconds":-1,"endsInSeconds":3600}` |
 | Xem / bật / tắt lỗi cố ý | `GET` / `PUT /api/v1/test/bugs` |
 | Cố ý gây lỗi 500 để kiểm tra định dạng lỗi | `GET /api/v1/test/error` |
@@ -140,6 +142,21 @@ Thử nhanh không cần dựng đơn bằng tay:
 3. Muốn thấy hoàn tiền thất bại, tạo đơn với `"cardLast4":"0259"` rồi đăng nhập admin bấm "Thử lại hoàn tiền".
 
 DB đã chạy từ bản trước chưa có bảng trả hàng: backend tự tạo bảng khi khởi động lại (không mất dữ liệu). Muốn dữ liệu sạch, gọi `POST /api/v1/test/reset`.
+
+## Xác thực nâng cao và test bảo mật
+
+Khách tự bật **xác thực hai bước (TOTP)** ở Tài khoản > Bảo mật (khóa nhập thủ công, 10 mã khôi phục dùng một lần), đăng nhập hai bước, **đăng nhập bằng Google** (MockGoogle chạy sẵn tại `/mock-google`, giống MockPay) và xem hoặc thu hồi các phiên đăng nhập. Refresh token luân phiên, có phát hiện dùng lại. Đặc tả: [SPEC mục 22](docs/SPEC.md).
+
+Không cần cài Authenticator: lấy mã bằng `GET /api/v1/test/users/{email}/totp`, hoặc tạo user có sẵn 2FA bằng `POST /api/v1/test/users` với `"twoFactor": true`. Trang Google giả lập có ô "đã xác minh email" để thử đăng nhập bằng email chưa xác minh.
+
+Luyện "đóng vai kẻ tấn công": script chạy tám đòn (đoán mã, dùng lại mã, refresh song song, OAuth giả state, chiếm tài khoản...) và báo đòn nào lọt qua.
+
+```bash
+node scripts/race/auth-attacks.mjs            # khi bug mode tắt: tất cả phải "AN TOÀN"
+node scripts/race/auth-attacks.mjs --only brute
+```
+
+Bật từng lỗi (B43 đến B50) bằng `PUT /api/v1/test/bugs` để thấy dòng tương ứng chuyển sang "LỌT QUA".
 
 ## Flash sale và race condition
 
@@ -174,7 +191,7 @@ Cách luyện: chạy bộ test case khi lỗi tắt (mọi case Đạt) → b�
 | [postman/](postman/) | Collection, environment, dữ liệu CSV cho data-driven test |
 | [docs/POSTMAN_GUIDE.md](docs/POSTMAN_GUIDE.md) | Hướng dẫn và bài tập Postman / newman |
 | [docs/sql/](docs/sql/) | Bài tập SQL từ dễ tới khó, đáp án, script kiểm tra sức khỏe dữ liệu |
-| [docs/BUGS_ANSWER_KEY.md](docs/BUGS_ANSWER_KEY.md) | Đáp án 42 lỗi cố ý (đừng mở sớm) |
+| [docs/BUGS_ANSWER_KEY.md](docs/BUGS_ANSWER_KEY.md) | Đáp án 50 lỗi cố ý (đừng mở sớm) |
 
 Sửa test case: chỉnh `testcases/data/*.json` rồi sinh lại file Excel:
 

@@ -42,9 +42,15 @@ export function AppProvider({ children }) {
 
   const login = async (email, password) => {
     const data = await api('/auth/login', { method: 'POST', body: { email, password } });
+    return finishLogin(data);
+  };
+  // Trả user khi đăng nhập xong, hoặc { twoFactorRequired, challengeToken } khi cần mã bước hai (REQ-MFA-04)
+  const finishLogin = (data) => {
+    if (data.twoFactorRequired) return { twoFactorRequired: true, challengeToken: data.challengeToken };
     setSession({ accessToken: data.accessToken, refreshToken: data.refreshToken, user: data.user });
     return data.user;
   };
+  const verifyTwoFactor = async (challengeToken, input) => finishLogin(await api('/auth/2fa/verify', { method: 'POST', body: { challengeToken, ...input } }));
   const logout = async () => {
     const s = getSession();
     try {
@@ -147,7 +153,7 @@ export function AppProvider({ children }) {
   };
 
   const value = useMemo(
-    () => ({ user, config, flag, loadConfig, login, logout, updateUser, cart, setCart, refreshCart, toast, toasts, dismissToast, notifications, loadNotifications, markRead, markAllRead }),
+    () => ({ user, config, flag, loadConfig, login, verifyTwoFactor, finishLogin, logout, updateUser, cart, setCart, refreshCart, toast, toasts, dismissToast, notifications, loadNotifications, markRead, markAllRead }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [user, config, cart, toasts, notifications, flag, refreshCart, toast, loadNotifications]
   );

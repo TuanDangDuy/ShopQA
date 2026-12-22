@@ -3,8 +3,9 @@ import crypto from 'node:crypto';
 import { config } from '../config.js';
 import { randomToken, sha256 } from '../utils/helpers.js';
 
-export function signAccessToken(user) {
-  return jwt.sign({ sub: user.id, email: user.email, role: user.role }, config.jwtSecret, { expiresIn: config.accessTtlSeconds });
+export function signAccessToken(user, sid) {
+  // sid = mã phiên (family_id của refresh token) để đánh dấu "phiên hiện tại" trong danh sách phiên
+  return jwt.sign({ sub: user.id, email: user.email, role: user.role, ...(sid ? { sid } : {}) }, config.jwtSecret, { expiresIn: config.accessTtlSeconds });
 }
 
 /** Tạo refresh token mới (lưu hash trong DB). familyId giữ nguyên qua các lần rotate */
@@ -18,10 +19,11 @@ export async function issueRefreshToken(db, userId, { familyId, userAgent } = {}
   return token;
 }
 
-export async function issueTokenPair(db, user, opts) {
-  const refreshToken = await issueRefreshToken(db, user.id, opts);
+export async function issueTokenPair(db, user, opts = {}) {
+  const familyId = opts.familyId ?? crypto.randomUUID();
+  const refreshToken = await issueRefreshToken(db, user.id, { ...opts, familyId });
   return {
-    accessToken: signAccessToken(user),
+    accessToken: signAccessToken(user, familyId),
     refreshToken,
     tokenType: 'Bearer',
     expiresIn: config.accessTtlSeconds,
@@ -50,5 +52,6 @@ export const toUserDto = (u) => ({
   status: u.status,
   emailVerified: !!u.email_verified_at,
   emailVerifiedAt: u.email_verified_at,
+  twoFactorEnabled: !!u.two_factor_enabled,
   createdAt: u.created_at,
 });

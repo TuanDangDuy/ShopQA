@@ -103,8 +103,8 @@
 									"  pm.expect(b.bugMode).to.be.false;",
 									"  pm.expect(b.enabled).to.eql([]);",
 									"});",
-									"pm.test('Có 42 lỗi cố ý có thể bật (B01..B42)', function () {",
-									"  pm.expect(b.available).to.have.lengthOf(42);",
+									"pm.test('Có 50 lỗi cố ý có thể bật (B01..B50)', function () {",
+									"  pm.expect(b.available).to.have.lengthOf(50);",
 									"  pm.expect(b.available[0]).to.eql('B01');",
 									"});"
 								]
@@ -259,7 +259,7 @@
 											"  pm.expect(b.user).to.not.have.any.keys('verifyToken', 'passwordHash');",
 											"});",
 											"pm.test('user khớp JSON schema', function () {",
-											"  pm.expect(b.user).to.have.jsonSchema({\"type\":\"object\",\"additionalProperties\":false,\"required\":[\"id\",\"email\",\"fullName\",\"phone\",\"role\",\"status\",\"emailVerified\",\"emailVerifiedAt\",\"createdAt\"],\"properties\":{\"id\":{\"type\":\"integer\"},\"email\":{\"type\":\"string\"},\"fullName\":{\"type\":\"string\"},\"phone\":{\"type\":[\"string\",\"null\"]},\"role\":{\"enum\":[\"customer\",\"staff\",\"admin\"]},\"status\":{\"enum\":[\"active\",\"blocked\"]},\"emailVerified\":{\"type\":\"boolean\"},\"emailVerifiedAt\":{\"type\":[\"string\",\"null\"]},\"createdAt\":{\"type\":\"string\"}}});",
+											"  pm.expect(b.user).to.have.jsonSchema({\"type\":\"object\",\"additionalProperties\":false,\"required\":[\"id\",\"email\",\"fullName\",\"phone\",\"role\",\"status\",\"emailVerified\",\"emailVerifiedAt\",\"createdAt\"],\"properties\":{\"id\":{\"type\":\"integer\"},\"email\":{\"type\":\"string\"},\"fullName\":{\"type\":\"string\"},\"phone\":{\"type\":[\"string\",\"null\"]},\"role\":{\"enum\":[\"customer\",\"staff\",\"admin\"]},\"status\":{\"enum\":[\"active\",\"blocked\"]},\"emailVerified\":{\"type\":\"boolean\"},\"emailVerifiedAt\":{\"type\":[\"string\",\"null\"]},\"twoFactorEnabled\":{\"type\":\"boolean\"},\"createdAt\":{\"type\":\"string\"}}});",
 											"});",
 											"pm.collectionVariables.set('regEmail', b.user.email);",
 											"pm.collectionVariables.set('regPassword', 'Matkhau@123');"
@@ -22151,6 +22151,2456 @@
 					]
 				}
 			]
+		},
+		{
+			"id": "889c44af-9530-468a-941b-16107aab1550",
+			"name": "15 Xác thực nâng cao (2FA, Google, phiên)",
+			"description": "**Xác thực nâng cao (REQ-MFA-01..16).** Không cần app Authenticator: lấy mã bằng `GET /test/users/{email}/totp`.\n\nCác folder chạy theo thứ tự vì dùng chung biến `mfa_*`, `mg_*`. Mỗi lần chạy tạo user mới nên chạy lại nhiều lần không cần reset. Chạy cả folder bằng Runner hoặc Newman.\n\nBài học: **luồng hai bước và token tạm dùng một lần**, **OTP chỉ dùng một lần (replay)**, **giới hạn đoán mã**, **OAuth state / redirect_uri / email chưa xác minh**, **luân phiên refresh token, reuse detection, race condition**.\n\nBật từng lỗi B43..B50 bằng `PUT /test/bugs` để thấy request tương ứng chuyển sang đỏ.",
+			"item": [
+				{
+					"id": "4c16d5fa-c0b7-41d4-a494-43145b1655f3",
+					"name": "Bật 2FA",
+					"description": "REQ-MFA-01, 02, 03, 08, 20",
+					"item": [
+						{
+							"id": "da1f254d-5a35-43ad-8d8f-e17eb1bfa263",
+							"name": "Tạo khách mới (chưa bật 2FA) bằng Test API",
+							"event": [
+								{
+									"listen": "prerequest",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"var lib = eval(pm.collectionVariables.get('shopqaLib'))(pm); // thư viện chung (Scripts của collection)",
+											"var api = lib.api, tok = lib.tok, chain = lib.chain;",
+											"pm.collectionVariables.set('mfa_email', 'pm.mfa.' + Date.now() + '@shopqa.test');setTimeout(function () {}, 600);"
+										]
+									}
+								},
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 201', function () { pm.response.to.have.status(201); });",
+											"",
+											"var b = pm.response.json();",
+											"pm.collectionVariables.set('token_mfa', b.accessToken); pm.collectionVariables.set('token_mfa_exp', String(Date.now() + 800000));",
+											"pm.collectionVariables.set('mfa_email_in_use', pm.collectionVariables.get('mfa_email'));",
+											"pm.test('User chưa bật 2FA (twoFactorEnabled = false)', function () { pm.expect(b.user.twoFactorEnabled).to.eql(false); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "noauth"
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": "{{baseUrl}}/test/users",
+								"description": "Mỗi lần chạy dùng email mới nên chạy lại nhiều lần không bị trùng. Token lưu vào `token_mfa`.",
+								"body": {
+									"mode": "raw",
+									"raw": "{\"email\":\"{{mfa_email}}\",\"fullName\":\"Khách Postman MFA\"}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"id": "5b320862-dbea-4b06-b9c7-97b216542c05",
+							"name": "Thiết lập 2FA không đăng nhập → 401",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 401', function () { pm.response.to.have.status(401); });",
+											"pm.test('error.code = UNAUTHORIZED', function () { pm.expect(pm.response.json().error.code).to.eql('UNAUTHORIZED'); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "noauth"
+								},
+								"method": "POST",
+								"header": [],
+								"url": "{{baseUrl}}/auth/2fa/setup",
+								"description": "REQ-MFA-01"
+							}
+						},
+						{
+							"id": "266a917f-39dc-4f15-9431-866f7fab8d17",
+							"name": "Thiết lập 2FA → khóa base32 và otpauthUrl",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 200', function () { pm.response.to.have.status(200); });",
+											"",
+											"var b = pm.response.json();",
+											"pm.test('secret là base32 32 ký tự', function () { pm.expect(b.secret).to.match(/^[A-Z2-7]{32}$/); });",
+											"pm.test('otpauthUrl chứa secret, issuer=ShopQA, digits=6, period=30', function () {",
+											"  pm.expect(b.otpauthUrl).to.contain('otpauth://totp/ShopQA:');",
+											"  pm.expect(b.otpauthUrl).to.contain('secret=' + b.secret);",
+											"  pm.expect(b.otpauthUrl).to.contain('issuer=ShopQA');",
+											"  pm.expect(b.digits).to.eql(6);",
+											"  pm.expect(b.period).to.eql(30);",
+											"  pm.expect(b.algorithm).to.eql('SHA1');",
+											"});"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_mfa}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [],
+								"url": "{{baseUrl}}/auth/2fa/setup",
+								"description": "REQ-MFA-01"
+							}
+						},
+						{
+							"id": "a77ebdb4-69df-4e21-b388-62221573560c",
+							"name": "Xác nhận mã sai định dạng (5 chữ số) → 400",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 400', function () { pm.response.to.have.status(400); });",
+											"pm.test('error.code = VALIDATION_ERROR', function () { pm.expect(pm.response.json().error.code).to.eql('VALIDATION_ERROR'); });",
+											"pm.test('Thông báo đúng', function () { pm.expect(pm.response.json().error.details[0].message).to.eql('Mã xác thực gồm đúng 6 chữ số'); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_mfa}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": "{{baseUrl}}/auth/2fa/enable",
+								"description": "REQ-MFA-02. Biên: 5 và 7 chữ số đều sai.",
+								"body": {
+									"mode": "raw",
+									"raw": "{\"code\":\"12345\"}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"id": "3b794de0-7803-41ad-b270-82cd3a187846",
+							"name": "Xác nhận mã đúng định dạng nhưng sai giá trị → 400 INVALID_TWO_FACTOR_CODE",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 400', function () { pm.response.to.have.status(400); });",
+											"pm.test('error.code = INVALID_TWO_FACTOR_CODE', function () { pm.expect(pm.response.json().error.code).to.eql('INVALID_TWO_FACTOR_CODE'); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_mfa}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": "{{baseUrl}}/auth/2fa/enable",
+								"description": "REQ-MFA-02",
+								"body": {
+									"mode": "raw",
+									"raw": "{\"code\":\"000000\"}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"id": "18b4755e-b5fa-45cc-9d42-092f4caa65d0",
+							"name": "Xác nhận bằng mã TOTP đúng → bật 2FA, nhận 10 mã khôi phục",
+							"event": [
+								{
+									"listen": "prerequest",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"var lib = eval(pm.collectionVariables.get('shopqaLib'))(pm); // thư viện chung (Scripts của collection)",
+											"var api = lib.api, tok = lib.tok, chain = lib.chain;",
+											"",
+											"function code(off, cb) { api('GET', '/test/users/' + encodeURIComponent(pm.collectionVariables.get('mfa_email')) + '/totp?offset=' + off, null, null, function (r) { cb(r.json().code); }); }",
+											"code(0, function (c) { pm.collectionVariables.set('mfa_code', c); });",
+											"setTimeout(function () {}, 600);"
+										]
+									}
+								},
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 200', function () { pm.response.to.have.status(200); });",
+											"",
+											"var b = pm.response.json();",
+											"pm.test('10 mã khôi phục dạng XXXX-XXXX, không trùng nhau', function () {",
+											"  pm.expect(b.recoveryCodes).to.have.length(10);",
+											"  b.recoveryCodes.forEach(function (c) { pm.expect(c).to.match(/^[A-Z2-9]{4}-[A-Z2-9]{4}$/); });",
+											"  pm.expect(new Set(b.recoveryCodes).size).to.eql(10);",
+											"});",
+											"pm.collectionVariables.set('mfa_rc1', b.recoveryCodes[0]);",
+											"pm.collectionVariables.set('mfa_rc2', b.recoveryCodes[1]);",
+											"pm.collectionVariables.set('mfa_rc3', b.recoveryCodes[2]);"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_mfa}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": "{{baseUrl}}/auth/2fa/enable",
+								"description": "REQ-MFA-02, 03. Lấy mã bằng `GET /test/users/{email}/totp` thay cho app Authenticator.",
+								"body": {
+									"mode": "raw",
+									"raw": "{\"code\":\"{{mfa_code}}\"}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"id": "99be80f1-8dd7-47f3-8c0c-892594ce6489",
+							"name": "Bật lần nữa → 409 TWO_FACTOR_ALREADY_ENABLED",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 409', function () { pm.response.to.have.status(409); });",
+											"pm.test('error.code = TWO_FACTOR_ALREADY_ENABLED', function () { pm.expect(pm.response.json().error.code).to.eql('TWO_FACTOR_ALREADY_ENABLED'); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_mfa}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [],
+								"url": "{{baseUrl}}/auth/2fa/setup",
+								"description": "REQ-MFA-01"
+							}
+						},
+						{
+							"id": "bec51df5-2499-4565-9389-e7ac9b7bae0e",
+							"name": "Tổng quan bảo mật: bật, còn 10 mã",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 200', function () { pm.response.to.have.status(200); });",
+											"",
+											"var b = pm.response.json();",
+											"pm.test('twoFactorEnabled true, recoveryCodesRemaining 10, passwordSet true', function () {",
+											"  pm.expect(b.twoFactorEnabled).to.eql(true);",
+											"  pm.expect(b.recoveryCodesRemaining).to.eql(10);",
+											"  pm.expect(b.passwordSet).to.eql(true);",
+											"  pm.expect(b.oauthIdentities).to.eql([]);",
+											"});",
+											"pm.test('Không lộ secret hay mã khôi phục (REQ-MFA-20)', function () {",
+											"  var raw = pm.response.text();",
+											"  pm.expect(raw).to.not.contain(pm.collectionVariables.get('mfa_rc1'));",
+											"  pm.expect(raw).to.not.contain('secret');",
+											"});"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_mfa}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "GET",
+								"header": [],
+								"url": "{{baseUrl}}/auth/security",
+								"description": "REQ-MFA-08, 20"
+							}
+						}
+					]
+				},
+				{
+					"id": "0f42fb9d-850a-44bd-bd3c-0e4da6a3fa3e",
+					"name": "Đăng nhập hai bước",
+					"description": "REQ-MFA-04, 05, 06",
+					"item": [
+						{
+							"id": "92c3369c-9458-4f97-a90d-027672f7e537",
+							"name": "Đăng nhập bước 1 → twoFactorRequired, chưa có token",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 200', function () { pm.response.to.have.status(200); });",
+											"",
+											"var b = pm.response.json();",
+											"pm.test('Cần mã bước hai, challengeToken, expiresIn = 300, không có token', function () {",
+											"  pm.expect(b.twoFactorRequired).to.eql(true);",
+											"  pm.expect(b.challengeToken).to.be.a('string');",
+											"  pm.expect(b.expiresIn).to.eql(300);",
+											"  pm.expect(b).to.not.have.property('accessToken');",
+											"  pm.expect(b).to.not.have.property('refreshToken');",
+											"});",
+											"pm.collectionVariables.set('mfa_ch', b.challengeToken);"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "noauth"
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": "{{baseUrl}}/auth/login",
+								"description": "REQ-MFA-04",
+								"body": {
+									"mode": "raw",
+									"raw": "{\"email\":\"{{mfa_email}}\",\"password\":\"Customer@123\"}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"id": "f06f197f-0b87-42f1-8051-66bb50bb8ef7",
+							"name": "Sai mật khẩu → 401 (không lộ rằng có 2FA)",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 401', function () { pm.response.to.have.status(401); });",
+											"pm.test('error.code = INVALID_CREDENTIALS', function () { pm.expect(pm.response.json().error.code).to.eql('INVALID_CREDENTIALS'); });",
+											"pm.test('Không có challengeToken', function () { pm.expect(pm.response.json()).to.not.have.property('challengeToken'); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "noauth"
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": "{{baseUrl}}/auth/login",
+								"description": "REQ-MFA-04",
+								"body": {
+									"mode": "raw",
+									"raw": "{\"email\":\"{{mfa_email}}\",\"password\":\"Sai@12345\"}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"id": "22bc7e01-43a2-4938-8f5f-e1d6b7b4fd57",
+							"name": "Bước 2: mã sai → 401 INVALID_TWO_FACTOR_CODE",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 401', function () { pm.response.to.have.status(401); });",
+											"pm.test('error.code = INVALID_TWO_FACTOR_CODE', function () { pm.expect(pm.response.json().error.code).to.eql('INVALID_TWO_FACTOR_CODE'); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "noauth"
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": "{{baseUrl}}/auth/2fa/verify",
+								"description": "REQ-MFA-05",
+								"body": {
+									"mode": "raw",
+									"raw": "{\"challengeToken\":\"{{mfa_ch}}\",\"code\":\"000000\"}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"id": "e23375be-58c5-45be-9a31-baeb6c894da8",
+							"name": "Bước 2: thiếu challengeToken → 400",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 400', function () { pm.response.to.have.status(400); });",
+											"pm.test('error.code = VALIDATION_ERROR', function () { pm.expect(pm.response.json().error.code).to.eql('VALIDATION_ERROR'); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "noauth"
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": "{{baseUrl}}/auth/2fa/verify",
+								"description": "REQ-MFA-05",
+								"body": {
+									"mode": "raw",
+									"raw": "{\"code\":\"123456\"}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"id": "7db90225-dc78-46fd-b5a0-6860b45d681d",
+							"name": "Bước 2: gửi cả code và recoveryCode → 400",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 400', function () { pm.response.to.have.status(400); });",
+											"pm.test('error.code = VALIDATION_ERROR', function () { pm.expect(pm.response.json().error.code).to.eql('VALIDATION_ERROR'); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "noauth"
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": "{{baseUrl}}/auth/2fa/verify",
+								"description": "REQ-MFA-05, 08: chỉ một trong hai.",
+								"body": {
+									"mode": "raw",
+									"raw": "{\"challengeToken\":\"{{mfa_ch}}\",\"code\":\"123456\",\"recoveryCode\":\"AAAA-BBBB\"}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"id": "8a15c957-be2b-4143-a74a-4c8a002777b4",
+							"name": "Bước 2: mã TOTP của bước kế tiếp (±1) → 200 có token",
+							"event": [
+								{
+									"listen": "prerequest",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"var lib = eval(pm.collectionVariables.get('shopqaLib'))(pm); // thư viện chung (Scripts của collection)",
+											"var api = lib.api, tok = lib.tok, chain = lib.chain;",
+											"",
+											"function code(off, cb) { api('GET', '/test/users/' + encodeURIComponent(pm.collectionVariables.get('mfa_email')) + '/totp?offset=' + off, null, null, function (r) { cb(r.json().code); }); }",
+											"code(1, function (c) { pm.collectionVariables.set('mfa_code', c); pm.collectionVariables.set('mfa_used_code', c); });",
+											"setTimeout(function () {}, 600);"
+										]
+									}
+								},
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 200', function () { pm.response.to.have.status(200); });",
+											"",
+											"var b = pm.response.json();",
+											"pm.test('Có token, twoFactorMethod = totp, còn 10 mã', function () {",
+											"  pm.expect(b.accessToken).to.be.a('string');",
+											"  pm.expect(b.refreshToken).to.be.a('string');",
+											"  pm.expect(b.twoFactorMethod).to.eql('totp');",
+											"  pm.expect(b.recoveryCodesRemaining).to.eql(10);",
+											"  pm.expect(b.user.twoFactorEnabled).to.eql(true);",
+											"});",
+											"pm.collectionVariables.set('token_mfa', b.accessToken); pm.collectionVariables.set('token_mfa_exp', String(Date.now() + 800000));",
+											"pm.collectionVariables.set('mfa_refresh', b.refreshToken);"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "noauth"
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": "{{baseUrl}}/auth/2fa/verify",
+								"description": "REQ-MFA-05, 06. Cửa sổ chấp nhận bước hiện tại và ±1.",
+								"body": {
+									"mode": "raw",
+									"raw": "{\"challengeToken\":\"{{mfa_ch}}\",\"code\":\"{{mfa_code}}\"}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"id": "14aa18e7-2c06-4b52-bd75-78b9b4b198ff",
+							"name": "Dùng lại challengeToken đã dùng → 401 INVALID_CHALLENGE",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 401', function () { pm.response.to.have.status(401); });",
+											"pm.test('error.code = INVALID_CHALLENGE', function () { pm.expect(pm.response.json().error.code).to.eql('INVALID_CHALLENGE'); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "noauth"
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": "{{baseUrl}}/auth/2fa/verify",
+								"description": "REQ-MFA-05",
+								"body": {
+									"mode": "raw",
+									"raw": "{\"challengeToken\":\"{{mfa_ch}}\",\"code\":\"{{mfa_used_code}}\"}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"id": "d6ae7634-f03e-4b63-a41b-e2e9fadfa1f6",
+							"name": "Replay: mã TOTP đã dùng ở phiên đăng nhập khác → 401",
+							"event": [
+								{
+									"listen": "prerequest",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"var lib = eval(pm.collectionVariables.get('shopqaLib'))(pm); // thư viện chung (Scripts của collection)",
+											"var api = lib.api, tok = lib.tok, chain = lib.chain;",
+											"",
+											"api('POST', '/auth/login', null, { email: pm.collectionVariables.get('mfa_email'), password: 'Customer@123' }, function (r) { pm.collectionVariables.set('mfa_ch2', r.json().challengeToken); });",
+											"setTimeout(function () {}, 600);"
+										]
+									}
+								},
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 401', function () { pm.response.to.have.status(401); });",
+											"pm.test('error.code = INVALID_TWO_FACTOR_CODE', function () { pm.expect(pm.response.json().error.code).to.eql('INVALID_TWO_FACTOR_CODE'); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "noauth"
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": "{{baseUrl}}/auth/2fa/verify",
+								"description": "REQ-MFA-06: mỗi mã TOTP chỉ dùng một lần. Bật B43 thì request này trả 200.",
+								"body": {
+									"mode": "raw",
+									"raw": "{\"challengeToken\":\"{{mfa_ch2}}\",\"code\":\"{{mfa_used_code}}\"}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"id": "76df6ce2-789f-4ae1-a7f7-92b135c7693b",
+							"name": "Mã lệch 2 bước (offset=2) → 401",
+							"event": [
+								{
+									"listen": "prerequest",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"var lib = eval(pm.collectionVariables.get('shopqaLib'))(pm); // thư viện chung (Scripts của collection)",
+											"var api = lib.api, tok = lib.tok, chain = lib.chain;",
+											"",
+											"function code(off, cb) { api('GET', '/test/users/' + encodeURIComponent(pm.collectionVariables.get('mfa_email')) + '/totp?offset=' + off, null, null, function (r) { cb(r.json().code); }); }",
+											"code(2, function (c) { pm.collectionVariables.set('mfa_code', c); });",
+											"setTimeout(function () {}, 600);"
+										]
+									}
+								},
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 401', function () { pm.response.to.have.status(401); });",
+											"pm.test('error.code = INVALID_TWO_FACTOR_CODE', function () { pm.expect(pm.response.json().error.code).to.eql('INVALID_TWO_FACTOR_CODE'); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "noauth"
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": "{{baseUrl}}/auth/2fa/verify",
+								"description": "REQ-MFA-06: ngoài cửa sổ ±1.",
+								"body": {
+									"mode": "raw",
+									"raw": "{\"challengeToken\":\"{{mfa_ch2}}\",\"code\":\"{{mfa_code}}\"}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						}
+					]
+				},
+				{
+					"id": "f4a927c0-e561-4b70-b8f4-4377509bf478",
+					"name": "Mã khôi phục, khóa, tắt 2FA",
+					"description": "REQ-MFA-03, 05, 07, 08",
+					"item": [
+						{
+							"id": "3f993384-a143-462e-8689-0542bda31b2f",
+							"name": "Mã khôi phục chữ thường, bỏ dấu gạch → 200, còn 9 mã",
+							"event": [
+								{
+									"listen": "prerequest",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"var lib = eval(pm.collectionVariables.get('shopqaLib'))(pm); // thư viện chung (Scripts của collection)",
+											"var api = lib.api, tok = lib.tok, chain = lib.chain;",
+											"",
+											"var rc = pm.collectionVariables.get('mfa_rc1') || '';",
+											"pm.collectionVariables.set('mfa_rc1_lower', rc.replace('-', '').toLowerCase());",
+											"api('POST', '/auth/login', null, { email: pm.collectionVariables.get('mfa_email'), password: 'Customer@123' }, function (r) { pm.collectionVariables.set('mfa_ch3', r.json().challengeToken); });",
+											"setTimeout(function () {}, 600);"
+										]
+									}
+								},
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 200', function () { pm.response.to.have.status(200); });",
+											"",
+											"var b = pm.response.json();",
+											"pm.test('twoFactorMethod = recovery, recoveryCodesRemaining = 9', function () { pm.expect(b.twoFactorMethod).to.eql('recovery'); pm.expect(b.recoveryCodesRemaining).to.eql(9); });",
+											"pm.collectionVariables.set('token_mfa', b.accessToken); pm.collectionVariables.set('token_mfa_exp', String(Date.now() + 800000));"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "noauth"
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": "{{baseUrl}}/auth/2fa/verify",
+								"description": "REQ-MFA-07",
+								"body": {
+									"mode": "raw",
+									"raw": "{\"challengeToken\":\"{{mfa_ch3}}\",\"recoveryCode\":\"{{mfa_rc1_lower}}\"}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"id": "b2d74e47-2b66-4ef8-b4f3-237df080413b",
+							"name": "Dùng lại mã khôi phục đó → 401",
+							"event": [
+								{
+									"listen": "prerequest",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"var lib = eval(pm.collectionVariables.get('shopqaLib'))(pm); // thư viện chung (Scripts của collection)",
+											"var api = lib.api, tok = lib.tok, chain = lib.chain;",
+											"",
+											"api('POST', '/auth/login', null, { email: pm.collectionVariables.get('mfa_email'), password: 'Customer@123' }, function (r) { pm.collectionVariables.set('mfa_ch4', r.json().challengeToken); });",
+											"setTimeout(function () {}, 600);"
+										]
+									}
+								},
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 401', function () { pm.response.to.have.status(401); });",
+											"pm.test('error.code = INVALID_TWO_FACTOR_CODE', function () { pm.expect(pm.response.json().error.code).to.eql('INVALID_TWO_FACTOR_CODE'); });",
+											"pm.test('Thông báo \"Mã khôi phục không đúng\"', function () { pm.expect(pm.response.json().error.message).to.eql('Mã khôi phục không đúng'); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "noauth"
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": "{{baseUrl}}/auth/2fa/verify",
+								"description": "REQ-MFA-07. Bật B45 thì mã khôi phục dùng lại được.",
+								"body": {
+									"mode": "raw",
+									"raw": "{\"challengeToken\":\"{{mfa_ch4}}\",\"recoveryCode\":\"{{mfa_rc1}}\"}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"id": "1758fc08-6af1-48bc-b101-6ea581835a03",
+							"name": "Đoán mã: 4 lần sai đều 401, lần thứ 5 → 423 TWO_FACTOR_LOCKED",
+							"event": [
+								{
+									"listen": "prerequest",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"var lib = eval(pm.collectionVariables.get('shopqaLib'))(pm); // thư viện chung (Scripts của collection)",
+											"var api = lib.api, tok = lib.tok, chain = lib.chain;",
+											"",
+											"function wrong(n, cb) {",
+											"  if (n === 0) return cb();",
+											"  api('POST', '/auth/2fa/verify', null, { challengeToken: pm.collectionVariables.get('mfa_ch5'), code: '11111' + n }, function (r) {",
+											"    pm.collectionVariables.set('mfa_wrong_' + n + '', String(r.code));",
+											"    wrong(n - 1, cb);",
+											"  });",
+											"}",
+											"api('POST', '/auth/login', null, { email: pm.collectionVariables.get('mfa_email'), password: 'Customer@123' }, function (r) {",
+											"  pm.collectionVariables.set('mfa_ch5', r.json().challengeToken);",
+											"  wrong(4, function () {});",
+											"});",
+											"setTimeout(function () {}, 2500);"
+										]
+									}
+								},
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 423', function () { pm.response.to.have.status(423); });",
+											"pm.test('error.code = TWO_FACTOR_LOCKED', function () { pm.expect(pm.response.json().error.code).to.eql('TWO_FACTOR_LOCKED'); });",
+											"",
+											"pm.test('Bốn lần sai trước đó đều 401', function () {",
+											"  [1, 2, 3, 4].forEach(function (n) { pm.expect(pm.collectionVariables.get('mfa_wrong_' + n)).to.eql('401'); });",
+											"});"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "noauth"
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": "{{baseUrl}}/auth/2fa/verify",
+								"description": "REQ-MFA-05. Bật B44 thì thử bao nhiêu lần cũng chỉ 401.",
+								"body": {
+									"mode": "raw",
+									"raw": "{\"challengeToken\":\"{{mfa_ch5}}\",\"code\":\"555555\"}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"id": "e0f1b88f-da19-4955-879a-9b7e99bcf9f0",
+							"name": "Sau khi bị khóa, mã ĐÚNG cũng không dùng được → 401 INVALID_CHALLENGE",
+							"event": [
+								{
+									"listen": "prerequest",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"var lib = eval(pm.collectionVariables.get('shopqaLib'))(pm); // thư viện chung (Scripts của collection)",
+											"var api = lib.api, tok = lib.tok, chain = lib.chain;",
+											"",
+											"function code(off, cb) { api('GET', '/test/users/' + encodeURIComponent(pm.collectionVariables.get('mfa_email')) + '/totp?offset=' + off, null, null, function (r) { cb(r.json().code); }); }",
+											"code(2, function (c) { pm.collectionVariables.set('mfa_code', c); });",
+											"setTimeout(function () {}, 600);"
+										]
+									}
+								},
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 401', function () { pm.response.to.have.status(401); });",
+											"pm.test('error.code = INVALID_CHALLENGE', function () { pm.expect(pm.response.json().error.code).to.eql('INVALID_CHALLENGE'); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "noauth"
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": "{{baseUrl}}/auth/2fa/verify",
+								"description": "REQ-MFA-05: phải đăng nhập lại bằng mật khẩu.",
+								"body": {
+									"mode": "raw",
+									"raw": "{\"challengeToken\":\"{{mfa_ch5}}\",\"code\":\"{{mfa_code}}\"}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"id": "d6a9734b-bb8d-4116-89eb-c14f30cbc027",
+							"name": "Quản lý: tắt 2FA thiếu mật khẩu → 400",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 400', function () { pm.response.to.have.status(400); });",
+											"pm.test('error.code = VALIDATION_ERROR', function () { pm.expect(pm.response.json().error.code).to.eql('VALIDATION_ERROR'); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_mfa}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": "{{baseUrl}}/auth/2fa/disable",
+								"description": "REQ-MFA-08",
+								"body": {
+									"mode": "raw",
+									"raw": "{\"recoveryCode\":\"{{mfa_rc2}}\"}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"id": "16dfc2c0-361e-492b-8a3c-1a730d45caaf",
+							"name": "Quản lý: tắt 2FA sai mật khẩu → 400 WRONG_PASSWORD",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 400', function () { pm.response.to.have.status(400); });",
+											"pm.test('error.code = WRONG_PASSWORD', function () { pm.expect(pm.response.json().error.code).to.eql('WRONG_PASSWORD'); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_mfa}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": "{{baseUrl}}/auth/2fa/disable",
+								"description": "REQ-MFA-08",
+								"body": {
+									"mode": "raw",
+									"raw": "{\"password\":\"Sai@12345\",\"recoveryCode\":\"{{mfa_rc2}}\"}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"id": "f91391a5-cec1-448b-80cd-8bcbc4e7be11",
+							"name": "Quản lý: tạo lại mã khôi phục → 10 mã mới, mã cũ mất hiệu lực",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 200', function () { pm.response.to.have.status(200); });",
+											"",
+											"var b = pm.response.json();",
+											"pm.test('10 mã mới, không trùng bộ cũ', function () {",
+											"  pm.expect(b.recoveryCodes).to.have.length(10);",
+											"  pm.expect(b.recoveryCodes).to.not.include(pm.collectionVariables.get('mfa_rc3'));",
+											"});",
+											"pm.collectionVariables.set('mfa_rc_new', b.recoveryCodes[0]);"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_mfa}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": "{{baseUrl}}/auth/2fa/recovery-codes",
+								"description": "REQ-MFA-03, 08",
+								"body": {
+									"mode": "raw",
+									"raw": "{\"password\":\"Customer@123\",\"recoveryCode\":\"{{mfa_rc2}}\"}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"id": "0431eda4-adef-4f0b-a79a-b29f5b9a9698",
+							"name": "Mã cũ (chưa từng dùng) → 401 sau khi tạo lại bộ mã",
+							"event": [
+								{
+									"listen": "prerequest",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"var lib = eval(pm.collectionVariables.get('shopqaLib'))(pm); // thư viện chung (Scripts của collection)",
+											"var api = lib.api, tok = lib.tok, chain = lib.chain;",
+											"",
+											"api('POST', '/auth/login', null, { email: pm.collectionVariables.get('mfa_email'), password: 'Customer@123' }, function (r) { pm.collectionVariables.set('mfa_ch6', r.json().challengeToken); });",
+											"setTimeout(function () {}, 600);"
+										]
+									}
+								},
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 401', function () { pm.response.to.have.status(401); });",
+											"pm.test('error.code = INVALID_TWO_FACTOR_CODE', function () { pm.expect(pm.response.json().error.code).to.eql('INVALID_TWO_FACTOR_CODE'); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "noauth"
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": "{{baseUrl}}/auth/2fa/verify",
+								"description": "REQ-MFA-03",
+								"body": {
+									"mode": "raw",
+									"raw": "{\"challengeToken\":\"{{mfa_ch6}}\",\"recoveryCode\":\"{{mfa_rc3}}\"}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"id": "46a814da-0d34-4b0a-958e-f7f32fc2f5c6",
+							"name": "Tắt 2FA bằng mật khẩu và mã khôi phục mới → 200",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 200', function () { pm.response.to.have.status(200); });",
+											"pm.test('Thông báo đã tắt', function () { pm.expect(pm.response.json().message).to.eql('Đã tắt xác thực hai bước'); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_mfa}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": "{{baseUrl}}/auth/2fa/disable",
+								"description": "REQ-MFA-08, 19 (email thông báo xem ở Mailpit)",
+								"body": {
+									"mode": "raw",
+									"raw": "{\"password\":\"Customer@123\",\"recoveryCode\":\"{{mfa_rc_new}}\"}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"id": "4176725a-0d34-4d32-b0e6-14d007ec4561",
+							"name": "Đăng nhập lại: chỉ cần mật khẩu",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 200', function () { pm.response.to.have.status(200); });",
+											"pm.test('Có accessToken, không cần mã', function () { var b = pm.response.json(); pm.expect(b.accessToken).to.be.a('string'); pm.expect(b).to.not.have.property('twoFactorRequired'); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "noauth"
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": "{{baseUrl}}/auth/login",
+								"description": "REQ-MFA-08",
+								"body": {
+									"mode": "raw",
+									"raw": "{\"email\":\"{{mfa_email}}\",\"password\":\"Customer@123\"}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						}
+					]
+				},
+				{
+					"id": "a917231f-7b71-442b-9eae-a0f8468ef703",
+					"name": "Phiên và refresh token",
+					"description": "REQ-MFA-14, 15, REQ-AUTH-17",
+					"item": [
+						{
+							"id": "9243e21b-59b3-41d2-a883-ea772221a903",
+							"name": "Chuẩn bị: tạo khách, đăng nhập thêm 2 lần",
+							"event": [
+								{
+									"listen": "prerequest",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"var lib = eval(pm.collectionVariables.get('shopqaLib'))(pm); // thư viện chung (Scripts của collection)",
+											"var api = lib.api, tok = lib.tok, chain = lib.chain;",
+											"pm.collectionVariables.set('mfa_s_email', 'pm.sess.' + Date.now() + '@shopqa.test');setTimeout(function () {}, 600);"
+										]
+									}
+								},
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 201', function () { pm.response.to.have.status(201); });",
+											"",
+											"var b = pm.response.json();",
+											"pm.collectionVariables.set('token_mfas', b.accessToken); pm.collectionVariables.set('token_mfas_exp', String(Date.now() + 800000));",
+											"pm.collectionVariables.set('mfa_s_refresh', b.refreshToken);"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "noauth"
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": "{{baseUrl}}/test/users",
+								"description": "Token lưu vào `token_mfas`.",
+								"body": {
+									"mode": "raw",
+									"raw": "{\"email\":\"{{mfa_s_email}}\",\"fullName\":\"Khách Phiên\"}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"id": "64578462-307c-4f58-b52c-50ab9be173a6",
+							"name": "Đăng nhập lần 2 và 3 → danh sách có 3 phiên, đúng 1 phiên current",
+							"event": [
+								{
+									"listen": "prerequest",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"var lib = eval(pm.collectionVariables.get('shopqaLib'))(pm); // thư viện chung (Scripts của collection)",
+											"var api = lib.api, tok = lib.tok, chain = lib.chain;",
+											"",
+											"var e = pm.collectionVariables.get('mfa_s_email');",
+											"api('POST', '/auth/login', null, { email: e, password: 'Customer@123' }, function (r) { pm.collectionVariables.set('mfa_s_r2', r.json().refreshToken); api('POST', '/auth/login', null, { email: e, password: 'Customer@123' }, function () {}); });",
+											"setTimeout(function () {}, 600);"
+										]
+									}
+								},
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 200', function () { pm.response.to.have.status(200); });",
+											"",
+											"var items = pm.response.json().items;",
+											"pm.test('3 phiên, mỗi phiên có id, startedAt, lastActiveAt', function () {",
+											"  pm.expect(items).to.have.length(3);",
+											"  items.forEach(function (s) { pm.expect(s.id).to.match(/^[0-9a-f-]{36}$/); pm.expect(s).to.have.property('startedAt'); pm.expect(s).to.have.property('lastActiveAt'); });",
+											"});",
+											"pm.test('Đúng một phiên current (phiên của access token đang dùng)', function () { pm.expect(items.filter(function (s) { return s.current; })).to.have.length(1); });",
+											"var other = items.filter(function (s) { return !s.current; })[0];",
+											"pm.collectionVariables.set('mfa_other_session', other.id);"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_mfas}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "GET",
+								"header": [],
+								"url": "{{baseUrl}}/auth/sessions",
+								"description": "REQ-MFA-14. Phiên đầu tiên được tạo khi Test API cấp token."
+							}
+						},
+						{
+							"id": "48cf6a1e-d31b-44b3-a5a6-c5ff35340be2",
+							"name": "Thu hồi phiên khác → 204",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 204', function () { pm.response.to.have.status(204); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_mfas}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "DELETE",
+								"header": [],
+								"url": "{{baseUrl}}/auth/sessions/{{mfa_other_session}}",
+								"description": "REQ-MFA-15"
+							}
+						},
+						{
+							"id": "9981911c-1d7d-4893-94fe-30067fc4bf3a",
+							"name": "Thu hồi lại cùng phiên → 404",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 404', function () { pm.response.to.have.status(404); });",
+											"pm.test('error.code = NOT_FOUND', function () { pm.expect(pm.response.json().error.code).to.eql('NOT_FOUND'); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_mfas}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "DELETE",
+								"header": [],
+								"url": "{{baseUrl}}/auth/sessions/{{mfa_other_session}}",
+								"description": "REQ-MFA-15"
+							}
+						},
+						{
+							"id": "1b451cac-29d7-4dd9-b9f5-1c0fa1b3ef10",
+							"name": "id phiên sai định dạng → 400",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 400', function () { pm.response.to.have.status(400); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_mfas}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "DELETE",
+								"header": [],
+								"url": "{{baseUrl}}/auth/sessions/abc",
+								"description": "REQ-MFA-15"
+							}
+						},
+						{
+							"id": "af0446ef-70a9-44f3-b062-accdef30c51d",
+							"name": "Không thu hồi được phiên của người khác → 404",
+							"event": [
+								{
+									"listen": "prerequest",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"var lib = eval(pm.collectionVariables.get('shopqaLib'))(pm); // thư viện chung (Scripts của collection)",
+											"var api = lib.api, tok = lib.tok, chain = lib.chain;",
+											"",
+											"api('POST', '/test/users', null, { fullName: 'Người Khác' }, function (r) {",
+											"  api('GET', '/auth/sessions', r.json().accessToken, null, function (s) { pm.collectionVariables.set('mfa_foreign_session', s.json().items[0].id); });",
+											"});",
+											"setTimeout(function () {}, 600);"
+										]
+									}
+								},
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 404', function () { pm.response.to.have.status(404); });",
+											"pm.test('error.code = NOT_FOUND', function () { pm.expect(pm.response.json().error.code).to.eql('NOT_FOUND'); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_mfas}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "DELETE",
+								"header": [],
+								"url": "{{baseUrl}}/auth/sessions/{{mfa_foreign_session}}",
+								"description": "REQ-MFA-15: IDOR. Phải là 404, không phải 403 hay 204."
+							}
+						},
+						{
+							"id": "dc1f8e53-2c2f-465c-9d7c-c22cee571d59",
+							"name": "Refresh luân phiên: nhận cặp token mới, giữ nguyên phiên (sid)",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 200', function () { pm.response.to.have.status(200); });",
+											"",
+											"var b = pm.response.json();",
+											"function sid(t) { return JSON.parse(atob(t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).sid; }",
+											"pm.test('refreshToken mới khác token cũ', function () { pm.expect(b.refreshToken).to.not.eql(pm.collectionVariables.get('mfa_s_refresh')); });",
+											"pm.test('sid trong access token không đổi qua refresh', function () { pm.expect(sid(b.accessToken)).to.eql(sid(pm.collectionVariables.get('token_mfas'))); });",
+											"pm.collectionVariables.set('mfa_s_refresh_new', b.refreshToken);"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "noauth"
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": "{{baseUrl}}/auth/refresh",
+								"description": "REQ-MFA-14, REQ-AUTH-17",
+								"body": {
+									"mode": "raw",
+									"raw": "{\"refreshToken\":\"{{mfa_s_refresh}}\"}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"id": "166b49a6-28f6-4226-90b8-6e4b4a554630",
+							"name": "Dùng lại refresh token cũ → 401",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 401', function () { pm.response.to.have.status(401); });",
+											"pm.test('error.code = INVALID_REFRESH_TOKEN', function () { pm.expect(pm.response.json().error.code).to.eql('INVALID_REFRESH_TOKEN'); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "noauth"
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": "{{baseUrl}}/auth/refresh",
+								"description": "REQ-AUTH-17",
+								"body": {
+									"mode": "raw",
+									"raw": "{\"refreshToken\":\"{{mfa_s_refresh}}\"}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"id": "31efc556-0fd9-45da-94d6-dd2f5de5ffba",
+							"name": "Reuse detection: token mới nhất cũng bị thu hồi → 401",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 401', function () { pm.response.to.have.status(401); });",
+											"pm.test('error.code = INVALID_REFRESH_TOKEN', function () { pm.expect(pm.response.json().error.code).to.eql('INVALID_REFRESH_TOKEN'); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "noauth"
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": "{{baseUrl}}/auth/refresh",
+								"description": "REQ-MFA-15. Bật B50 thì request này trả 200.",
+								"body": {
+									"mode": "raw",
+									"raw": "{\"refreshToken\":\"{{mfa_s_refresh_new}}\"}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"id": "93cc0e6c-6381-4d72-950b-a353d1837f43",
+							"name": "Refresh đồng thời: 6 yêu cầu cùng một token, chỉ 1 thành công",
+							"event": [
+								{
+									"listen": "prerequest",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"var lib = eval(pm.collectionVariables.get('shopqaLib'))(pm); // thư viện chung (Scripts của collection)",
+											"var api = lib.api, tok = lib.tok, chain = lib.chain;",
+											"",
+											"api('POST', '/test/users', null, { fullName: 'Khách Race' }, function (u) {",
+											"  api('POST', '/auth/login', null, { email: u.json().user.email, password: 'Customer@123' }, function (l) {",
+											"    var rt = l.json().refreshToken, res = [];",
+											"    for (var i = 0; i < 6; i++) {",
+											"      api('POST', '/auth/refresh', null, { refreshToken: rt }, function (r) { res.push(r.code); pm.collectionVariables.set('mfa_race', res.sort().join(',')); });",
+											"    }",
+											"  });",
+											"});",
+											"setTimeout(function () {}, 4000);"
+										]
+									}
+								},
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 200', function () { pm.response.to.have.status(200); });",
+											"",
+											"var res = (pm.collectionVariables.get('mfa_race') || '').split(',');",
+											"pm.test('Đúng 1 yêu cầu 200, 5 yêu cầu còn lại 401: ' + res.join(','), function () {",
+											"  pm.expect(res.filter(function (c) { return c === '200'; })).to.have.length(1);",
+											"  pm.expect(res.filter(function (c) { return c === '401'; })).to.have.length(5);",
+											"});"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_mfa}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "GET",
+								"header": [],
+								"url": "{{baseUrl}}/users/me",
+								"description": "REQ-MFA-15. Bật B48 để thấy nhiều yêu cầu cùng thành công. Chạy bằng Runner/Newman."
+							}
+						},
+						{
+							"id": "6ba986f9-f197-49b7-bc6f-c73b5cd05b9c",
+							"name": "Đăng xuất mọi thiết bị → 204, refresh bị thu hồi",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 204', function () { pm.response.to.have.status(204); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_mfas}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [],
+								"url": "{{baseUrl}}/auth/logout-all",
+								"description": "REQ-MFA-15"
+							}
+						},
+						{
+							"id": "979189bb-5021-4aa5-ae04-54d4d7027b64",
+							"name": "Sau logout-all: refresh → 401",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 401', function () { pm.response.to.have.status(401); });",
+											"pm.test('error.code = INVALID_REFRESH_TOKEN', function () { pm.expect(pm.response.json().error.code).to.eql('INVALID_REFRESH_TOKEN'); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "noauth"
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": "{{baseUrl}}/auth/refresh",
+								"description": "REQ-MFA-15",
+								"body": {
+									"mode": "raw",
+									"raw": "{\"refreshToken\":\"{{mfa_s_r2}}\"}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"id": "c8fe10b2-b65a-41c3-9610-38b6055ae625",
+							"name": "Sau logout-all: access token cũ vẫn dùng được đến khi hết hạn → 200",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 200', function () { pm.response.to.have.status(200); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_mfas}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "GET",
+								"header": [],
+								"url": "{{baseUrl}}/users/me",
+								"description": "REQ-MFA-15: hành vi đã biết của JWT không trạng thái (15 phút)."
+							}
+						}
+					]
+				},
+				{
+					"id": "3b417fdc-d8f1-4f3f-b7b9-ca36a1fa992e",
+					"name": "Đăng nhập Google (MockGoogle)",
+					"description": "REQ-MFA-09..13",
+					"item": [
+						{
+							"id": "22214a90-3065-4b25-a42e-0b28ee95d22e",
+							"name": "Lấy đường dẫn Google (khách mới)",
+							"event": [
+								{
+									"listen": "prerequest",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"var lib = eval(pm.collectionVariables.get('shopqaLib'))(pm); // thư viện chung (Scripts của collection)",
+											"var api = lib.api, tok = lib.tok, chain = lib.chain;",
+											"pm.collectionVariables.set('mg_tag', String(Date.now()));",
+											"pm.collectionVariables.set('mg_origin', pm.collectionVariables.get('baseUrl').replace(/\\/api\\/v1\\/?$/, ''));"
+										]
+									}
+								},
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 200', function () { pm.response.to.have.status(200); });",
+											"",
+											"var b = pm.response.json();",
+											"pm.test('url trỏ tới /mock-google/authorize, có state', function () { pm.expect(b.url).to.contain('/mock-google/authorize'); pm.expect(b.state).to.be.a('string'); });",
+											"var u = b.url.split('?')[1] || '';",
+											"var ru = u.match(/redirect_uri=([^&]+)/);",
+											"pm.collectionVariables.set('mg_ru', ru ? ru[1] : '');",
+											"pm.collectionVariables.set('mg_state', b.state);",
+											"pm.test('redirect_uri = http://localhost:3000/oauth/callback', function () { pm.expect(decodeURIComponent(ru[1])).to.eql('http://localhost:3000/oauth/callback'); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "noauth"
+								},
+								"method": "GET",
+								"header": [],
+								"url": "{{baseUrl}}/auth/oauth/google/url",
+								"description": "REQ-MFA-09"
+							}
+						},
+						{
+							"id": "1c2bba68-0bb6-47a0-b0ee-5d2515738e44",
+							"name": "redirect_uri lạ → 400",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 400', function () { pm.response.to.have.status(400); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "noauth"
+								},
+								"method": "GET",
+								"header": [],
+								"url": "{{mg_origin}}/mock-google/authorize?client_id=shopqa-web&redirect_uri=https%3A%2F%2Fevil.test%2Fcb&response_type=code&scope=openid&state={{mg_state}}",
+								"description": "REQ-MFA-10"
+							},
+							"protocolProfileBehavior": {
+								"followRedirects": false
+							}
+						},
+						{
+							"id": "2de382f5-7b2e-4745-80c5-311c61668946",
+							"name": "redirect_uri chỉ trùng tiền tố → 400",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 400', function () { pm.response.to.have.status(400); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "noauth"
+								},
+								"method": "GET",
+								"header": [],
+								"url": "{{mg_origin}}/mock-google/authorize?client_id=shopqa-web&redirect_uri=http%3A%2F%2Flocalhost%3A3000.evil.test%2Foauth%2Fcallback&response_type=code&scope=openid&state={{mg_state}}",
+								"description": "REQ-MFA-10. Bật B49 thì trả 200."
+							},
+							"protocolProfileBehavior": {
+								"followRedirects": false
+							}
+						},
+						{
+							"id": "fda9d523-92d4-463c-9375-8fe761f72517",
+							"name": "Ủy quyền: email mới đã xác minh → 302",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 302', function () { pm.response.to.have.status(302); });",
+											"",
+											"var loc = pm.response.headers.get('Location') || '';",
+											"pm.test('302 về http://localhost:3000/oauth/callback kèm code và đúng state', function () {",
+											"  pm.expect(loc).to.contain('/oauth/callback?');",
+											"  pm.expect(loc).to.contain('state=' + pm.collectionVariables.get('mg_state'));",
+											"});",
+											"var m = loc.match(/[?&]code=([^&]+)/);",
+											"pm.collectionVariables.set('mg_code', m ? m[1] : '');"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "noauth"
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/x-www-form-urlencoded"
+									}
+								],
+								"url": "{{mg_origin}}/mock-google/authorize",
+								"description": "REQ-MFA-10",
+								"body": {
+									"mode": "raw",
+									"raw": "client_id=shopqa-web&redirect_uri={{mg_ru}}&response_type=code&scope=openid+email+profile&state={{mg_state}}&decision=allow&email=pm.google.{{mg_tag}}@gmail.test&name=Postman+Google&verified=1"
+								}
+							},
+							"protocolProfileBehavior": {
+								"followRedirects": false
+							}
+						},
+						{
+							"id": "145e458f-6695-4289-b853-f4e3868b6eb6",
+							"name": "Callback thiếu state → 400 INVALID_OAUTH_STATE",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 400', function () { pm.response.to.have.status(400); });",
+											"pm.test('error.code = INVALID_OAUTH_STATE', function () { pm.expect(pm.response.json().error.code).to.eql('INVALID_OAUTH_STATE'); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "noauth"
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": "{{baseUrl}}/auth/oauth/google/callback",
+								"description": "REQ-MFA-11. Bật B46 thì trả 200.",
+								"body": {
+									"mode": "raw",
+									"raw": "{\"code\":\"{{mg_code}}\"}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"id": "7495a4f3-eaed-40a2-a098-1f4bf4ebb682",
+							"name": "Callback với state bịa → 400 INVALID_OAUTH_STATE",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 400', function () { pm.response.to.have.status(400); });",
+											"pm.test('error.code = INVALID_OAUTH_STATE', function () { pm.expect(pm.response.json().error.code).to.eql('INVALID_OAUTH_STATE'); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "noauth"
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": "{{baseUrl}}/auth/oauth/google/callback",
+								"description": "REQ-MFA-11",
+								"body": {
+									"mode": "raw",
+									"raw": "{\"code\":\"{{mg_code}}\",\"state\":\"state-tu-nghi-ra-123456\"}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"id": "034d7de2-e393-4375-910f-7bc550fab8f3",
+							"name": "Callback đúng → tạo tài khoản mới, email đã xác thực",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 200', function () { pm.response.to.have.status(200); });",
+											"",
+											"var b = pm.response.json();",
+											"pm.test('oauth = {google, isNewUser true, linked false}, role customer, emailVerified true', function () {",
+											"  pm.expect(b.oauth).to.eql({ provider: 'google', isNewUser: true, linked: false });",
+											"  pm.expect(b.user.role).to.eql('customer');",
+											"  pm.expect(b.user.emailVerified).to.eql(true);",
+											"});",
+											"pm.collectionVariables.set('token_mfag', b.accessToken); pm.collectionVariables.set('token_mfag_exp', String(Date.now() + 800000));"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "noauth"
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": "{{baseUrl}}/auth/oauth/google/callback",
+								"description": "REQ-MFA-12, 13",
+								"body": {
+									"mode": "raw",
+									"raw": "{\"code\":\"{{mg_code}}\",\"state\":\"{{mg_state}}\"}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"id": "40009d8a-5676-4804-833f-fc42f62ac4da",
+							"name": "Callback lần hai với cùng code và state → 400",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 400', function () { pm.response.to.have.status(400); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "noauth"
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": "{{baseUrl}}/auth/oauth/google/callback",
+								"description": "REQ-MFA-11: state và code dùng một lần.",
+								"body": {
+									"mode": "raw",
+									"raw": "{\"code\":\"{{mg_code}}\",\"state\":\"{{mg_state}}\"}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"id": "20ec02cf-87ce-4264-a770-4f440658f23d",
+							"name": "Tài khoản Google: passwordSet false, có danh tính google",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 200', function () { pm.response.to.have.status(200); });",
+											"",
+											"var b = pm.response.json();",
+											"pm.test('passwordSet false và 1 danh tính google', function () { pm.expect(b.passwordSet).to.eql(false); pm.expect(b.oauthIdentities).to.have.length(1); pm.expect(b.oauthIdentities[0].provider).to.eql('google'); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_mfag}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "GET",
+								"header": [],
+								"url": "{{baseUrl}}/auth/security",
+								"description": "REQ-MFA-13"
+							}
+						},
+						{
+							"id": "20889724-2ce9-445e-8f70-453fca13f664",
+							"name": "Lấy đường dẫn Google (email trùng customer01)",
+							"event": [
+								{
+									"listen": "prerequest",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"var lib = eval(pm.collectionVariables.get('shopqaLib'))(pm); // thư viện chung (Scripts của collection)",
+											"var api = lib.api, tok = lib.tok, chain = lib.chain;",
+											"pm.collectionVariables.set('mg_origin', pm.collectionVariables.get('baseUrl').replace(/\\/api\\/v1\\/?$/, ''));",
+											"setTimeout(function () {}, 600);"
+										]
+									}
+								},
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 200', function () { pm.response.to.have.status(200); });",
+											"",
+											"var b = pm.response.json();",
+											"pm.test('url trỏ tới /mock-google/authorize, có state', function () { pm.expect(b.url).to.contain('/mock-google/authorize'); pm.expect(b.state).to.be.a('string'); });",
+											"var u = b.url.split('?')[1] || '';",
+											"var ru = u.match(/redirect_uri=([^&]+)/);",
+											"pm.collectionVariables.set('mg_ru', ru ? ru[1] : '');",
+											"pm.collectionVariables.set('mg_state', b.state);",
+											"pm.test('redirect_uri = http://localhost:3000/oauth/callback', function () { pm.expect(decodeURIComponent(ru[1])).to.eql('http://localhost:3000/oauth/callback'); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "noauth"
+								},
+								"method": "GET",
+								"header": [],
+								"url": "{{baseUrl}}/auth/oauth/google/url",
+								"description": "REQ-MFA-09"
+							}
+						},
+						{
+							"id": "f799c918-4506-4101-9e38-f4c5696afdea",
+							"name": "Ủy quyền: customer01@shopqa.test, Google đã xác minh → 302",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 302', function () { pm.response.to.have.status(302); });",
+											"",
+											"var loc = pm.response.headers.get('Location') || '';",
+											"pm.test('302 về http://localhost:3000/oauth/callback kèm code và đúng state', function () {",
+											"  pm.expect(loc).to.contain('/oauth/callback?');",
+											"  pm.expect(loc).to.contain('state=' + pm.collectionVariables.get('mg_state'));",
+											"});",
+											"var m = loc.match(/[?&]code=([^&]+)/);",
+											"pm.collectionVariables.set('mg_code', m ? m[1] : '');"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "noauth"
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/x-www-form-urlencoded"
+									}
+								],
+								"url": "{{mg_origin}}/mock-google/authorize",
+								"description": "",
+								"body": {
+									"mode": "raw",
+									"raw": "client_id=shopqa-web&redirect_uri={{mg_ru}}&response_type=code&scope=openid+email+profile&state={{mg_state}}&decision=allow&email=customer01%40shopqa.test&name=Postman+Google&verified=1"
+								}
+							},
+							"protocolProfileBehavior": {
+								"followRedirects": false
+							}
+						},
+						{
+							"id": "3e48eb2f-8f2b-4620-9c60-de7bae18d9c0",
+							"name": "Callback → liên kết vào tài khoản có sẵn (linked true)",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 200', function () { pm.response.to.have.status(200); });",
+											"",
+											"var b = pm.response.json();",
+											"pm.test('Đăng nhập đúng customer01, linked true, isNewUser false', function () {",
+											"  pm.expect(b.user.email).to.eql('customer01@shopqa.test');",
+											"  pm.expect(b.oauth.linked).to.eql(true);",
+											"  pm.expect(b.oauth.isNewUser).to.eql(false);",
+											"});"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "noauth"
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": "{{baseUrl}}/auth/oauth/google/callback",
+								"description": "REQ-MFA-12",
+								"body": {
+									"mode": "raw",
+									"raw": "{\"code\":\"{{mg_code}}\",\"state\":\"{{mg_state}}\"}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"id": "74f24312-e6a1-435e-af67-05acc6f85f2f",
+							"name": "Lấy đường dẫn Google (email chưa xác minh)",
+							"event": [
+								{
+									"listen": "prerequest",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"var lib = eval(pm.collectionVariables.get('shopqaLib'))(pm); // thư viện chung (Scripts của collection)",
+											"var api = lib.api, tok = lib.tok, chain = lib.chain;",
+											"pm.collectionVariables.set('mg_origin', pm.collectionVariables.get('baseUrl').replace(/\\/api\\/v1\\/?$/, ''));",
+											"setTimeout(function () {}, 600);"
+										]
+									}
+								},
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 200', function () { pm.response.to.have.status(200); });",
+											"",
+											"var b = pm.response.json();",
+											"pm.test('url trỏ tới /mock-google/authorize, có state', function () { pm.expect(b.url).to.contain('/mock-google/authorize'); pm.expect(b.state).to.be.a('string'); });",
+											"var u = b.url.split('?')[1] || '';",
+											"var ru = u.match(/redirect_uri=([^&]+)/);",
+											"pm.collectionVariables.set('mg_ru', ru ? ru[1] : '');",
+											"pm.collectionVariables.set('mg_state', b.state);",
+											"pm.test('redirect_uri = http://localhost:3000/oauth/callback', function () { pm.expect(decodeURIComponent(ru[1])).to.eql('http://localhost:3000/oauth/callback'); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "noauth"
+								},
+								"method": "GET",
+								"header": [],
+								"url": "{{baseUrl}}/auth/oauth/google/url",
+								"description": "REQ-MFA-09"
+							}
+						},
+						{
+							"id": "8451ad8d-e1d4-439f-b38d-a79cf1bbcbb0",
+							"name": "Ủy quyền: customer02@shopqa.test, Google CHƯA xác minh → 302",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 302', function () { pm.response.to.have.status(302); });",
+											"",
+											"var loc = pm.response.headers.get('Location') || '';",
+											"pm.test('302 về http://localhost:3000/oauth/callback kèm code và đúng state', function () {",
+											"  pm.expect(loc).to.contain('/oauth/callback?');",
+											"  pm.expect(loc).to.contain('state=' + pm.collectionVariables.get('mg_state'));",
+											"});",
+											"var m = loc.match(/[?&]code=([^&]+)/);",
+											"pm.collectionVariables.set('mg_code', m ? m[1] : '');"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "noauth"
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/x-www-form-urlencoded"
+									}
+								],
+								"url": "{{mg_origin}}/mock-google/authorize",
+								"description": "",
+								"body": {
+									"mode": "raw",
+									"raw": "client_id=shopqa-web&redirect_uri={{mg_ru}}&response_type=code&scope=openid+email+profile&state={{mg_state}}&decision=allow&email=customer02%40shopqa.test&name=Postman+Google"
+								}
+							},
+							"protocolProfileBehavior": {
+								"followRedirects": false
+							}
+						},
+						{
+							"id": "78cb8aae-6f8b-41ed-93f8-e175d96d98f7",
+							"name": "Callback → 403 OAUTH_EMAIL_NOT_VERIFIED, không liên kết",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 403', function () { pm.response.to.have.status(403); });",
+											"pm.test('error.code = OAUTH_EMAIL_NOT_VERIFIED', function () { pm.expect(pm.response.json().error.code).to.eql('OAUTH_EMAIL_NOT_VERIFIED'); });",
+											"pm.test('Không có accessToken', function () { pm.expect(pm.response.json()).to.not.have.property('accessToken'); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "noauth"
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": "{{baseUrl}}/auth/oauth/google/callback",
+								"description": "REQ-MFA-12: chống chiếm tài khoản. Bật B47 thì trả 200 và nhận token của customer02.",
+								"body": {
+									"mode": "raw",
+									"raw": "{\"code\":\"{{mg_code}}\",\"state\":\"{{mg_state}}\"}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						}
+					]
+				}
+			]
 		}
 	],
 	"event": [
@@ -22422,6 +24872,9 @@
 					"            \"null\"",
 					"          ]",
 					"        },",
+					"        \"twoFactorEnabled\": {",
+					"          \"type\": \"boolean\"",
+					"        },",
 					"        \"createdAt\": {",
 					"          \"type\": \"string\"",
 					"        }",
@@ -22509,6 +24962,9 @@
 					"                \"string\",",
 					"                \"null\"",
 					"              ]",
+					"            },",
+					"            \"twoFactorEnabled\": {",
+					"              \"type\": \"boolean\"",
 					"            },",
 					"            \"createdAt\": {",
 					"              \"type\": \"string\"",

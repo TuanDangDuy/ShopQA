@@ -13,8 +13,9 @@ async function loadUser(req) {
     throw E.unauthorized();
   }
   // REQ-RBAC-03: kiểm tra trạng thái/vai trò ở mỗi request
-  const user = (await query('SELECT id, email, full_name, phone, role, status, email_verified_at, password_hash FROM users WHERE id=$1', [payload.sub])).rows[0];
+  const user = (await query('SELECT id, email, full_name, phone, role, status, email_verified_at, password_hash, password_set, two_factor_enabled FROM users WHERE id=$1', [payload.sub])).rows[0];
   if (!user) throw E.unauthorized();
+  user.sid = payload.sid ?? null;
   if (user.status === 'blocked') throw new AppError(403, 'ACCOUNT_BLOCKED', 'Tài khoản đã bị khóa. Vui lòng liên hệ hỗ trợ');
   return user;
 }

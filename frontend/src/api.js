@@ -60,7 +60,7 @@ export async function api(path, { method = 'GET', body, headers = {}, raw = fals
 
   const res = await fetch(API + path, { method, headers: h, body: isForm ? body : body !== undefined ? JSON.stringify(body) : undefined });
 
-  if (res.status === 401 && retry && session?.refreshToken && !path.startsWith('/auth/')) {
+  if (res.status === 401 && retry && session?.refreshToken && !/^\/auth\/(login|register|refresh|logout|forgot-password|reset-password|verify-email|resend-verification|2fa\/verify|oauth)/.test(path)) {
     if (await refreshTokens()) return api(path, { method, body, headers, raw, retry: false });
     setSession(null);
     window.dispatchEvent(new CustomEvent('auth:expired'));

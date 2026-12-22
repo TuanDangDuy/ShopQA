@@ -22,7 +22,7 @@ Quy ước chung:
 - Tiền tệ: VND, số nguyên. Hiển thị trên giao diện dạng `1.250.000 ₫` (dấu chấm phân cách hàng nghìn, khoảng trắng, ký hiệu ₫).
 - Thời gian lưu trong DB theo UTC (`timestamptz`), hiển thị trên giao diện theo giờ Việt Nam (Asia/Ho_Chi_Minh) dạng `dd/MM/yyyy HH:mm`.
 - Mọi API trả JSON dạng camelCase. Lỗi trả theo định dạng ở mục 13.
-- Mã module: AUTH, ACC, CAT, CART, CPN, PRC, ORD, PAY, RET, FLS, REV, NTF, ADM, RBAC, SEC, PG, TST, DATA, NFR.
+- Mã module: AUTH, ACC, CAT, CART, CPN, PRC, ORD, PAY, RET, FLS, MFA, REV, NTF, ADM, RBAC, SEC, PG, TST, DATA, NFR.
 
 ## 1. Vai trò và tài khoản mẫu
 
@@ -328,6 +328,8 @@ Chỉ bật khi `ENABLE_TEST_API=true`, cần header `X-Test-Key: qa-secret-key`
 | `POST /api/v1/test/orders/delivered` | Tạo nhanh một đơn **đã giao** cho user (`email`, `items:[{sku,quantity}]`, `paymentMethod` COD/CARD, `couponCode`, `deliveredDaysAgo`, `cardLast4`) để luyện trả hàng; đi qua luồng đặt hàng thật nên kho và mã giảm giá được tính đúng |
 | `POST /api/v1/test/orders/{code}/age` | Lùi ngày giao của đơn đã giao (`deliveredDaysAgo`, `hoursOffset`) để test biên 7 ngày (REQ-RET-03) |
 | `POST /api/v1/test/flash-sales/{id}/shift` | Dời mốc thời gian của flash sale (`startsInSeconds`, `endsInSeconds`, tính từ bây giờ, có thể âm) để test biên bắt đầu/kết thúc mà không phải chờ (REQ-FLS-13) |
+| `GET /api/v1/test/users/{email}/totp` | Lấy mã TOTP hiện tại của user đã bật 2FA (thay cho app Authenticator); `?offset=-1` hoặc `1` lấy mã của bước 30 giây trước hoặc sau, `offset` từ -100 đến 100 (REQ-MFA-16) |
+| `POST /api/v1/test/users` với `twoFactor:true` | Tạo user đã bật sẵn 2FA, trả thêm `twoFactor: { secret, otpauthUrl, recoveryCodes }` (REQ-MFA-16) |
 | `POST /api/v1/test/refunds/{refundId}/simulate` | Giả lập MockPay gửi webhook hoàn tiền (`result`, `failureReason`, `delaySeconds`, `duplicate`, `amount`) |
 | `POST /api/v1/test/users/{email}/unlock` | Xóa trạng thái tạm khóa đăng nhập |
 | `GET /api/v1/test/error` | Cố ý gây lỗi máy chủ (HTTP 500) để kiểm tra định dạng lỗi theo REQ-SEC-01 |
@@ -365,7 +367,7 @@ Trang `/playground` gồm các khu vực luyện tự động hóa giao diện: 
 
 ## 19. Chế độ lỗi cố ý (Bug mode)
 
-Ứng dụng có khoảng 42 lỗi cố ý ở UI, API, DB, bảo mật, hiệu năng. Mặc định **tắt** (ứng dụng chạy đúng tài liệu này). Bật bằng biến môi trường `BUG_MODE=on` (hoặc `BUGS=B01,B07` để bật một số lỗi), hoặc lúc đang chạy qua `PUT /api/v1/test/bugs`. Khi bật, chân trang hiện nhãn `Chế độ lỗi: BẬT`. Đáp án nằm ở `docs/BUGS_ANSWER_KEY.md` — hãy tự tìm trước khi xem.
+Ứng dụng có khoảng 50 lỗi cố ý ở UI, API, DB, bảo mật, hiệu năng. Mặc định **tắt** (ứng dụng chạy đúng tài liệu này). Bật bằng biến môi trường `BUG_MODE=on` (hoặc `BUGS=B01,B07` để bật một số lỗi), hoặc lúc đang chạy qua `PUT /api/v1/test/bugs`. Khi bật, chân trang hiện nhãn `Chế độ lỗi: BẬT`. Đáp án nằm ở `docs/BUGS_ANSWER_KEY.md` — hãy tự tìm trước khi xem.
 
 ## 20. Trả hàng và hoàn tiền (RET)
 
@@ -489,3 +491,51 @@ Admin mở một chương trình **flash sale** cho một sản phẩm: giá th�
 - **REQ-FLS-11 – Giao diện admin:** Trang `/admin/flash-sales` (menu quản trị "Flash sale"): bảng chương trình (trạng thái, giá, `sold/quota`, khung giờ), nút "Tạo flash sale" (form theo REQ-FLS-02, hiện lỗi từng trường), sửa (trường bị khóa khi đã bắt đầu), "Hủy chương trình" có hộp xác nhận.
 - **REQ-FLS-13 – API hỗ trợ kiểm thử:** `POST /test/flash-sales/{id}/shift` (header `X-Test-Key`) đặt `startsAt = bây giờ + startsInSeconds`, `endsAt = bây giờ + endsInSeconds` (cả hai tùy chọn, số nguyên có thể âm; kết quả phải thỏa `endsAt` > `startsAt`, ngược lại 400).
 - **Quyết định và ngoài phạm vi:** mã giảm giá áp dụng bình thường cho đơn có sản phẩm flash sale; mỗi chương trình chỉ có **một** sản phẩm; không có hàng đợi, phòng chờ, captcha hay giữ suất khi chưa thanh toán (đơn thẻ chờ thanh toán vẫn giữ suất tới khi bị hủy theo REQ-ORD-11, 12).
+
+
+## 22. Xác thực nâng cao: 2FA, đăng nhập Google, quản lý phiên (MFA)
+
+**Bối cảnh (PO):** tài khoản khách và nhân viên giữ thông tin đơn hàng, địa chỉ, tiền hoàn. Chỉ mật khẩu là chưa đủ: mật khẩu có thể lộ hoặc bị đoán. Tính năng này thêm ba lớp bảo vệ và một cách đăng nhập nhanh.
+
+**Mục tiêu:** (1) người dùng tự bật xác thực hai bước bằng ứng dụng Authenticator; (2) đăng nhập nhanh bằng tài khoản Google mà không tạo lỗ hổng chiếm tài khoản; (3) xem và thu hồi các phiên đăng nhập; (4) refresh token luân phiên an toàn kể cả khi hai yêu cầu đến cùng lúc.
+
+**Ngoài phạm vi:** SMS/email OTP, WebAuthn/passkey, ép buộc 2FA theo vai trò, đăng nhập bằng nhà cung cấp khác ngoài Google, bỏ liên kết Google, "tin cậy thiết bị này 30 ngày". Google là **MockGoogle** chạy trong ShopQA (không gọi dịch vụ thật), giống MockPay.
+
+### 22.1 Bật và quản lý 2FA (người dùng đã đăng nhập)
+
+- **REQ-MFA-01 – Thiết lập:** `POST /auth/2fa/setup` (cần đăng nhập) tạo khóa bí mật mới và trả `{ secret, otpauthUrl, algorithm: "SHA1", digits: 6, period: 30 }`. `secret` là chuỗi base32 gồm 32 ký tự. `otpauthUrl` có dạng `otpauth://totp/ShopQA:<email>?secret=...&issuer=ShopQA&algorithm=SHA1&digits=6&period=30`. Chưa bật cho tới khi xác nhận ở REQ-MFA-02. Gọi lại khi chưa bật sẽ **thay** khóa cũ bằng khóa mới (khóa cũ hết dùng được). Đã bật 2FA rồi → 409 `TWO_FACTOR_ALREADY_ENABLED`, `Xác thực hai bước đã được bật`. Chưa đăng nhập → 401.
+- **REQ-MFA-02 – Xác nhận và bật:** `POST /auth/2fa/enable` body `{ code }`. `code` đúng 6 chữ số (sai định dạng → 400, `Mã xác thực gồm đúng 6 chữ số`). Chưa gọi setup → 409 `TWO_FACTOR_NOT_SETUP`. Mã sai hoặc hết hạn → 400 `INVALID_TWO_FACTOR_CODE`, `Mã xác thực không đúng hoặc đã hết hạn`. Đã bật → 409 `TWO_FACTOR_ALREADY_ENABLED`. Đúng → 200, bật 2FA, tạo bộ mã khôi phục (REQ-MFA-03) và gửi email thông báo (REQ-MFA-19). Mã dùng để bật được tính là **đã dùng** (không dùng lại được ở lần đăng nhập ngay sau, xem REQ-MFA-06).
+- **REQ-MFA-03 – Mã khôi phục:** Mỗi lần bật hoặc tạo lại, hệ thống cấp **10** mã dạng `XXXX-XXXX` (chữ in hoa và chữ số, bỏ các ký tự dễ nhầm `I`, `O`, `0`, `1`). Mã **chỉ hiện đúng một lần** trong phản hồi; hệ thống chỉ lưu bản băm nên không lấy lại được. Không có API nào trả lại mã sau đó.
+- **REQ-MFA-08 – Tắt 2FA và tạo lại mã khôi phục:** `POST /auth/2fa/disable` và `POST /auth/2fa/recovery-codes` cùng nhận `{ password, code | recoveryCode }`: phải có **mật khẩu hiện tại** và **một** yếu tố thứ hai (mã TOTP hoặc một mã khôi phục, không gửi cả hai: 400 `Chỉ nhập một trong hai: mã xác thực hoặc mã khôi phục`; không gửi cái nào: 400 `Nhập mã xác thực hoặc mã khôi phục`). Thiếu mật khẩu → 400 (field `password`); sai mật khẩu → 400 `WRONG_PASSWORD`; sai mã → 400 `INVALID_TWO_FACTOR_CODE`. Chưa bật 2FA → 409 `TWO_FACTOR_NOT_ENABLED`. Tài khoản chưa có mật khẩu (tạo qua Google, REQ-MFA-13) **không cần** nhập mật khẩu. Tắt: xóa khóa và mã khôi phục, `twoFactorEnabled` = false, gửi email. Tạo lại: bộ mã cũ mất hiệu lực hoàn toàn, trả bộ mới. `GET /auth/security` (cần đăng nhập) trả `{ twoFactorEnabled, recoveryCodesRemaining, passwordSet, oauthIdentities: [{ provider, email, linkedAt }] }`.
+
+### 22.2 Đăng nhập hai bước
+
+- **REQ-MFA-04 – Bước 1 (mật khẩu):** Tài khoản đã bật 2FA đăng nhập đúng email và mật khẩu → HTTP 200 `{ twoFactorRequired: true, challengeToken, expiresIn: 300 }` và **không** có `accessToken`, `refreshToken`. Sai mật khẩu vẫn theo REQ-AUTH-12, 13 (đếm sai, khóa tạm). Đúng mật khẩu thì bộ đếm sai mật khẩu về 0. Tài khoản bị khóa vẫn theo REQ-AUTH-14.
+- **REQ-MFA-05 – Bước 2 (mã):** `POST /auth/2fa/verify` body `{ challengeToken, code | recoveryCode }` (một trong hai, theo cùng quy tắc REQ-MFA-08).
+  - Đúng → 200 với `accessToken`, `refreshToken`, `user`, `twoFactorMethod` (`totp` hoặc `recovery`), `recoveryCodesRemaining`. `challengeToken` **dùng một lần** và **hết hạn sau 5 phút**.
+  - `challengeToken` sai, hết hạn, đã dùng, hoặc tài khoản đã tắt 2FA → 401 `INVALID_CHALLENGE`, `Phiên xác thực không hợp lệ hoặc đã hết hạn. Vui lòng đăng nhập lại`.
+  - Mã sai → 401 `INVALID_TWO_FACTOR_CODE`. **Sai 5 lần** trên cùng một `challengeToken` → HTTP 423 `TWO_FACTOR_LOCKED` ở lần sai thứ 5 và challenge bị hủy (cả mã đúng cũng không dùng được nữa, phải đăng nhập lại từ bước 1). Lần sai thứ 1–4 trả 401.
+  - Tài khoản bị khóa giữa hai bước → 403 `ACCOUNT_BLOCKED`.
+- **REQ-MFA-06 – Mã TOTP:** Theo RFC 6238: HMAC-SHA1, 6 chữ số, bước 30 giây. Chấp nhận mã của bước hiện tại và **một bước liền trước hoặc liền sau** (chênh ±30 giây, bù lệch đồng hồ). Mã của bước xa hơn bị từ chối. **Mỗi mã chỉ dùng một lần:** sau khi một mã của bước *n* được chấp nhận, hệ thống chỉ nhận mã của bước lớn hơn *n*; dùng lại cùng mã, hoặc mã của bước nhỏ hơn, đều bị từ chối. Hệ quả: đăng nhập thành công bằng mã của bước hiện tại thì phải chờ sang bước kế tiếp mới đăng nhập hai bước lần nữa được.
+- **REQ-MFA-07 – Mã khôi phục khi đăng nhập:** Mỗi mã dùng **một lần**; dùng xong thì `recoveryCodesRemaining` giảm 1. Không phân biệt hoa thường và bỏ qua dấu gạch (`ab12-cd34` = `AB12CD34`). Mã đã dùng hoặc không tồn tại → 401 `INVALID_TWO_FACTOR_CODE`, `Mã khôi phục không đúng`.
+
+### 22.3 Đăng nhập bằng Google (OAuth, MockGoogle)
+
+- **REQ-MFA-09 – Bắt đầu:** `GET /auth/oauth/google/url` (công khai) trả `{ url, state }`. `state` là chuỗi ngẫu nhiên do server cấp, dùng **một lần**, hết hạn sau 10 phút. `url` trỏ tới `http://localhost:4000/mock-google/authorize` với các tham số `client_id=shopqa-web`, `redirect_uri=http://localhost:3000/oauth/callback`, `response_type=code`, `scope=openid email profile`, `state`.
+- **REQ-MFA-10 – Trang đồng ý của MockGoogle:** `GET /mock-google/authorize` hiện biểu mẫu: Email Google, Họ tên, ô "Email này đã được Google xác minh" (mặc định chọn), nút "Cho phép" và "Từ chối". `client_id` khác `shopqa-web`, `response_type` khác `code`, hoặc `redirect_uri` **không khớp tuyệt đối** với `http://localhost:3000/oauth/callback` → HTTP 400 trang lỗi `Yêu cầu không hợp lệ` (không được chuyển hướng tới địa chỉ lạ, kể cả địa chỉ chỉ bắt đầu giống nhau như `http://localhost:3000.evil.test/...`). "Cho phép" → 302 tới `redirect_uri?code=<mã>&state=<state>`; "Từ chối" → 302 tới `redirect_uri?error=access_denied&state=<state>`. `code` dùng một lần, hết hạn sau 5 phút và gắn với đúng `state` của yêu cầu.
+- **REQ-MFA-11 – Callback:** `POST /auth/oauth/google/callback` body `{ code, state }`. Thiếu `state` hoặc `state` không do server cấp / đã dùng / hết hạn → 400 `INVALID_OAUTH_STATE` (chống CSRF đăng nhập). `code` sai, đã dùng hoặc hết hạn → 400 `INVALID_OAUTH_CODE`. `state` không khớp với `state` đã gắn vào `code` → 400 `INVALID_OAUTH_STATE`. `state` và `code` chỉ bị đánh dấu đã dùng khi callback được chấp nhận; callback bị từ chối ở bất kỳ bước nào thì không tiêu hao chúng.
+- **REQ-MFA-12 – Tìm, liên kết hoặc tạo tài khoản:** Nhận diện theo mã định danh ổn định của Google (`sub`), **không** theo email. Thứ tự: (1) đã liên kết trước đó → đăng nhập vào đúng tài khoản đó, bất kể email đổi; (2) email trùng một tài khoản có sẵn → **liên kết** vào tài khoản đó (`oauth.linked` = true), và nếu email của tài khoản chưa xác thực thì đánh dấu đã xác thực; (3) chưa có → **tạo** khách mới (`oauth.isNewUser` = true, email đã xác thực, vai trò `customer`). **Chỉ liên kết hoặc tạo khi Google xác nhận email** (`email_verified`); Google báo chưa xác minh → 403 `OAUTH_EMAIL_NOT_VERIFIED`, `Email Google chưa được xác minh nên không thể đăng nhập bằng Google`, không tạo và không liên kết gì. Tài khoản bị khóa → 403 `ACCOUNT_BLOCKED`. Tài khoản đã bật 2FA vẫn phải qua bước hai: trả `{ twoFactorRequired: true, challengeToken, expiresIn, oauth }` rồi hoàn tất bằng `POST /auth/2fa/verify`.
+- **REQ-MFA-13 – Tài khoản tạo qua Google:** Họ tên lấy từ Google, bỏ ký tự không phải chữ cái, tối đa 50 ký tự (rỗng → lấy từ phần trước `@` của email). Không có mật khẩu dùng được: `passwordSet` = false, không đăng nhập bằng mật khẩu được cho tới khi dùng "Quên mật khẩu" để đặt mật khẩu. Bật hoặc tắt 2FA không cần nhập mật khẩu (REQ-MFA-08).
+
+### 22.4 Phiên đăng nhập và refresh token
+
+- **REQ-MFA-14 – Danh sách phiên:** `GET /auth/sessions` (cần đăng nhập) trả `{ items: [{ id, userAgent, startedAt, lastActiveAt, current }] }`. Mỗi lần đăng nhập tạo một phiên; refresh token được luân phiên (REQ-AUTH-17) **vẫn thuộc cùng phiên** (cùng `id`). `current` = true cho phiên của access token đang dùng (access token mang mã phiên `sid`). Chỉ có phiên còn hiệu lực (chưa thu hồi, chưa hết hạn), mới nhất trước.
+- **REQ-MFA-15 – Thu hồi phiên:** `DELETE /auth/sessions/{id}` → 204, refresh token của phiên đó bị thu hồi (không refresh được nữa). Chỉ thu hồi được phiên **của chính mình**: phiên của người khác hoặc không tồn tại → 404 `NOT_FOUND`; `id` sai định dạng UUID → 400. Thu hồi lần nữa → 404. `POST /auth/logout-all` → 204 thu hồi mọi phiên của mình (kể cả phiên hiện tại). Access token đã cấp **vẫn dùng được đến khi hết hạn** (15 phút, REQ-AUTH-11): đây là hành vi đã biết của JWT không trạng thái. Bổ sung cho REQ-AUTH-17: nhiều yêu cầu refresh **đồng thời** với cùng một refresh token thì **tối đa một** thành công, các yêu cầu còn lại bị 401 `INVALID_REFRESH_TOKEN`; và dùng lại refresh token đã thu hồi thì thu hồi toàn bộ phiên của user (token mới nhất cũng mất hiệu lực).
+- **REQ-MFA-16 – API hỗ trợ kiểm thử:** `GET /test/users/{email}/totp?offset=n` (header `X-Test-Key`) trả `{ code, step, offset, expiresInSeconds }` cho user đã có khóa 2FA (kể cả mới setup chưa xác nhận); `offset` là số nguyên từ -100 đến 100 (ngoài khoảng → 400; user chưa có khóa → 404). `POST /test/users` nhận thêm `twoFactor: true` để tạo user đã bật 2FA, phản hồi có `twoFactor.secret`, `twoFactor.otpauthUrl`, `twoFactor.recoveryCodes`.
+
+### 22.5 Giao diện, email và dữ liệu
+
+- **REQ-MFA-17 – Giao diện đăng nhập:** Trang "Đăng nhập" có nút "Đăng nhập bằng Google". Khi bước 1 trả `twoFactorRequired`, biểu mẫu chuyển sang bước "Xác thực hai bước": ô "Mã xác thực (6 chữ số)" (chỉ nhận chữ số), nút "Xác nhận", liên kết "Dùng mã khôi phục" (đổi ô nhập sang "Mã khôi phục") và "Quay lại". Lỗi hiện đúng thông báo của API; khi bị khóa (423) quay về bước nhập mật khẩu kèm thông báo. Trang `/oauth/callback` đọc `code`, `state` trên địa chỉ, gọi callback rồi chuyển về trang chủ (hoặc sang bước 2FA); `error=access_denied` hiện `Bạn đã từ chối đăng nhập bằng Google`; lỗi khác hiện thông báo của API kèm liên kết quay lại "Đăng nhập".
+- **REQ-MFA-18 – Giao diện bảo mật:** Trang "Tài khoản" có thêm tab "Bảo mật": trạng thái 2FA; nút "Bật xác thực hai bước" hiện khóa bí mật (nhập thủ công) và ô nhập mã để xác nhận, sau đó hiện 10 mã khôi phục một lần kèm cảnh báo lưu lại; khi đã bật có số mã khôi phục còn lại, nút "Tạo lại mã khôi phục" và "Tắt xác thực hai bước" (hỏi mật khẩu và mã); danh sách tài khoản Google đã liên kết; danh sách phiên (đánh dấu "Phiên hiện tại") với nút "Đăng xuất phiên này" và "Đăng xuất mọi thiết bị".
+- **REQ-MFA-19 – Email thông báo:** Bật hoặc tắt 2FA gửi email tiêu đề `[ShopQA] Đã bật xác thực hai bước` hoặc `[ShopQA] Đã tắt xác thực hai bước` tới email tài khoản.
+- **REQ-MFA-20 – Dữ liệu nhạy cảm:** Khóa bí mật chỉ xuất hiện trong phản hồi của `setup`. Mã khôi phục lưu dạng băm SHA-256, chỉ hiện một lần. Các bảng `user_two_factor`, `recovery_codes`, `auth_challenges`, `oauth_states`, `oauth_codes` không đọc được bằng tài khoản DB chỉ đọc `qa_readonly`; `oauth_identities` đọc được. Không phản hồi nào (kể cả `GET /users/me`, danh sách người dùng của admin) chứa khóa bí mật, mã khôi phục hoặc `challengeToken` của người khác. Mỗi `oauth_identities` là duy nhất theo (`provider`, `subject`).

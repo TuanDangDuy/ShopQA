@@ -1,4 +1,4 @@
-# Đáp án: 42 lỗi cố ý của ShopQA
+# Đáp án: 50 lỗi cố ý của ShopQA
 
 > **Dừng lại!** Chỉ mở file này sau khi bạn đã bật chế độ lỗi, chạy lại bộ test case và tự viết bug report. Mục tiêu là luyện khả năng phát hiện lỗi chứ không phải đọc đáp án.
 
@@ -65,6 +65,14 @@ Cột "Mức độ" là đề xuất Severity / Priority. Cột "Case phát hi�
 | B40 | API | Giới hạn mỗi khách bỏ qua các đơn đã mua | `perUserLimit` 1; khách mua 1 sản phẩm flash, đặt xong rồi mua tiếp lần nữa | Lần mua thứ hai bị 422 `FLASH_LIMIT_EXCEEDED` (đếm cả đơn chưa hủy) | Lần hai vẫn thành công, khách mua quá hạn mức; giỏ hàng cũng không cảnh báo | REQ-FLS-05 | Cao / Cao | TC-FLS-018 |
 | B41 | DB | Hủy đơn không trả lại suất flash sale | Mua suất flash, hủy đơn (khi `PENDING_PAYMENT`), xem `sold` | `sold` giảm đúng số đã hủy, suất bán lại được | `sold` giữ nguyên, suất mất vĩnh viễn; `sold` lệch với tổng đơn chưa hủy | REQ-FLS-07 | Cao / Trung bình | TC-FLS-019, TC-FLS-022 |
 | B42 | API | Sửa được giá flash sau khi chương trình đã bắt đầu | `PATCH /admin/flash-sales/{id}` body `{"flashPrice":...}` khi trạng thái LIVE | 409 `FLASH_SALE_STARTED` | 200, giá đổi giữa chừng nên khách cùng chương trình trả hai mức giá | REQ-FLS-08 | Trung bình / Trung bình | TC-FLS-012 |
+| B43 | API | Mã TOTP đã dùng vẫn dùng lại được | Lấy mã bằng `GET /test/users/{email}/totp`, đăng nhập hai bước thành công, rồi đăng nhập lại và gửi đúng mã đó | Lần hai 401 `INVALID_TWO_FACTOR_CODE` (mỗi mã dùng một lần) | Lần hai 200: kẻ nhìn thấy mã (nhìn trộm, nghe lén) dùng lại được trong cả 30 giây | REQ-MFA-06 | Cao / Cao | TC-MFA-028, TC-MFA-040 |
+| B44 | API | Không giới hạn số lần đoán mã 2FA | Gửi liên tiếp hơn 5 mã sai với cùng một `challengeToken` | Lần sai thứ 5 trả 423 `TWO_FACTOR_LOCKED`, challenge bị hủy | Luôn 401, thử bao nhiêu lần cũng được, thử hết 10^6 mã sẽ vào được | REQ-MFA-05 | Nghiêm trọng / Cao | TC-MFA-029, TC-MFA-040 |
+| B45 | DB | Mã khôi phục không bị đánh dấu đã dùng | Đăng nhập hai lần bằng cùng một mã khôi phục | Lần hai 401; `recoveryCodesRemaining` giảm 1 | Lần hai vẫn 200; số mã còn lại không giảm, mã "dùng một lần" dùng mãi | REQ-MFA-07 | Cao / Cao | TC-MFA-013, TC-MFA-040 |
+| B46 | API | Callback OAuth không kiểm tra `state` (CSRF đăng nhập) | Gọi `POST /auth/oauth/google/callback` chỉ với `code`, hoặc với `state` bịa | 400 `INVALID_OAUTH_STATE` | 200 và nhận token: kẻ tấn công ép nạn nhân đăng nhập vào tài khoản của kẻ tấn công | REQ-MFA-11 | Cao / Cao | TC-MFA-030, TC-MFA-040 |
+| B47 | API | Liên kết Google theo email chưa được xác minh (chiếm tài khoản) | MockGoogle ủy quyền với email của khách có sẵn, **bỏ chọn** ô "đã xác minh", gọi callback | 403 `OAUTH_EMAIL_NOT_VERIFIED`, không liên kết | 200, kẻ tấn công nhận token của tài khoản nạn nhân và tài khoản bị liên kết với danh tính của hắn | REQ-MFA-12 | Nghiêm trọng / Cao | TC-MFA-019, TC-MFA-031, TC-MFA-040 |
+| B48 | API | Hai yêu cầu refresh đồng thời với cùng một token đều thành công | Bắn song song nhiều `POST /auth/refresh` với cùng refresh token (script `scripts/race/auth-attacks.mjs --only refresh`) | Đúng 1 yêu cầu 200, còn lại 401 | Nhiều yêu cầu 200, mỗi yêu cầu nhận cặp token mới còn hiệu lực: một token bị trộm vẫn song song với token của người thật, không bị phát hiện | REQ-MFA-15 | Cao / Trung bình | TC-MFA-038, TC-MFA-040 |
+| B49 | API | MockGoogle so khớp `redirect_uri` theo tiền tố | Mở `/mock-google/authorize` với `redirect_uri=http://localhost:3000.evil.test/oauth/callback` | 400 trang lỗi, không có biểu mẫu | 200 có biểu mẫu; sau khi "Cho phép", `code` bị chuyển hướng tới tên miền của kẻ tấn công (open redirect) | REQ-MFA-10 | Cao / Trung bình | TC-MFA-032, TC-MFA-040 |
+| B50 | API | Dùng lại refresh token đã thu hồi không thu hồi các phiên còn lại | Refresh bằng token A (nhận B), refresh lại bằng A (kẻ trộm), rồi refresh bằng B | Lần dùng lại A thu hồi mọi phiên; refresh bằng B trả 401 | Refresh bằng B vẫn 200: phát hiện dùng lại token cũ chỉ báo lỗi chứ không chặn kẻ trộm | REQ-MFA-15, REQ-AUTH-17 | Cao / Trung bình | TC-MFA-033, TC-MFA-040 |
 
 ## Gợi ý phân tích nguyên nhân (để luyện đọc code)
 
@@ -92,5 +100,9 @@ Cột "Mức độ" là đề xuất Severity / Priority. Cột "Case phát hi�
 | B39, B41 | `backend/src/services/flash.js` (reserveFlash, releaseFlashForOrder), `backend/src/services/orders.js` |
 | B40 | `backend/src/services/flash.js` (assertFlashAllowance), `backend/src/routes/cart.js` |
 | B42 | `backend/src/routes/admin/flash.js` |
+| B43, B44, B45 | `backend/src/services/mfa.js` (verifySecondFactor, completeChallenge) |
+| B46, B47 | `backend/src/routes/security.js` (callback OAuth) |
+| B48, B50 | `backend/src/routes/auth.js` (refresh) |
+| B49 | `backend/src/mockgoogle/router.js` (checkParams) |
 
 Mỗi lỗi được bật/tắt bằng hàm `bug('Bxx')` (backend) hoặc `flag('Bxx')` (frontend): tìm chuỗi này để thấy đúng dòng gây lỗi.

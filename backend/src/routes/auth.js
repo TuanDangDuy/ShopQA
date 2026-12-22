@@ -6,7 +6,8 @@ import { pool, query, withTx } from '../db/pool.js';
 import { authLimiter } from '../middleware/common.js';
 import { AppError, E, asyncRouter } from '../utils/errors.js';
 import { rules, validate } from '../utils/validate.js';
-import { sha256 } from '../utils/helpers.js';
+import { sha256, sleep } from '../utils/helpers.js';
+import { createChallenge } from '../services/mfa.js';
 import { createUserToken, issueTokenPair, revokeAllSessions, toUserDto } from '../services/tokens.js';
 import { mails } from '../services/mailer.js';
 
@@ -78,6 +79,12 @@ r.post('/login', authLimiter, validate(loginSchema), async (req, res) => {
   }
   if (user.status === 'blocked') throw new AppError(403, 'ACCOUNT_BLOCKED', 'Tài khoản đã bị khóa. Vui lòng liên hệ hỗ trợ');
 
+  // REQ-MFA-04: đúng mật khẩu nhưng tài khoản bật 2FA -> chưa cấp token, trả phiên chờ mã thứ hai
+  if (user.two_factor_enabled) {
+    await query('UPDATE users SET failed_login_count=0, locked_until=NULL WHERE id=$1', [user.id]);
+    const challenge = await createChallenge(pool, user.id);
+    return res.json({ twoFactorRequired: true, ...challenge });
+  }
   await query('UPDATE users SET failed_login_count=0, locked_until=NULL, last_login_at=now() WHERE id=$1', [user.id]);
   const tokens = await issueTokenPair(pool, user, { userAgent: req.get('User-Agent') });
   res.json({ ...tokens, user: toUserDto(user) });
@@ -88,13 +95,15 @@ const refreshSchema = z.object({ refreshToken: z.string({ required_error: 'refre
 r.post('/refresh', validate(refreshSchema), async (req, res) => {
   const invalid = () => new AppError(401, 'INVALID_REFRESH_TOKEN', 'Phiên đăng nhập không hợp lệ hoặc đã hết hạn');
   const result = await withTx(async (db) => {
-    const row = (await db.query('SELECT * FROM refresh_tokens WHERE token_hash=$1 FOR UPDATE', [sha256(req.body.refreshToken)])).rows[0];
+    // B48: không khóa dòng -> hai yêu cầu refresh đồng thời cùng thấy token còn hiệu lực và cùng được cấp token mới
+    const row = (await db.query(`SELECT * FROM refresh_tokens WHERE token_hash=$1 ${bug('B48') ? '' : 'FOR UPDATE'}`, [sha256(req.body.refreshToken)])).rows[0];
     if (!row) throw invalid();
     if (row.revoked_at) {
-      // REQ-AUTH-17: token đã thu hồi bị dùng lại -> thu hồi toàn bộ phiên
-      await revokeAllSessions(db, row.user_id);
+      // REQ-AUTH-17: token đã thu hồi bị dùng lại -> thu hồi toàn bộ phiên (B50: bỏ bước này)
+      if (!bug('B50')) await revokeAllSessions(db, row.user_id);
       return { reuse: true };
     }
+    if (bug('B48')) await sleep(300);
     if (new Date(row.expires_at) < new Date()) throw invalid();
     const user = (await db.query('SELECT * FROM users WHERE id=$1', [row.user_id])).rows[0];
     if (user.status === 'blocked') throw new AppError(403, 'ACCOUNT_BLOCKED', 'Tài khoản đã bị khóa. Vui lòng liên hệ hỗ trợ');

@@ -4,7 +4,7 @@ import { Footer, Header } from './components/Layout.jsx';
 import { NotFoundPage, RequireAuth, Toasts } from './components/ui.jsx';
 import { HomePage, ProductDetailPage, ProductsPage } from './pages/Catalog.jsx';
 import { CartPage, CheckoutPage, OrderDetailPage, OrdersPage } from './pages/Shopping.jsx';
-import { ForgotPasswordPage, LoginPage, RegisterPage, ResetPasswordPage, VerifyEmailPage } from './pages/Auth.jsx';
+import { ForgotPasswordPage, LoginPage, OAuthCallbackPage, RegisterPage, ResetPasswordPage, VerifyEmailPage } from './pages/Auth.jsx';
 import { AccountPage } from './pages/Account.jsx';
 import { AdminAuditLogs, AdminCoupons, AdminDashboard, AdminLayout, AdminOnly, AdminOrders, AdminProducts, AdminReturns, AdminUsers } from './pages/Admin.jsx';
 import { PlaygroundPage } from './pages/Playground.jsx';
@@ -30,6 +30,7 @@ export default function App() {
           <Route path="/products" element={<ProductsPage />} />
           <Route path="/products/:id" element={<ProductDetailPage />} />
           <Route path="/login" element={<LoginPage />} />
+          <Route path="/oauth/callback" element={<OAuthCallbackPage />} />
           <Route path="/register" element={<RegisterPage />} />
           <Route path="/forgot-password" element={<ForgotPasswordPage />} />
           <Route path="/reset-password" element={<ResetPasswordPage />} />

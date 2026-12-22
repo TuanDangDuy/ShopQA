@@ -12,7 +12,7 @@ export const GUIDE = [
   ['Đưa dữ liệu về ban đầu', 'POST http://localhost:4000/api/v1/test/reset với header X-Test-Key: qa-secret-key (mất vài giây). Nên reset trước mỗi lượt chạy cả bộ.'],
   ['API hỗ trợ test', 'Header X-Test-Key: qa-secret-key. Tạo user: POST /api/v1/test/users · Mở khóa đăng nhập: POST /api/v1/test/users/{email}/unlock · Giả lập webhook: POST /api/v1/test/payments/{paymentId}/simulate · Hủy đơn quá hạn ngay: POST /api/v1/test/jobs/expire-orders · Gây lỗi 500 để kiểm tra định dạng lỗi: GET /api/v1/test/error. Header này cũng bỏ qua giới hạn tần suất (rate limit).'],
   ['Dữ liệu tạo trong case', 'Nhiều case tạo user riêng với email cố định (tc.…@shopqa.test) để không đụng tài khoản mẫu. Chạy lại case đó mà chưa reset sẽ gặp "Email đã được sử dụng": khi chạy tay, thêm hậu tố vào email (ví dụ tc.lock.01.b@shopqa.test) và dùng thống nhất trong cả case; khi tự động hóa, sinh email ngẫu nhiên (ví dụ {{$timestamp}}). Case cần "dữ liệu mẫu ban đầu" (tồn kho, lượt dùng mã) thì reset trước khi chạy.'],
-  ['Chế độ lỗi cố ý', 'Mặc định TẮT: app chạy đúng SPEC, mọi case phải Đạt. Bật bằng PUT /api/v1/test/bugs body {"mode":"on"} (tắt: {"mode":"off"}). Khi bật, chân trang hiện "Chế độ lỗi: BẬT" và khoảng 42 lỗi xuất hiện. Hãy chạy lại bộ case để tự tìm, viết bug report, rồi mới đối chiếu docs/BUGS_ANSWER_KEY.md.'],
+  ['Chế độ lỗi cố ý', 'Mặc định TẮT: app chạy đúng SPEC, mọi case phải Đạt. Bật bằng PUT /api/v1/test/bugs body {"mode":"on"} (tắt: {"mode":"off"}). Khi bật, chân trang hiện "Chế độ lỗi: BẬT" và khoảng 50 lỗi xuất hiện. Hãy chạy lại bộ case để tự tìm, viết bug report, rồi mới đối chiếu docs/BUGS_ANSWER_KEY.md.'],
   ['Quy ước viết', ''],
   ['"Chọn"', 'Nhấp chuột trên trình duyệt.'],
   ['Nền tảng', '"Web" = thao tác trên trình duyệt; "API" = gửi request bằng Postman/curl; "Database" = chạy câu SQL. Có thể ghép, ví dụ "Web, API".'],
@@ -72,7 +72,7 @@ export const ROADMAP = [
     'Tuần 6–9',
     'Kiểm thử bảo mật, đồng thời, idempotency, webhook, realtime, hiệu năng; xử lý test không ổn định; săn lỗi.',
     '- Chạy case Senior của SEC, RBAC, ORD (đồng thời PH-006), PAY (webhook HMAC), NTF (WebSocket).\n- Viết script ký webhook HMAC-SHA256 và test trùng event, sai chữ ký, lệch thời gian.\n- Viết test tải danh sách sản phẩm (k6 hoặc JMeter) 20 người dùng, đo P95.\n- SQL: làm các bài SQL-S (window function, kiểm tra toàn vẹn, EXPLAIN).\n- Playground: khu 10, 11, 14, 15 (chặn/giả lập request, retry có kiểm soát).\n- Bật chế độ lỗi, chạy lại toàn bộ Regression, ghi lỗi tìm được; chỉ đối chiếu đáp án sau khi xong.',
-    'Tìm được ít nhất 23/42 lỗi cố ý bằng case hoặc script của mình; mỗi lỗi có bug report với Severity/Priority hợp lý.',
+    'Tìm được ít nhất 28/50 lỗi cố ý bằng case hoặc script của mình; mỗi lỗi có bug report với Severity/Priority hợp lý.',
   ],
   [
     '4. Dẫn dắt',

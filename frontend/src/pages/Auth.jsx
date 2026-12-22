@@ -3,6 +3,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { api } from '../api.js';
 import { useApp } from '../context/AppContext.jsx';
 import { Alert, Field, Spinner } from '../components/ui.jsx';
+import { ApiError } from '../api.js';
 import { validators } from '../utils/format.js';
 
 const MESSAGES = {
@@ -25,8 +26,11 @@ function PasswordInput({ id, value, onChange, testId, autoComplete = 'current-pa
 
 // ---------------- Đăng nhập (REQ-AUTH-11..15) ----------------
 export function LoginPage() {
-  const { login, toast, user } = useApp();
+  const { login, verifyTwoFactor, toast, user } = useApp();
   const [sp] = useSearchParams();
+  const [challenge, setChallenge] = useState(null); // { challengeToken } khi đang ở bước 2FA
+  const [useRecovery, setUseRecovery] = useState(false);
+  const [code, setCode] = useState('');
   const nav = useNavigate();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -52,6 +56,11 @@ export function LoginPage() {
     setBusy(true);
     try {
       const u = await login(email, password);
+      if (u.twoFactorRequired) {
+        setChallenge(u);
+        setCode('');
+        return;
+      }
       toast(`Xin chào ${u.fullName}`);
       nav(redirect.startsWith('/') ? redirect : '/', { replace: true });
     } catch (err) {
@@ -60,6 +69,74 @@ export function LoginPage() {
       setBusy(false);
     }
   };
+
+  const submitCode = async (e) => {
+    e.preventDefault();
+    setError('');
+    if (!code.trim()) return setError(useRecovery ? 'Mã khôi phục là bắt buộc' : 'Mã xác thực là bắt buộc');
+    setBusy(true);
+    try {
+      const u = await verifyTwoFactor(challenge.challengeToken, useRecovery ? { recoveryCode: code.trim() } : { code: code.trim() });
+      toast(`Xin chào ${u.fullName}`);
+      nav(redirect.startsWith('/') ? redirect : '/', { replace: true });
+    } catch (err) {
+      if (err instanceof ApiError && (err.code === 'TWO_FACTOR_LOCKED' || err.code === 'INVALID_CHALLENGE' || err.code === 'ACCOUNT_BLOCKED')) {
+        setChallenge(null); // phải đăng nhập lại từ bước mật khẩu
+        setPassword('');
+      }
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const googleLogin = async () => {
+    setError('');
+    try {
+      const { url } = await api('/auth/oauth/google/url');
+      if (redirect !== '/') sessionStorage.setItem('oauthRedirect', redirect);
+      window.location.href = url;
+    } catch (err) {
+      setError(err.message);
+    }
+  };
+
+  if (challenge) {
+    return (
+      <div className="auth-page">
+        <form className="card auth-card" onSubmit={submitCode} noValidate data-testid="twofa-form">
+          <h1>Xác thực hai bước</h1>
+          <p className="muted">
+            {useRecovery ? 'Nhập một mã khôi phục chưa dùng (dạng XXXX-XXXX).' : 'Nhập mã 6 chữ số từ ứng dụng Authenticator của bạn.'}
+          </p>
+          <Alert testId="twofa-error">{error}</Alert>
+          <Field label={useRecovery ? 'Mã khôi phục' : 'Mã xác thực (6 chữ số)'} id="twofa-code">
+            <input
+              id="twofa-code"
+              value={code}
+              inputMode={useRecovery ? 'text' : 'numeric'}
+              maxLength={useRecovery ? 12 : 6}
+              autoComplete="one-time-code"
+              autoFocus
+              onChange={(e) => setCode(useRecovery ? e.target.value : e.target.value.replace(/\D/g, ''))}
+              data-testid="twofa-code"
+            />
+          </Field>
+          <button type="submit" className="btn btn-primary btn-block" disabled={busy} data-testid="twofa-submit">
+            {busy ? 'Đang xác nhận...' : 'Xác nhận'}
+          </button>
+          <div className="auth-links">
+            <button type="button" className="link-btn" onClick={() => { setUseRecovery(!useRecovery); setCode(''); setError(''); }} data-testid="twofa-toggle-recovery">
+              {useRecovery ? 'Dùng mã từ ứng dụng' : 'Dùng mã khôi phục'}
+            </button>
+            <button type="button" className="link-btn" onClick={() => { setChallenge(null); setError(''); setPassword(''); }} data-testid="twofa-back">
+              Quay lại
+            </button>
+          </div>
+        </form>
+      </div>
+    );
+  }
 
   return (
     <div className="auth-page">
@@ -77,6 +154,10 @@ export function LoginPage() {
         </Field>
         <button type="submit" className="btn btn-primary btn-block" disabled={busy} data-testid="login-submit">
           {busy ? 'Đang đăng nhập...' : 'Đăng nhập'}
+        </button>
+        <div className="or-sep">hoặc</div>
+        <button type="button" className="btn btn-block btn-google" onClick={googleLogin} data-testid="login-google">
+          Đăng nhập bằng Google
         </button>
         <div className="auth-links">
           <Link to="/forgot-password" data-testid="forgot-password-link">
@@ -302,6 +383,96 @@ export function VerifyEmailPage() {
         <Link to={user ? '/' : '/login'} className="btn btn-primary btn-block">
           {user ? 'Về trang chủ' : 'Đăng nhập'}
         </Link>
+      </div>
+    </div>
+  );
+}
+
+// ---------------- Đích chuyển hướng của Google (REQ-MFA-11, 17) ----------------
+export function OAuthCallbackPage() {
+  const { finishLogin, verifyTwoFactor, toast } = useApp();
+  const [sp] = useSearchParams();
+  const nav = useNavigate();
+  const [error, setError] = useState('');
+  const [challenge, setChallenge] = useState(null);
+  const [code, setCode] = useState('');
+  const [useRecovery, setUseRecovery] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const started = useRef(false);
+
+  const done = (u) => {
+    toast(`Xin chào ${u.fullName}`);
+    const r = sessionStorage.getItem('oauthRedirect');
+    sessionStorage.removeItem('oauthRedirect');
+    nav(r && r.startsWith('/') ? r : '/', { replace: true });
+  };
+
+  useEffect(() => {
+    if (started.current) return; // StrictMode gọi effect hai lần, code chỉ dùng được một lần
+    started.current = true;
+    if (sp.get('error')) {
+      setError(sp.get('error') === 'access_denied' ? 'Bạn đã từ chối đăng nhập bằng Google' : `Đăng nhập Google thất bại: ${sp.get('error')}`);
+      return;
+    }
+    api('/auth/oauth/google/callback', { method: 'POST', body: { code: sp.get('code') ?? '', state: sp.get('state') ?? undefined } })
+      .then((data) => {
+        const r = finishLogin(data);
+        if (r.twoFactorRequired) setChallenge(r);
+        else done(r);
+      })
+      .catch((e) => setError(e.message));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const submitCode = async (e) => {
+    e.preventDefault();
+    setError('');
+    setBusy(true);
+    try {
+      done(await verifyTwoFactor(challenge.challengeToken, useRecovery ? { recoveryCode: code.trim() } : { code: code.trim() }));
+    } catch (err) {
+      if (err.code === 'TWO_FACTOR_LOCKED' || err.code === 'INVALID_CHALLENGE') setChallenge(null);
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  if (challenge) {
+    return (
+      <div className="auth-page">
+        <form className="card auth-card" onSubmit={submitCode} noValidate data-testid="twofa-form">
+          <h1>Xác thực hai bước</h1>
+          <Alert testId="twofa-error">{error}</Alert>
+          <Field label={useRecovery ? 'Mã khôi phục' : 'Mã xác thực (6 chữ số)'} id="twofa-code">
+            <input id="twofa-code" value={code} onChange={(e) => setCode(e.target.value)} data-testid="twofa-code" autoComplete="one-time-code" />
+          </Field>
+          <button type="submit" className="btn btn-primary btn-block" disabled={busy} data-testid="twofa-submit">
+            Xác nhận
+          </button>
+          <div className="auth-links">
+            <button type="button" className="link-btn" onClick={() => { setUseRecovery(!useRecovery); setCode(''); }} data-testid="twofa-toggle-recovery">
+              {useRecovery ? 'Dùng mã từ ứng dụng' : 'Dùng mã khôi phục'}
+            </button>
+          </div>
+        </form>
+      </div>
+    );
+  }
+  return (
+    <div className="auth-page">
+      <div className="card auth-card" data-testid="oauth-callback">
+        <h1>Đăng nhập bằng Google</h1>
+        {error ? (
+          <>
+            <Alert testId="oauth-error">{error}</Alert>
+            <Link to="/login" className="btn btn-primary btn-block" data-testid="oauth-back-login">
+              Quay lại đăng nhập
+            </Link>
+          </>
+        ) : (
+          <Spinner label="Đang hoàn tất đăng nhập..." />
+        )}
       </div>
     </div>
   );

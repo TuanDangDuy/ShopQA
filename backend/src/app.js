@@ -11,6 +11,8 @@ import { errorHandler, globalLimiter, notFoundHandler, requestId } from './middl
 import { asyncRouter } from './utils/errors.js';
 import { handleWebhook } from './services/payments.js';
 import authRoutes from './routes/auth.js';
+import securityRoutes from './routes/security.js';
+import mockGoogle from './mockgoogle/router.js';
 import userRoutes from './routes/users.js';
 import catalogRoutes from './routes/catalog.js';
 import cartRoutes from './routes/cart.js';
@@ -71,9 +73,11 @@ export function createApp() {
 
   app.use('/uploads', express.static(UPLOAD_DIR, { maxAge: '1h' }));
   app.use('/mockpay', mockpay);
+  app.use('/mock-google', mockGoogle);
 
   const api = express.Router();
   api.use('/auth', authRoutes);
+  api.use('/auth', securityRoutes);
   api.use(userRoutes);
   api.use(catalogRoutes);
   api.use(flashRoutes);

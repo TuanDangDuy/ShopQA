@@ -3,7 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { api, setSession } from '../api.js';
 import { useApp } from '../context/AppContext.jsx';
 import { Alert, ConfirmDialog, Field, Modal, Spinner } from '../components/ui.jsx';
-import { formatDate, validators } from '../utils/format.js';
+import { formatDate, formatDateTime, validators } from '../utils/format.js';
 
 // ---------------- Hồ sơ (REQ-ACC-01, 02) ----------------
 function ProfileTab() {
@@ -283,10 +283,232 @@ function AddressTab() {
   );
 }
 
+// ---------------- Bảo mật: 2FA, Google, phiên (REQ-MFA-18) ----------------
+function RecoveryCodes({ codes, onDone }) {
+  return (
+    <div className="alert alert-warning" data-testid="recovery-codes-box">
+      <b>Lưu các mã khôi phục này ở nơi an toàn.</b> Mỗi mã dùng được một lần và sẽ không hiện lại.
+      <div className="recovery-grid" data-testid="recovery-codes">
+        {codes.map((c) => (
+          <span key={c} data-testid="recovery-code">{c}</span>
+        ))}
+      </div>
+      <button type="button" className="btn btn-sm" onClick={onDone} data-testid="recovery-saved">
+        Tôi đã lưu
+      </button>
+    </div>
+  );
+}
+
+function SecurityTab() {
+  const { toast } = useApp();
+  const [sec, setSec] = useState(null);
+  const [sessions, setSessions] = useState(null);
+  const [setup, setSetup] = useState(null); // { secret, otpauthUrl }
+  const [code, setCode] = useState('');
+  const [codes, setCodes] = useState(null);
+  const [form, setForm] = useState(null); // 'disable' | 'regen'
+  const [pw, setPw] = useState('');
+  const [second, setSecond] = useState('');
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  const load = async () => {
+    try {
+      setSec(await api('/auth/security'));
+      setSessions((await api('/auth/sessions')).items);
+    } catch (e) {
+      toast(e.message, 'error');
+    }
+  };
+  useEffect(() => {
+    load();
+  }, []);
+
+  const run = async (fn) => {
+    setError('');
+    setBusy(true);
+    try {
+      await fn();
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const startSetup = () => run(async () => setSetup(await api('/auth/2fa/setup', { method: 'POST' })));
+  const enable = (e) => {
+    e.preventDefault();
+    run(async () => {
+      const r = await api('/auth/2fa/enable', { method: 'POST', body: { code: code.trim() } });
+      setSetup(null);
+      setCode('');
+      setCodes(r.recoveryCodes);
+      toast('Đã bật xác thực hai bước');
+      load();
+    });
+  };
+  const isRecovery = (v) => /[A-Za-z-]/.test(v.trim());
+  const submitForm = (e) => {
+    e.preventDefault();
+    run(async () => {
+      const body = { password: pw || undefined, ...(isRecovery(second) ? { recoveryCode: second.trim() } : { code: second.trim() }) };
+      if (form === 'disable') {
+        await api('/auth/2fa/disable', { method: 'POST', body });
+        toast('Đã tắt xác thực hai bước');
+      } else {
+        setCodes((await api('/auth/2fa/recovery-codes', { method: 'POST', body })).recoveryCodes);
+        toast('Đã tạo bộ mã khôi phục mới');
+      }
+      setForm(null);
+      setPw('');
+      setSecond('');
+      load();
+    });
+  };
+  const revoke = async (id) => {
+    try {
+      await api(`/auth/sessions/${id}`, { method: 'DELETE' });
+      toast('Đã đăng xuất phiên');
+      load();
+    } catch (e) {
+      toast(e.message, 'error');
+    }
+  };
+  const logoutAll = async () => {
+    try {
+      await api('/auth/logout-all', { method: 'POST' });
+      toast('Đã đăng xuất mọi thiết bị');
+      setSession(null);
+      window.location.href = '/login';
+    } catch (e) {
+      toast(e.message, 'error');
+    }
+  };
+
+  if (!sec) return <Spinner />;
+  return (
+    <div className="card" data-testid="security-tab">
+      <div className="sec-block">
+        <h2>Xác thực hai bước (2FA)</h2>
+        <p data-testid="twofa-status">
+          Trạng thái: <b>{sec.twoFactorEnabled ? 'Đang bật' : 'Chưa bật'}</b>
+          {sec.twoFactorEnabled && <> · Còn <b data-testid="recovery-remaining">{sec.recoveryCodesRemaining}</b> mã khôi phục</>}
+        </p>
+        <Alert testId="security-error">{error}</Alert>
+        {codes && <RecoveryCodes codes={codes} onDone={() => setCodes(null)} />}
+        {!sec.twoFactorEnabled && !setup && (
+          <button type="button" className="btn btn-primary" onClick={startSetup} disabled={busy} data-testid="twofa-enable-start">
+            Bật xác thực hai bước
+          </button>
+        )}
+        {setup && (
+          <form onSubmit={enable} noValidate data-testid="twofa-setup-form">
+            <p>Thêm khóa sau vào ứng dụng Authenticator (nhập thủ công, loại theo thời gian), rồi nhập mã 6 chữ số để xác nhận.</p>
+            <p>
+              Khóa bí mật: <code className="mono" data-testid="twofa-secret">{setup.secret}</code>
+            </p>
+            <p className="muted">
+              Liên kết otpauth: <span className="mono" data-testid="twofa-otpauth">{setup.otpauthUrl}</span>
+            </p>
+            <Field label="Mã xác thực (6 chữ số)" id="twofa-enable-code">
+              <input id="twofa-enable-code" value={code} maxLength={6} inputMode="numeric" onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} data-testid="twofa-enable-code" />
+            </Field>
+            <button type="submit" className="btn btn-primary" disabled={busy} data-testid="twofa-enable-confirm">
+              Xác nhận và bật
+            </button>{' '}
+            <button type="button" className="btn" onClick={() => { setSetup(null); setError(''); }} data-testid="twofa-enable-cancel">
+              Hủy
+            </button>
+          </form>
+        )}
+        {sec.twoFactorEnabled && !form && (
+          <div className="row-actions">
+            <button type="button" className="btn" onClick={() => { setForm('regen'); setError(''); }} data-testid="twofa-regen">
+              Tạo lại mã khôi phục
+            </button>{' '}
+            <button type="button" className="btn btn-danger" onClick={() => { setForm('disable'); setError(''); }} data-testid="twofa-disable">
+              Tắt xác thực hai bước
+            </button>
+          </div>
+        )}
+        {form && (
+          <form onSubmit={submitForm} noValidate data-testid="twofa-manage-form">
+            <p>{form === 'disable' ? 'Xác nhận tắt xác thực hai bước.' : 'Bộ mã khôi phục cũ sẽ mất hiệu lực.'}</p>
+            {sec.passwordSet && (
+              <Field label="Mật khẩu hiện tại" id="twofa-manage-password">
+                <input id="twofa-manage-password" type="password" value={pw} onChange={(e) => setPw(e.target.value)} data-testid="twofa-manage-password" autoComplete="current-password" />
+              </Field>
+            )}
+            <Field label="Mã xác thực hoặc mã khôi phục" id="twofa-manage-code">
+              <input id="twofa-manage-code" value={second} onChange={(e) => setSecond(e.target.value)} data-testid="twofa-manage-code" autoComplete="one-time-code" />
+            </Field>
+            <button type="submit" className="btn btn-primary" disabled={busy} data-testid="twofa-manage-submit">
+              Xác nhận
+            </button>{' '}
+            <button type="button" className="btn" onClick={() => { setForm(null); setError(''); }} data-testid="twofa-manage-cancel">
+              Hủy
+            </button>
+          </form>
+        )}
+      </div>
+
+      <div className="sec-block">
+        <h2>Tài khoản liên kết</h2>
+        {sec.oauthIdentities.length === 0 ? (
+          <p className="muted" data-testid="oauth-none">Chưa liên kết tài khoản Google nào.</p>
+        ) : (
+          <ul data-testid="oauth-list">
+            {sec.oauthIdentities.map((i) => (
+              <li key={i.provider + i.email}>
+                Google: <b>{i.email}</b> (liên kết {formatDate(i.linkedAt)})
+              </li>
+            ))}
+          </ul>
+        )}
+        {!sec.passwordSet && <p className="muted" data-testid="no-password-note">Tài khoản này chưa có mật khẩu. Dùng "Quên mật khẩu" để đặt mật khẩu.</p>}
+      </div>
+
+      <div className="sec-block">
+        <h2>Phiên đăng nhập</h2>
+        {!sessions ? (
+          <Spinner />
+        ) : (
+          <div data-testid="session-list">
+            {sessions.map((s) => (
+              <div className="sess-row" key={s.id} data-testid="session-row">
+                <div>
+                  <div>
+                    {s.current && <b data-testid="session-current">Phiên hiện tại · </b>}
+                    <span className="muted">{(s.userAgent || 'Không rõ thiết bị').slice(0, 70)}</span>
+                  </div>
+                  <small className="muted">Bắt đầu {formatDateTime(s.startedAt)} · hoạt động gần nhất {formatDateTime(s.lastActiveAt)}</small>
+                </div>
+                {!s.current && (
+                  <button type="button" className="btn btn-sm" onClick={() => revoke(s.id)} data-testid="session-revoke">
+                    Đăng xuất phiên này
+                  </button>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+        <p>
+          <button type="button" className="btn btn-danger" onClick={logoutAll} data-testid="logout-all">
+            Đăng xuất mọi thiết bị
+          </button>
+        </p>
+      </div>
+    </div>
+  );
+}
+
 const TABS = [
   ['profile', 'Hồ sơ'],
   ['password', 'Đổi mật khẩu'],
   ['addresses', 'Sổ địa chỉ'],
+  ['security', 'Bảo mật'],
 ];
 
 export function AccountPage() {
@@ -305,6 +527,7 @@ export function AccountPage() {
       {tab === 'profile' && <ProfileTab />}
       {tab === 'password' && <PasswordTab />}
       {tab === 'addresses' && <AddressTab />}
+      {tab === 'security' && <SecurityTab />}
     </div>
   );
 }

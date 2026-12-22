@@ -370,3 +370,11 @@ pre.json { max-width: none; padding: 10px; }
 .badge-flash.fstate-SOLD_OUT { background: #6b7280; color: #fff; }
 .badge-flash.fstate-UPCOMING { background: #3b82f6; color: #fff; }
 .badge-flash.fstate-LIVE { background: #f97316; color: #fff; }
+
+.or-sep { text-align: center; color: var(--muted); margin: 12px 0; font-size: 13px; }
+.btn-google { background: #fff; border: 1px solid var(--border); color: #334155; }
+.link-btn { background: none; border: 0; color: var(--primary); cursor: pointer; padding: 0; font: inherit; }
+.mono { font-family: ui-monospace, Menlo, monospace; word-break: break-all; }
+.recovery-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; font-family: ui-monospace, Menlo, monospace; background: #f8fafc; border: 1px dashed var(--border); padding: 12px; border-radius: 6px; }
+.sec-block { margin-bottom: 18px; }
+.sess-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--border); }
