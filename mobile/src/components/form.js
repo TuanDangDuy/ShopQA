@@ -1,14 +1,16 @@
 import { useHeaderHeight } from 'expo-router/react-navigation';
 import { useState } from 'react';
 import { KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors } from '../theme';
 
 /** Màn hình có form: cuộn được và không để bàn phím che ô nhập */
 export function FormScreen({ testID, children }) {
   const headerHeight = useHeaderHeight();
+  const { bottom } = useSafeAreaInsets();
   return (
     <KeyboardAvoidingView behavior="padding" keyboardVerticalOffset={headerHeight} style={styles.flex}>
-      <ScrollView testID={testID} style={styles.flex} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+      <ScrollView testID={testID} style={styles.flex} contentContainerStyle={[styles.content, { paddingBottom: 16 + bottom }]} keyboardShouldPersistTaps="handled">
         {children}
       </ScrollView>
     </KeyboardAvoidingView>

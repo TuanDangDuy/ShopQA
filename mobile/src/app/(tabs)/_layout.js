@@ -1,5 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Tabs } from 'expo-router';
+import { useSideInsets } from '../../hooks/useSideInsets';
 import { colors } from '../../theme';
 
 const TABS = [
@@ -11,8 +12,9 @@ const TABS = [
 ];
 
 export default function TabsLayout() {
+  const sceneStyle = useSideInsets();
   return (
-    <Tabs screenOptions={{ tabBarActiveTintColor: colors.primary, tabBarInactiveTintColor: colors.muted, headerTintColor: colors.text }}>
+    <Tabs screenOptions={{ tabBarActiveTintColor: colors.primary, tabBarInactiveTintColor: colors.muted, headerTintColor: colors.text, sceneStyle }}>
       {TABS.map(({ name, title, icon, testID }) => (
         <Tabs.Screen
           key={name}
