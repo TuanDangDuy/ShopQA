@@ -1,0 +1,375 @@
+# ShopQA API v2 – OpenAPI 3.0.3 (SPEC mục 24, REQ-APV-01..18)
+# Mọi schema phản hồi đặt additionalProperties: false và liệt kê đủ required để dùng làm hợp đồng cho contract test.
+# Swagger UI: http://localhost:4000/api-docs/v2 · JSON: http://localhost:4000/api-docs-v2.json
+openapi: 3.0.3
+info:
+  title: ShopQA API v2
+  version: 2.0.0
+  description: |-
+    Bản v2 của API **sản phẩm** và **đơn hàng**, chạy song song v1 (http://localhost:4000/api-docs). Đăng nhập, giỏ hàng, địa chỉ và thanh toán vẫn dùng v1; access token dùng chung.
+
+    | Khác biệt | v1 | v2 |
+    |---|---|---|
+    | Danh sách | `items` + `meta` (page, total) | `data` + `pagination` (nextCursor, hasMore) |
+    | Một tài nguyên | trả thẳng đối tượng | bọc trong `data` |
+    | Tiền | số nguyên | `{ amount, currency }` |
+    | Lỗi | `{ error: {...}, requestId }` | `application/problem+json` (RFC 9457) |
+    | Tham số lạ | bỏ qua | 400 `VALIDATION_ERROR` |
+    | Sort sản phẩm | `newest`, `price_asc`, `price_desc`, `name_asc`, `rating_desc` | `-createdAt`, `price`, `-price`, `name`, `-rating` |
+
+    Cursor là chuỗi mờ: gửi lại nguyên `nextCursor` cùng bộ lọc và `sort` cũ. Mô tả này là hành vi đúng khi chế độ lỗi tắt.
+servers:
+  - url: http://localhost:4000
+tags:
+  - name: Products
+  - name: Orders
+security: [{ bearerAuth: [] }]
+paths:
+  /api/v2/products:
+    get:
+      tags: [Products]
+      summary: Danh sách sản phẩm, phân trang bằng cursor
+      description: Công khai. REQ-APV-05, 08, 10..14.
+      operationId: listProductsV2
+      security: []
+      parameters:
+        - { name: q, in: query, description: Tìm theo tên hoặc SKU, schema: { type: string, maxLength: 100 } }
+        - { name: category, in: query, description: Id hoặc slug, schema: { type: string } }
+        - { name: minPrice, in: query, schema: { type: integer, minimum: 0 } }
+        - { name: maxPrice, in: query, schema: { type: integer, minimum: 0 } }
+        - { name: inStock, in: query, schema: { type: string, enum: ['true', 'false'] } }
+        - { name: sort, in: query, schema: { type: string, enum: ['-createdAt', price, '-price', name, '-rating'], default: '-createdAt' } }
+        - { $ref: '#/components/parameters/Limit' }
+        - { $ref: '#/components/parameters/Cursor' }
+      responses:
+        '200':
+          description: Một trang sản phẩm
+          headers: { API-Version: { $ref: '#/components/headers/ApiVersion' } }
+          content: { application/json: { schema: { $ref: '#/components/schemas/ProductList' } } }
+        '400': { $ref: '#/components/responses/Problem' }
+        '429': { $ref: '#/components/responses/Problem' }
+  /api/v2/products/{id}:
+    get:
+      tags: [Products]
+      summary: Chi tiết sản phẩm theo id hoặc slug
+      description: Công khai. REQ-APV-08, REQ-CAT-02.
+      operationId: getProductV2
+      security: []
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string }, example: '1' }
+      responses:
+        '200':
+          description: Sản phẩm
+          headers: { API-Version: { $ref: '#/components/headers/ApiVersion' } }
+          content: { application/json: { schema: { $ref: '#/components/schemas/ProductResponse' } } }
+        '404': { $ref: '#/components/responses/Problem' }
+  /api/v2/orders:
+    get:
+      tags: [Orders]
+      summary: Đơn hàng của tôi, phân trang bằng cursor
+      description: REQ-APV-05, 09..13, 15. Mới nhất trước.
+      operationId: listOrdersV2
+      parameters:
+        - { name: status, in: query, schema: { $ref: '#/components/schemas/OrderStatus' } }
+        - { name: from, in: query, description: Ngày Việt Nam YYYY-MM-DD, schema: { type: string, format: date } }
+        - { name: to, in: query, description: Ngày Việt Nam YYYY-MM-DD (tính cả ngày này), schema: { type: string, format: date } }
+        - { $ref: '#/components/parameters/Limit' }
+        - { $ref: '#/components/parameters/Cursor' }
+      responses:
+        '200':
+          description: Một trang đơn hàng
+          headers: { API-Version: { $ref: '#/components/headers/ApiVersion' } }
+          content: { application/json: { schema: { $ref: '#/components/schemas/OrderList' } } }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+    post:
+      tags: [Orders]
+      summary: Đặt hàng từ giỏ (giỏ thao tác qua v1)
+      description: REQ-APV-16, 17. Quy tắc nghiệp vụ như v1.
+      operationId: placeOrderV2
+      parameters:
+        - { name: Idempotency-Key, in: header, description: Chống tạo đơn trùng; dùng chung không gian khóa với v1, schema: { type: string, maxLength: 100 } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/PlaceOrderRequest' } } }
+      responses:
+        '201':
+          description: Đã tạo đơn
+          headers:
+            API-Version: { $ref: '#/components/headers/ApiVersion' }
+            Location: { description: Đường dẫn đơn vừa tạo, schema: { type: string } }
+            Idempotent-Replayed: { description: true khi trả lại kết quả cũ, schema: { type: string } }
+          content: { application/json: { schema: { $ref: '#/components/schemas/OrderResponse' } } }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+  /api/v2/orders/{code}:
+    get:
+      tags: [Orders]
+      summary: Chi tiết đơn của tôi
+      description: REQ-APV-09, 18. Đơn của người khác → 404.
+      operationId: getOrderV2
+      parameters: [{ $ref: '#/components/parameters/OrderCode' }]
+      responses:
+        '200':
+          description: Đơn hàng
+          headers: { API-Version: { $ref: '#/components/headers/ApiVersion' } }
+          content: { application/json: { schema: { $ref: '#/components/schemas/OrderResponse' } } }
+        '401': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+  /api/v2/orders/{code}/cancel:
+    post:
+      tags: [Orders]
+      summary: Khách hủy đơn
+      description: REQ-APV-16, REQ-ORD-11.
+      operationId: cancelOrderV2
+      parameters: [{ $ref: '#/components/parameters/OrderCode' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [reason]
+              properties: { reason: { type: string, minLength: 5, maxLength: 200, example: Đặt nhầm sản phẩm } }
+      responses:
+        '200':
+          description: Đơn sau khi hủy
+          headers: { API-Version: { $ref: '#/components/headers/ApiVersion' } }
+          content: { application/json: { schema: { $ref: '#/components/schemas/OrderResponse' } } }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+components:
+  securitySchemes:
+    bearerAuth: { type: http, scheme: bearer, bearerFormat: JWT, description: Lấy accessToken từ POST /api/v1/auth/login }
+  parameters:
+    Limit: { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 50, default: 20 } }
+    Cursor: { name: cursor, in: query, description: Giá trị nextCursor của trang trước, schema: { type: string } }
+    OrderCode: { name: code, in: path, required: true, schema: { type: string }, example: SQ26121900042 }
+  headers:
+    ApiVersion: { description: Luôn là 2, schema: { type: string, enum: ['2'] } }
+  responses:
+    Problem:
+      description: Lỗi theo RFC 9457 (REQ-APV-06)
+      headers: { API-Version: { $ref: '#/components/headers/ApiVersion' } }
+      content: { application/problem+json: { schema: { $ref: '#/components/schemas/Problem' } } }
+  schemas:
+    Money:
+      type: object
+      additionalProperties: false
+      required: [amount, currency]
+      properties:
+        amount: { type: integer, minimum: 0, example: 129000 }
+        currency: { type: string, enum: [VND] }
+    MoneyOrNull:
+      type: object
+      nullable: true
+      additionalProperties: false
+      required: [amount, currency]
+      properties:
+        amount: { type: integer, minimum: 0 }
+        currency: { type: string, enum: [VND] }
+    Pagination:
+      type: object
+      additionalProperties: false
+      required: [limit, nextCursor, hasMore]
+      properties:
+        limit: { type: integer, minimum: 1, maximum: 50 }
+        nextCursor: { type: string, nullable: true }
+        hasMore: { type: boolean }
+    Problem:
+      type: object
+      additionalProperties: false
+      required: [type, title, status, detail, code, errors, requestId]
+      properties:
+        type: { type: string, example: 'urn:shopqa:error:invalid-cursor' }
+        title: { type: string, example: Bad Request }
+        status: { type: integer, example: 400 }
+        detail: { type: string, example: Cursor không hợp lệ }
+        code: { type: string, example: INVALID_CURSOR }
+        errors:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [field, message]
+            properties: { field: { type: string }, message: { type: string } }
+        requestId: { type: string }
+    Product:
+      type: object
+      additionalProperties: false
+      required: [id, sku, name, slug, description, category, pricing, inventory, rating, flashSale, imageUrl, createdAt]
+      properties:
+        id: { type: integer }
+        sku: { type: string }
+        name: { type: string }
+        slug: { type: string }
+        description: { type: string, nullable: true }
+        category:
+          type: object
+          additionalProperties: false
+          required: [id, name, slug]
+          properties: { id: { type: integer }, name: { type: string }, slug: { type: string } }
+        pricing:
+          type: object
+          additionalProperties: false
+          required: [listPrice, salePrice, currentPrice, discountPercent]
+          properties:
+            listPrice: { $ref: '#/components/schemas/Money' }
+            salePrice: { $ref: '#/components/schemas/MoneyOrNull' }
+            currentPrice: { $ref: '#/components/schemas/Money' }
+            discountPercent: { type: integer, minimum: 0, maximum: 100 }
+        inventory:
+          type: object
+          additionalProperties: false
+          required: [status, quantity]
+          properties:
+            status: { type: string, enum: [IN_STOCK, LOW_STOCK, OUT_OF_STOCK] }
+            quantity: { type: integer, minimum: 0 }
+        rating:
+          type: object
+          additionalProperties: false
+          required: [average, count]
+          properties: { average: { type: number, minimum: 0, maximum: 5 }, count: { type: integer, minimum: 0 } }
+        flashSale:
+          type: object
+          nullable: true
+          additionalProperties: false
+          required: [id, name, state, flashPrice, remaining, startsAt, endsAt]
+          properties:
+            id: { type: integer }
+            name: { type: string }
+            state: { type: string, enum: [UPCOMING, LIVE, SOLD_OUT] }
+            flashPrice: { $ref: '#/components/schemas/Money' }
+            remaining: { type: integer, minimum: 0 }
+            startsAt: { type: string, format: date-time }
+            endsAt: { type: string, format: date-time }
+        imageUrl: { type: string, nullable: true }
+        createdAt: { type: string, format: date-time }
+    ProductResponse:
+      type: object
+      additionalProperties: false
+      required: [data]
+      properties: { data: { $ref: '#/components/schemas/Product' } }
+    ProductList:
+      type: object
+      additionalProperties: false
+      required: [data, pagination]
+      properties:
+        data: { type: array, items: { $ref: '#/components/schemas/Product' } }
+        pagination: { $ref: '#/components/schemas/Pagination' }
+    OrderStatus: { type: string, enum: [PENDING_PAYMENT, CONFIRMED, SHIPPING, DELIVERED, CANCELLED] }
+    PaymentChoice:
+      type: object
+      additionalProperties: false
+      required: [method]
+      properties: { method: { type: string, enum: [COD, CARD] } }
+    DeliveryChoice:
+      type: object
+      additionalProperties: false
+      required: [method]
+      properties: { method: { type: string, enum: [STANDARD, EXPRESS] } }
+    OrderAmounts:
+      type: object
+      additionalProperties: false
+      required: [subtotal, discount, shippingFee, total, vat]
+      properties:
+        subtotal: { $ref: '#/components/schemas/Money' }
+        discount: { $ref: '#/components/schemas/Money' }
+        shippingFee: { $ref: '#/components/schemas/Money' }
+        total: { $ref: '#/components/schemas/Money' }
+        vat: { $ref: '#/components/schemas/MoneyOrNull' }
+    OrderSummary:
+      type: object
+      additionalProperties: false
+      required: [code, status, payment, delivery, amounts, couponCode, groupCode, itemCount, createdAt, updatedAt]
+      properties:
+        code: { type: string }
+        status: { $ref: '#/components/schemas/OrderStatus' }
+        payment: { $ref: '#/components/schemas/PaymentChoice' }
+        delivery: { $ref: '#/components/schemas/DeliveryChoice' }
+        amounts: { $ref: '#/components/schemas/OrderAmounts' }
+        couponCode: { type: string, nullable: true }
+        groupCode: { type: string, nullable: true }
+        itemCount: { type: integer, minimum: 1 }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    OrderList:
+      type: object
+      additionalProperties: false
+      required: [data, pagination]
+      properties:
+        data: { type: array, items: { $ref: '#/components/schemas/OrderSummary' } }
+        pagination: { $ref: '#/components/schemas/Pagination' }
+    OrderDetail:
+      type: object
+      additionalProperties: false
+      required: [code, status, payment, delivery, amounts, couponCode, groupCode, itemCount, createdAt, updatedAt, note, cancelReason, shippingAddress, items, timeline, allowedActions]
+      properties:
+        code: { type: string }
+        status: { $ref: '#/components/schemas/OrderStatus' }
+        payment: { $ref: '#/components/schemas/PaymentChoice' }
+        delivery: { $ref: '#/components/schemas/DeliveryChoice' }
+        amounts: { $ref: '#/components/schemas/OrderAmounts' }
+        couponCode: { type: string, nullable: true }
+        groupCode: { type: string, nullable: true }
+        itemCount: { type: integer, minimum: 1 }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+        note: { type: string, nullable: true }
+        cancelReason: { type: string, nullable: true }
+        shippingAddress:
+          type: object
+          additionalProperties: false
+          required: [receiverName, phone, street, ward, district, city]
+          properties:
+            receiverName: { type: string }
+            phone: { type: string }
+            street: { type: string }
+            ward: { type: string }
+            district: { type: string }
+            city: { type: string }
+        items:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [productId, sku, name, quantity, unitPrice, lineTotal]
+            properties:
+              productId: { type: integer }
+              sku: { type: string }
+              name: { type: string }
+              quantity: { type: integer, minimum: 1 }
+              unitPrice: { $ref: '#/components/schemas/Money' }
+              lineTotal: { $ref: '#/components/schemas/Money' }
+        timeline:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [status, at, note]
+            properties:
+              status: { $ref: '#/components/schemas/OrderStatus' }
+              at: { type: string, format: date-time }
+              note: { type: string, nullable: true }
+        allowedActions: { type: array, items: { type: string, enum: [CANCEL, PAY] } }
+    OrderResponse:
+      type: object
+      additionalProperties: false
+      required: [data]
+      properties: { data: { $ref: '#/components/schemas/OrderDetail' } }
+    PlaceOrderRequest:
+      type: object
+      additionalProperties: false
+      required: [addressId, payment]
+      properties:
+        addressId: { type: integer, minimum: 1 }
+        payment: { $ref: '#/components/schemas/PaymentChoice' }
+        delivery: { $ref: '#/components/schemas/DeliveryChoice' }
+        note: { type: string, maxLength: 500, nullable: true }

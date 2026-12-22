@@ -1,4 +1,4 @@
-# Đáp án: 56 lỗi cố ý của ShopQA
+# Đáp án: 64 lỗi cố ý của ShopQA
 
 > **Dừng lại!** Chỉ mở file này sau khi bạn đã bật chế độ lỗi, chạy lại bộ test case và tự viết bug report. Mục tiêu là luyện khả năng phát hiện lỗi chứ không phải đọc đáp án.
 
@@ -36,7 +36,7 @@ Cột "Mức độ" là đề xuất Severity / Priority. Cột "Case phát hi�
 | B11 | API | Đặt hàng không kiểm tra lại tồn kho | Khách thêm AC-006 × 3 vào giỏ (tồn 3), admin điều chỉnh tồn AC-006 −2 (còn 1), khách đặt hàng | 422 `INSUFFICIENT_STOCK` | 500 `INTERNAL_ERROR` (vi phạm ràng buộc `stock >= 0`) | REQ-ORD-03 | Cao / Cao | TC-ORD-025 |
 | B12 | API/DB | Race condition khi đặt hàng đồng thời | Hai khách cùng có PH-006 (tồn 1) trong giỏ, gửi `POST /orders` cùng lúc | 1 đơn 201, 1 đơn 422 `INSUFFICIENT_STOCK`, tồn = 0 | Cả hai 201: bán 2 chiếc trong khi chỉ có 1; `products.stock` = 0 nhưng tổng `inventory_movements.change` = −1 | REQ-ORD-03, REQ-DATA-02 | Nghiêm trọng / Cao | TC-ORD-032, TC-FLS-025 |
 | B13 | API | Khách hủy đơn không hoàn tồn kho | Khách đặt 2 cái rồi tự hủy, xem tồn kho | Tồn tăng lại 2, có `inventory_movements` CANCEL | Tồn giữ nguyên (admin hủy thì vẫn hoàn) | REQ-ORD-11 | Cao / Cao | TC-ORD-017, TC-DATA-009, TC-E2E-003 |
-| B14 | API | Bỏ qua Idempotency-Key | Gửi `POST /orders` 2 lần với cùng `Idempotency-Key` | Lần 2 trả lại đơn cũ, header `Idempotent-Replayed: true` | Lần 2 trả 422 `CART_EMPTY` (nếu giỏ còn hàng thì tạo đơn trùng) | REQ-ORD-08 | Cao / Cao | TC-ORD-027, TC-ORD-028 |
+| B14 | API | Bỏ qua Idempotency-Key | Gửi `POST /orders` 2 lần với cùng `Idempotency-Key` | Lần 2 trả lại đơn cũ, header `Idempotent-Replayed: true` | Lần 2 trả 422 `CART_EMPTY` (nếu giỏ còn hàng thì tạo đơn trùng) | REQ-ORD-08 | Cao / Cao | TC-ORD-027, TC-ORD-028, TC-APV-034 |
 | B15 | Bảo mật | Webhook không kiểm tra chữ ký | Gửi `POST /payments/webhook` với `X-MockPay-Signature: abc` | 401 `INVALID_SIGNATURE` | 200, đơn chuyển "Đã xác nhận" — ai cũng giả mạo được thanh toán | REQ-PAY-05 | Nghiêm trọng / Cao | TC-PAY-012, TC-PAY-013 |
 | B16 | API | Webhook trùng event bị xử lý lại | Gửi lại cùng event id lần 2 (hoặc thẻ test `4000 0000 0000 0119`) | `{"duplicate":true}`, không đổi gì | Lịch sử trạng thái, thông báo, email bị nhân đôi | REQ-PAY-05 | Trung bình / Cao | TC-PAY-010, TC-PAY-014 |
 | B17 | Bảo mật | IDOR xem đơn người khác | Đăng nhập `customer02`, `GET /orders/<mã đơn của customer01>` | 404 `Không tìm thấy đơn hàng` | 200, lộ địa chỉ, SĐT, sản phẩm của người khác | REQ-ORD-13 | Nghiêm trọng / Cao | TC-ORD-031, TC-SEC-011 |
@@ -79,6 +79,14 @@ Cột "Mức độ" là đề xuất Severity / Priority. Cột "Case phát hi�
 | B54 | API | Mã FREESHIP miễn luôn phụ phí giao nhanh | Giỏ 287.000 ₫, mã `FREESHIP`, giao nhanh nội thành, `POST /checkout/preview` | `baseShippingFee` 0, `expressFee` 25.000, `shippingFee` 25.000 | `expressFee` 0, `shippingFee` 0: khách được giao nhanh miễn phí | REQ-SHP-03 | Cao / Trung bình | TC-SHP-015, TC-SHP-034 |
 | B55 | DB | Hủy một đơn trong nhóm tách vẫn trả lại lượt dùng mã giảm giá | Đặt tách 2 đơn dùng `WELCOME10`, hủy một đơn, xem `coupons.used_count` | `used_count` giữ nguyên cho tới khi hủy hết đơn trong nhóm | `used_count` giảm 1 ngay: khách còn đơn đang hoạt động vẫn dùng lại được mã | REQ-SHP-12 | Cao / Trung bình | TC-SHP-036 |
 | B56 | API | Tách đơn chấp nhận phân bổ thiếu số lượng và vẫn dọn sạch giỏ | Giỏ có AC-003 ×2, BK-003 ×1; `POST /checkout/split` chỉ chia AC-003 ×1 và BK-003 ×1 | 422 `SPLIT_QUANTITY_MISMATCH`, giỏ giữ nguyên | 201, một AC-003 biến mất khỏi giỏ mà không thuộc đơn nào | REQ-SHP-10 | Cao / Cao | TC-SHP-020, TC-SHP-021 |
+| B57 | API | Cursor so sánh thiếu khóa phụ `id` nên bỏ sót bản ghi bằng giá trị sắp xếp | `GET /api/v2/products?sort=price&limit=3`, gọi tiếp bằng `nextCursor` | Trang 2 bắt đầu bằng BK-002 (99.000 ₫, bằng giá AC-003 cuối trang 1) | BK-002 biến mất khỏi mọi trang; đi hết danh sách thiếu sản phẩm | REQ-APV-12 | Cao / Cao | TC-APV-026, TC-APV-027 |
+| B58 | API | Cursor không gắn với bộ lọc, sort và người dùng | Lấy `nextCursor` của `sort=price&limit=2`, dùng lại với `sort=-price` | 400 `CURSOR_MISMATCH` | 200 với dữ liệu sai vị trí (đổi sang sort khác kiểu khóa có thể gây 500) | REQ-APV-13 | Trung bình / Trung bình | TC-APV-031, TC-APV-032 |
+| B59 | API | Lỗi 404 của v2 trả theo định dạng v1 | `GET /api/v2/products/999999` | `application/problem+json` với `code`, `detail`... | `application/json` với `{ error: {...} }` | REQ-APV-06 | Trung bình / Cao | TC-APV-005, TC-APV-023, TC-APV-033 |
+| B60 | API | Phí ship ở đơn hàng v2 trả dạng chuỗi | `GET /api/v2/orders` bằng `customer01` | `amounts.shippingFee.amount` là số | `"amount": "30000"` (chuỗi); client cộng tiền bị nối chuỗi | REQ-APV-07 | Cao / Cao | TC-APV-015, TC-APV-021, TC-APV-022, TC-APV-035 |
+| B61 | API | `hasMore` sai khi trang cuối đầy đúng `limit` | `GET /api/v2/products?category=sach&limit=4`, sang trang 2 | Trang 2: `hasMore: false`, `nextCursor: null` | `hasMore: true`, trang 3 rỗng | REQ-APV-11 | Trung bình / Trung bình | TC-APV-017 |
+| B62 | API | v1 bỏ trường `salePrice` khi giá trị là null (phá vỡ tương thích ngược) | `GET /api/v1/products/12` | Có `"salePrice": null` | Không có khóa `salePrice` | REQ-APV-03 | Cao / Cao | TC-APV-024 |
+| B63 | API/Bảo mật | Chi tiết đơn v2 trả thừa trường `customer` ngoài hợp đồng | `GET /api/v2/orders/{code}` | Chỉ có các trường trong OpenAPI v2 | Thêm `customer` gồm id, email, họ tên | REQ-APV-05 | Trung bình / Trung bình | TC-APV-022 |
+| B64 | API | Trạng thái đơn hủy ở v2 sai chính tả so với enum | `GET /api/v2/orders` bằng `customer01`, xem đơn đã hủy | `CANCELLED` | `CANCELED` (một chữ L); client so chuỗi không nhận ra đơn hủy | REQ-APV-09 | Cao / Cao | TC-APV-007, TC-APV-021, TC-APV-022, TC-APV-035 |
 
 ## Gợi ý phân tích nguyên nhân (để luyện đọc code)
 
@@ -113,5 +121,9 @@ Cột "Mức độ" là đề xuất Severity / Priority. Cột "Case phát hi�
 | B51, B56 | `backend/src/services/checkout.js` (buildPlan) |
 | B52, B53, B54 | `backend/src/services/shipping.js` (vatIncluded, allocate, shippingFor) |
 | B55 | `backend/src/services/orders.js` (cancelOrder) |
+| B57, B58, B61 | `backend/src/utils/cursor.js` (keysetWhere, decodeCursor, toPage) |
+| B59 | `backend/src/middleware/common.js` (sendError) |
+| B60, B63, B64 | `backend/src/services/v2-dto.js` |
+| B62 | `backend/src/routes/catalog.js` (toPublicDto) |
 
 Mỗi lỗi được bật/tắt bằng hàm `bug('Bxx')` (backend) hoặc `flag('Bxx')` (frontend): tìm chuỗi này để thấy đúng dòng gây lỗi.

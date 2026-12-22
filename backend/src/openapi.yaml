@@ -111,7 +111,7 @@ info:
 
     ## Bug mode
 
-    Ứng dụng có ~30 lỗi cố ý (B01..B30), mặc định tắt. Bật/tắt qua `PUT /api/v1/test/bugs` hoặc biến môi trường `BUG_MODE`/`BUGS`. Khi bật, hành vi API có thể khác tài liệu này – đó chính là lỗi cần tìm.
+    Ứng dụng có khoảng 64 lỗi cố ý (B01..B64), mặc định tắt. Bật/tắt qua `PUT /api/v1/test/bugs` hoặc biến môi trường `BUG_MODE`/`BUGS`. Khi bật, hành vi API có thể khác tài liệu này – đó chính là lỗi cần tìm.
   contact:
     name: ShopQA – dự án luyện kiểm thử
 servers:
@@ -1465,7 +1465,10 @@ paths:
       tags: [Catalog]
       summary: Danh sách / tìm kiếm / lọc sản phẩm
       operationId: listProducts
+      deprecated: true
       description: |-
+        **Đã có bản v2** (http://localhost:4000/api-docs/v2): phản hồi kèm header `Deprecation`, `Sunset`, `Link` (REQ-APV-04). Hành vi v1 giữ nguyên.
+
         **Quyền:** công khai – không cần đăng nhập.
 
         REQ-CAT-02, 05..09. Chỉ trả sản phẩm `status=active` và chưa xóa.
@@ -1618,7 +1621,10 @@ paths:
       tags: [Catalog]
       summary: Chi tiết sản phẩm (theo id hoặc slug)
       operationId: getProduct
+      deprecated: true
       description: |-
+        **Đã có bản v2** (http://localhost:4000/api-docs/v2): phản hồi kèm header `Deprecation`, `Sunset`, `Link` (REQ-APV-04). Hành vi v1 giữ nguyên.
+
         **Quyền:** công khai – không cần đăng nhập.
 
         REQ-CAT-02, 03, 10. Sản phẩm không tồn tại, ngừng bán (inactive, vd SKU AC-008) hoặc đã xóa mềm (vd DC-005) → 404. Giá bán = `salePrice ?? price`; `discountPercent` = làm tròn((giá gốc − giá KM) / giá gốc × 100).
@@ -2389,7 +2395,10 @@ paths:
       tags: [Orders]
       summary: Đặt hàng từ giỏ
       operationId: placeOrder
+      deprecated: true
       description: |-
+        **Đã có bản v2** (http://localhost:4000/api-docs/v2): phản hồi kèm header `Deprecation`, `Sunset`, `Link` (REQ-APV-04). Hành vi v1 giữ nguyên.
+
         **Quyền:** đã đăng nhập; dành cho khách hàng (customer). API không chặn staff/admin nhưng nghiệp vụ hướng tới customer.
 
         REQ-ORD-01..08, 15, REQ-CPN-05. Tạo đơn từ **toàn bộ giỏ hàng hiện tại** (kèm mã giảm giá đang gắn với giỏ).
@@ -2617,7 +2626,10 @@ paths:
       tags: [Orders]
       summary: Đơn hàng của tôi
       operationId: listMyOrders
+      deprecated: true
       description: |-
+        **Đã có bản v2** (http://localhost:4000/api-docs/v2): phản hồi kèm header `Deprecation`, `Sunset`, `Link` (REQ-APV-04). Hành vi v1 giữ nguyên.
+
         **Quyền:** đã đăng nhập (customer, staff hoặc admin) – header `Authorization: Bearer <accessToken>`.
 
         REQ-ORD-13. Chỉ đơn của chính user, **mới nhất trước**, mặc định 10 đơn/trang. Lọc theo trạng thái và khoảng ngày (theo ngày Việt Nam, bao gồm hai đầu). Không có trường `customer`.
@@ -2708,7 +2720,10 @@ paths:
       tags: [Orders]
       summary: Chi tiết đơn của tôi
       operationId: getMyOrder
+      deprecated: true
       description: |-
+        **Đã có bản v2** (http://localhost:4000/api-docs/v2): phản hồi kèm header `Deprecation`, `Sunset`, `Link` (REQ-APV-04). Hành vi v1 giữ nguyên.
+
         **Quyền:** đã đăng nhập (customer, staff hoặc admin) – header `Authorization: Bearer <accessToken>`.
 
         REQ-ORD-13, 14. Gồm sản phẩm, địa chỉ giao (bản chụp), tiền, dòng thời gian trạng thái, giao dịch thanh toán, cờ `canCancel`/`canPay` và `paymentDeadline`. Đơn của user khác → **404** (không phải 403) để không lộ sự tồn tại.
@@ -2787,7 +2802,10 @@ paths:
       tags: [Orders]
       summary: Khách hủy đơn
       operationId: cancelMyOrder
+      deprecated: true
       description: |-
+        **Đã có bản v2** (http://localhost:4000/api-docs/v2): phản hồi kèm header `Deprecation`, `Sunset`, `Link` (REQ-APV-04). Hành vi v1 giữ nguyên.
+
         **Quyền:** đã đăng nhập (customer, staff hoặc admin) – header `Authorization: Bearer <accessToken>`.
 
         REQ-ORD-10, 11, REQ-CPN-05. Chỉ đơn của mình ở trạng thái **Chờ thanh toán** hoặc **Đã xác nhận**; lý do 5–200 ký tự. Thứ tự: dữ liệu (400) → quyền sở hữu (404) → trạng thái (409).

@@ -35,6 +35,12 @@ export const toProductDto = (p) => {
   };
 };
 
+const toPublicDto = (p) => {
+  const dto = toProductDto(p);
+  if (bug('B62') && dto.salePrice === null) delete dto.salePrice;
+  return dto;
+};
+
 // ---------------- Danh mục ----------------
 r.get('/categories', async (req, res) => {
   const { rows } = await query(`
@@ -135,11 +141,11 @@ r.get('/products', validate(listSchema, 'query'), async (req, res) => {
     }
   }
   await attachFlash(pool, rows);
-  res.json({ items: rows.map(toProductDto), meta: { page, limit, total, totalPages: Math.ceil(total / limit) } });
+  res.json({ items: rows.map(toPublicDto), meta: { page, limit, total, totalPages: Math.ceil(total / limit) } });
 });
 
 // ---------------- Chi tiết sản phẩm ----------------
-async function findVisibleProduct(idOrSlug) {
+export async function findVisibleProduct(idOrSlug) {
   const byId = /^\d+$/.test(String(idOrSlug));
   if (byId && Number(idOrSlug) > MAX_INT) throw E.notFound('Không tìm thấy sản phẩm');
   const { rows } = await query(
@@ -154,7 +160,7 @@ async function findVisibleProduct(idOrSlug) {
 r.get('/products/:id', async (req, res) => {
   const p = await findVisibleProduct(req.params.id);
   await attachFlash(pool, [p]);
-  res.json(toProductDto(p));
+  res.json(toPublicDto(p));
 });
 
 // ---------------- Đánh giá (REQ-REV) ----------------

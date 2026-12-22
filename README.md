@@ -6,7 +6,7 @@ ShopQA là một cửa hàng online nhỏ nhưng đủ nghiệp vụ thật: đ�
 - tự động hóa giao diện (Playwright, Selenium, Cypress… tự dựng khung);
 - tự động hóa API và Postman / newman;
 - SQL trên PostgreSQL;
-- săn lỗi: bật chế độ có khoảng 56 lỗi cố ý rồi tìm chúng.
+- săn lỗi: bật chế độ có khoảng 64 lỗi cố ý rồi tìm chúng.
 
 Dữ liệu, thương hiệu và tên miền (`.test`) đều là giả.
 
@@ -17,6 +17,7 @@ Dữ liệu, thương hiệu và tên miền (`.test`) đều là giả.
 | Giao diện web | React 18 + Vite | http://localhost:3000 |
 | API | Node.js 22 + Express | http://localhost:4000/api/v1 |
 | Tài liệu API (Swagger) | OpenAPI 3 | http://localhost:4000/api-docs (JSON: `/api-docs.json`) |
+| API v2 (sản phẩm, đơn hàng) | OpenAPI 3, schema chặt | http://localhost:4000/api/v2 (tài liệu: http://localhost:4000/api-docs/v2, JSON: `/api-docs-v2.json`) |
 | Cơ sở dữ liệu | PostgreSQL 16 | `localhost:5432`, DB `shopqa` |
 | Quản lý DB trên web | Adminer | http://localhost:8080 (server `db`, user `shopqa`, mật khẩu `shopqa`) |
 | Email giả lập | Mailpit | http://localhost:8025 |
@@ -179,6 +180,27 @@ node scripts/race/pairwise-shipping.mjs --all       # chạy toàn bộ tổ h�
 
 Bật từng lỗi (B51 đến B56) bằng `PUT /api/v1/test/bugs` để thấy dòng tương ứng báo lệch.
 
+## API v2: contract test, tương thích ngược, phân trang cursor
+
+Sản phẩm và đơn hàng có bản v2 chạy song song v1 trên cùng dữ liệu. v2 bọc phản hồi trong `data`, tiền dạng `{amount, currency}`, lỗi theo RFC 9457, từ chối tham số lạ và phân trang bằng `cursor`. v1 giữ nguyên, chỉ thêm header `API-Version`, `Deprecation`, `Sunset`, `Link`. Website vẫn dùng v1. Yêu cầu chi tiết: [SPEC mục 24](docs/SPEC.md) (REQ-APV-01..18). Test case: `TC-APV-…` trong sheet "3. Đơn hàng & Thanh toán".
+
+| Muốn luyện | Bắt đầu từ |
+|---|---|
+| Contract test | Schema trong `http://localhost:4000/api-docs-v2.json`: cấm trường lạ, liệt kê đủ trường bắt buộc |
+| Tương thích ngược | [docs/contracts/v1-baseline.json](docs/contracts/v1-baseline.json): bản chụp hợp đồng v1 (JSON Schema). Không sửa file này để test đạt |
+| Phân trang cursor | `GET /api/v2/products?sort=price&limit=3`, gửi lại `nextCursor` tới khi `hasMore` là `false` |
+
+Nên làm case nào trước: [docs/API_V2_PRACTICE.md](docs/API_V2_PRACTICE.md).
+
+Script tham khảo kiểm tra cả ba phần (nên tự viết test của mình trước khi đọc):
+
+```bash
+node scripts/race/contract-check.mjs                 # khi bug mode tắt: tất cả phải "ĐÚNG"
+node scripts/race/contract-check.mjs --only cursor   # contract | compat | cursor | errors
+```
+
+Bật từng lỗi (B57 đến B64) bằng `PUT /api/v1/test/bugs` để xem test của bạn có phát hiện không.
+
 ## Flash sale và race condition
 
 Admin tạo chương trình ở `/admin/flash-sales` (một sản phẩm, giá flash, số suất, giới hạn mỗi khách, khung giờ tối đa 7 ngày). Khách xem `/flash-sales`, thấy đếm ngược và tiến độ "Đã bán x/y". Trong khung giờ, sản phẩm chỉ bán **giá flash** và chỉ trong số suất còn lại; hết suất thì đơn mới nhận lỗi 409 `FLASH_QUOTA_EXCEEDED`. Đặc tả: [SPEC mục 21](docs/SPEC.md).
@@ -193,7 +215,7 @@ Script tự tạo người dùng, tạo flash sale, bắn đồng thời các đ
 
 ## Chế độ lỗi cố ý
 
-Mặc định **tắt**: app chạy đúng [SPEC](docs/SPEC.md), mọi test case phải Đạt. Khi bật, khoảng 56 lỗi xuất hiện ở giao diện, API, dữ liệu, bảo mật và hiệu năng, và chân trang hiện "Chế độ lỗi: BẬT".
+Mặc định **tắt**: app chạy đúng [SPEC](docs/SPEC.md), mọi test case phải Đạt. Khi bật, khoảng 64 lỗi xuất hiện ở giao diện, API, dữ liệu, bảo mật và hiệu năng, và chân trang hiện "Chế độ lỗi: BẬT".
 
 ```bash
 curl -X PUT http://localhost:4000/api/v1/test/bugs -H "X-Test-Key: qa-secret-key" -H "Content-Type: application/json" -d '{"mode":"on"}'
@@ -210,9 +232,11 @@ Cách luyện: chạy bộ test case khi lỗi tắt (mọi case Đạt) → b�
 | [docs/SPEC.md](docs/SPEC.md) | Đặc tả nghiệp vụ đầy đủ với mã requirement `REQ-…`: nguồn của mọi kết quả mong đợi |
 | [testcases/ShopQA_TestCases.xlsx](testcases/ShopQA_TestCases.xlsx) | Bộ test case theo 32 cột chuẩn của team, kèm RTM, lộ trình học, bài tập Lead |
 | [postman/](postman/) | Collection, environment, dữ liệu CSV cho data-driven test |
+| [docs/PRACTICE_GUIDE.md](docs/PRACTICE_GUIDE.md) | Lộ trình luyện test theo từng tính năng: nên làm case nào, case nào đáng thử |
+| [docs/API_V2_PRACTICE.md](docs/API_V2_PRACTICE.md) | Lộ trình luyện test API v2 |
 | [docs/POSTMAN_GUIDE.md](docs/POSTMAN_GUIDE.md) | Hướng dẫn và bài tập Postman / newman |
 | [docs/sql/](docs/sql/) | Bài tập SQL từ dễ tới khó, đáp án, script kiểm tra sức khỏe dữ liệu |
-| [docs/BUGS_ANSWER_KEY.md](docs/BUGS_ANSWER_KEY.md) | Đáp án 56 lỗi cố ý (đừng mở sớm) |
+| [docs/BUGS_ANSWER_KEY.md](docs/BUGS_ANSWER_KEY.md) | Đáp án 64 lỗi cố ý (đừng mở sớm) |
 
 Sửa test case: chỉnh `testcases/data/*.json` rồi sinh lại file Excel:
 

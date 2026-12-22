@@ -41,7 +41,10 @@ export const config = {
   testApi: { enabled: bool(env.ENABLE_TEST_API, true), key: env.TEST_API_KEY || 'qa-secret-key' },
   bugMode: (env.BUG_MODE || 'off').toLowerCase(),
   bugs: (env.BUGS || '').split(',').map((s) => s.trim().toUpperCase()).filter(Boolean),
+  // API v1 của sản phẩm và đơn hàng đã có bản v2 (REQ-APV-04)
+  apiV1: { deprecatedAt: new Date('2027-01-01T00:00:00Z'), sunsetAt: new Date('2027-06-30T23:59:59Z') },
   business: {
+    lowStockThreshold: 5,
     shippingFee: 30000,
     freeShippingThreshold: 500000,
     codLimit: 20000000,

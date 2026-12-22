@@ -1,0 +1,1570 @@
+[
+ {
+  "module": "API v2 & tương thích ngược",
+  "platform": "API",
+  "data": "",
+  "priority": "Cao",
+  "testType": "Chức năng",
+  "scenarioType": "Positive",
+  "technique": "Use case",
+  "automation": "Cần tự động hóa",
+  "layer": "API",
+  "suite": "Smoke, Regression",
+  "noAutoReason": "",
+  "notes": "",
+  "level": "Junior",
+  "skills": "Đọc cấu trúc phản hồi, phân biệt v1 và v2",
+  "catchesBugs": [],
+  "title": "Khách chưa đăng nhập - Xem danh sách sản phẩm v2 không truyền tham số - Nhận trang đầu 20 sản phẩm kèm con trỏ trang sau",
+  "req": "REQ-APV-01, REQ-APV-05, REQ-APV-11",
+  "preconditions": [
+   "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case"
+  ],
+  "steps": [
+   "Gọi GET http://localhost:4000/api/v2/products không kèm header Authorization",
+   "Đọc thân phản hồi"
+  ],
+  "expected": [
+   {
+    "step": 1,
+    "text": "HTTP 200; header API-Version là 2"
+   },
+   {
+    "step": 2,
+    "text": "Thân chỉ có hai khóa data và pagination; data có 20 phần tử; pagination là { limit: 20, nextCursor: <chuỗi>, hasMore: true }; không có items, meta, total, page"
+   }
+  ],
+  "id": "TC-APV-001"
+ },
+ {
+  "module": "API v2 & tương thích ngược",
+  "platform": "API",
+  "data": "",
+  "priority": "Cao",
+  "testType": "Chức năng",
+  "scenarioType": "Positive",
+  "technique": "Use case",
+  "automation": "Cần tự động hóa",
+  "layer": "API",
+  "suite": "Smoke, Regression",
+  "noAutoReason": "",
+  "notes": "",
+  "level": "Junior",
+  "skills": "Kiểm tra kiểu dữ liệu và đối tượng lồng nhau",
+  "catchesBugs": [],
+  "title": "Khách chưa đăng nhập - Xem chi tiết sản phẩm đang giảm giá ở v2 - Giá trả dạng đối tượng tiền, phần trăm giảm 23%",
+  "req": "REQ-APV-07, REQ-APV-08",
+  "preconditions": [
+   "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case"
+  ],
+  "steps": [
+   "Gọi GET http://localhost:4000/api/v2/products/44 (BK-003, giá gốc 115.000 ₫, giá khuyến mãi 89.000 ₫)"
+  ],
+  "expected": [
+   {
+    "step": 1,
+    "text": "HTTP 200; data.sku là BK-003; data.pricing.listPrice là {\"amount\":115000,\"currency\":\"VND\"}; salePrice và currentPrice đều là {\"amount\":89000,\"currency\":\"VND\"}; discountPercent là 23; các amount là số, không có dấu nháy"
+   }
+  ],
+  "id": "TC-APV-002"
+ },
+ {
+  "module": "API v2 & tương thích ngược",
+  "platform": "API",
+  "data": "",
+  "priority": "Cao",
+  "testType": "Chức năng",
+  "scenarioType": "Edge case",
+  "technique": "Phân vùng tương đương",
+  "automation": "Cần tự động hóa",
+  "layer": "API",
+  "suite": "Regression",
+  "noAutoReason": "",
+  "notes": "",
+  "level": "Junior",
+  "skills": "Phân biệt null với thiếu trường",
+  "catchesBugs": [],
+  "title": "Khách chưa đăng nhập - Xem sản phẩm không giảm giá ở v2 - Trường không có giá trị vẫn xuất hiện với null",
+  "req": "REQ-APV-05, REQ-APV-08",
+  "preconditions": [
+   "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case"
+  ],
+  "steps": [
+   "Gọi GET http://localhost:4000/api/v2/products/12 (AC-001, giá 500.000 ₫, không khuyến mãi)"
+  ],
+  "expected": [
+   {
+    "step": 1,
+    "text": "HTTP 200; data.pricing có khóa salePrice với giá trị null; data có khóa flashSale và imageUrl với giá trị null; currentPrice.amount là 500000; discountPercent là 0"
+   }
+  ],
+  "id": "TC-APV-003"
+ },
+ {
+  "module": "API v2 & tương thích ngược",
+  "platform": "API",
+  "data": "",
+  "priority": "Trung bình",
+  "testType": "Chức năng",
+  "scenarioType": "Positive",
+  "technique": "Phân vùng tương đương",
+  "automation": "Cần tự động hóa",
+  "layer": "API",
+  "suite": "Regression",
+  "noAutoReason": "",
+  "notes": "",
+  "level": "Junior",
+  "skills": "Nối request bằng biến",
+  "catchesBugs": [],
+  "title": "Khách chưa đăng nhập - Xem chi tiết bằng slug - Trả cùng sản phẩm như khi dùng id",
+  "req": "REQ-APV-01",
+  "preconditions": [
+   "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case"
+  ],
+  "steps": [
+   "Gọi GET http://localhost:4000/api/v2/products/1, lưu data.slug",
+   "Gọi GET http://localhost:4000/api/v2/products/{slug vừa lưu}"
+  ],
+  "expected": [
+   {
+    "step": 1,
+    "text": "HTTP 200; data.id là 1"
+   },
+   {
+    "step": 2,
+    "text": "HTTP 200; data giống hệt data ở bước 1"
+   }
+  ],
+  "id": "TC-APV-004"
+ },
+ {
+  "module": "API v2 & tương thích ngược",
+  "platform": "API",
+  "data": "",
+  "priority": "Cao",
+  "testType": "Chức năng",
+  "scenarioType": "Negative",
+  "technique": "Phân vùng tương đương",
+  "automation": "Cần tự động hóa",
+  "layer": "API",
+  "suite": "Smoke, Regression",
+  "noAutoReason": "",
+  "notes": "",
+  "level": "Junior",
+  "skills": "Đọc lỗi theo RFC 9457",
+  "catchesBugs": [
+   "B59"
+  ],
+  "title": "Khách chưa đăng nhập - Xem sản phẩm không tồn tại ở v2 - Lỗi 404 theo chuẩn problem+json",
+  "req": "REQ-APV-06",
+  "preconditions": [
+   "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case"
+  ],
+  "steps": [
+   "Gọi GET http://localhost:4000/api/v2/products/999999"
+  ],
+  "expected": [
+   {
+    "step": 1,
+    "text": "HTTP 404; Content-Type là application/problem+json; thân có type \"urn:shopqa:error:not-found\", title \"Not Found\", status 404, detail \"Không tìm thấy sản phẩm\", code NOT_FOUND, errors [] và requestId trùng header X-Request-Id; không có khóa error"
+   }
+  ],
+  "id": "TC-APV-005"
+ },
+ {
+  "module": "API v2 & tương thích ngược",
+  "platform": "API",
+  "data": "",
+  "priority": "Cao",
+  "testType": "Bảo mật",
+  "scenarioType": "Negative",
+  "technique": "Phân vùng tương đương",
+  "automation": "Cần tự động hóa",
+  "layer": "API",
+  "suite": "Regression",
+  "noAutoReason": "",
+  "notes": "",
+  "level": "Junior",
+  "skills": "Kiểm tra xác thực",
+  "catchesBugs": [],
+  "title": "Khách chưa đăng nhập - Gọi danh sách đơn v2 không có token - Bị từ chối 401",
+  "req": "REQ-APV-01, REQ-APV-06",
+  "preconditions": [
+   "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case"
+  ],
+  "steps": [
+   "Gọi GET http://localhost:4000/api/v2/orders không kèm header Authorization"
+  ],
+  "expected": [
+   {
+    "step": 1,
+    "text": "HTTP 401; Content-Type application/problem+json; code UNAUTHORIZED; detail \"Vui lòng đăng nhập\"; header API-Version là 2"
+   }
+  ],
+  "id": "TC-APV-006"
+ },
+ {
+  "module": "API v2 & tương thích ngược",
+  "platform": "API",
+  "data": "",
+  "priority": "Cao",
+  "testType": "Chức năng",
+  "scenarioType": "Positive",
+  "technique": "Use case",
+  "automation": "Cần tự động hóa",
+  "layer": "API",
+  "suite": "Smoke, Regression",
+  "noAutoReason": "",
+  "notes": "Chạy trong 15 phút sau khi reset; quá thời gian này đơn chờ thanh toán bị hệ thống hủy.",
+  "level": "Junior",
+  "skills": "Gọi API có token, đối chiếu dữ liệu mẫu",
+  "catchesBugs": [
+   "B64"
+  ],
+  "title": "Khách hàng - Xem danh sách đơn v2 - Năm đơn của mình, mới nhất trước",
+  "req": "REQ-APV-09, REQ-APV-15",
+  "preconditions": [
+   "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case"
+  ],
+  "steps": [
+   "Gọi POST http://localhost:4000/api/v1/auth/login với body {\"email\":\"customer01@shopqa.test\",\"password\":\"Customer@123\"}, lưu accessToken thành TOKEN",
+   "Gọi GET http://localhost:4000/api/v2/orders với Authorization: Bearer TOKEN"
+  ],
+  "expected": [
+   {
+    "step": 2,
+    "text": "HTTP 200; data có 5 đơn với status lần lượt PENDING_PAYMENT, CONFIRMED, SHIPPING, CANCELLED, DELIVERED; amounts.total.amount lần lượt 650000, 507000, 549000, 350000, 725000; amounts.vat là null (đơn mẫu chưa tính VAT); hasMore là false; nextCursor là null"
+   }
+  ],
+  "id": "TC-APV-007"
+ },
+ {
+  "module": "API v2 & tương thích ngược",
+  "platform": "API",
+  "data": "",
+  "priority": "Cao",
+  "testType": "Chức năng",
+  "scenarioType": "Edge case",
+  "technique": "Giá trị biên",
+  "automation": "Cần tự động hóa",
+  "layer": "API",
+  "suite": "Regression",
+  "noAutoReason": "",
+  "notes": "",
+  "level": "Mid",
+  "skills": "Giá trị biên",
+  "catchesBugs": [],
+  "title": "Khách chưa đăng nhập - Truyền limit ở hai biên hợp lệ - Trả đúng số phần tử",
+  "req": "REQ-APV-11",
+  "preconditions": [
+   "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case"
+  ],
+  "steps": [
+   "Gọi GET http://localhost:4000/api/v2/products?limit=1",
+   "Gọi GET http://localhost:4000/api/v2/products?limit=50"
+  ],
+  "expected": [
+   {
+    "step": 1,
+    "text": "HTTP 200; data có 1 phần tử; pagination.limit là 1; hasMore true"
+   },
+   {
+    "step": 2,
+    "text": "HTTP 200; data có 47 phần tử (toàn bộ sản phẩm đang bán); hasMore false; nextCursor null"
+   }
+  ],
+  "id": "TC-APV-008"
+ },
+ {
+  "module": "API v2 & tương thích ngược",
+  "platform": "API",
+  "data": "",
+  "priority": "Cao",
+  "testType": "Chức năng",
+  "scenarioType": "Negative",
+  "technique": "Giá trị biên",
+  "automation": "Cần tự động hóa",
+  "layer": "API",
+  "suite": "Regression",
+  "noAutoReason": "",
+  "notes": "",
+  "level": "Mid",
+  "skills": "Giá trị biên",
+  "catchesBugs": [],
+  "title": "Khách chưa đăng nhập - Truyền limit ngoài khoảng 1 đến 50 - Bị từ chối 400",
+  "req": "REQ-APV-06, REQ-APV-11",
+  "preconditions": [
+   "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case"
+  ],
+  "steps": [
+   "Gọi GET http://localhost:4000/api/v2/products?limit=0",
+   "Gọi GET http://localhost:4000/api/v2/products?limit=51",
+   "Gọi GET http://localhost:4000/api/v2/products?limit=1.5"
+  ],
+  "expected": [
+   {
+    "step": 1,
+    "text": "HTTP 400; code VALIDATION_ERROR; errors[0] là { field: \"limit\", message: \"limit từ 1 đến 50\" }"
+   },
+   {
+    "step": 2,
+    "text": "HTTP 400; errors[0].message \"limit từ 1 đến 50\""
+   },
+   {
+    "step": 3,
+    "text": "HTTP 400; errors[0].message \"limit phải là số nguyên\""
+   }
+  ],
+  "id": "TC-APV-009"
+ },
+ {
+  "module": "API v2 & tương thích ngược",
+  "platform": "API",
+  "data": "",
+  "priority": "Cao",
+  "testType": "Chức năng",
+  "scenarioType": "Negative",
+  "technique": "Đoán lỗi",
+  "automation": "Cần tự động hóa",
+  "layer": "API",
+  "suite": "Regression",
+  "noAutoReason": "",
+  "notes": "",
+  "level": "Mid",
+  "skills": "So sánh hành vi hai phiên bản",
+  "catchesBugs": [],
+  "title": "Khách chưa đăng nhập - Dùng tham số page của v1 trên v2 - v2 từ chối, v1 bỏ qua tham số lạ",
+  "req": "REQ-APV-03, REQ-APV-10",
+  "preconditions": [
+   "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case"
+  ],
+  "steps": [
+   "Gọi GET http://localhost:4000/api/v2/products?page=2",
+   "Gọi GET http://localhost:4000/api/v1/products?cursor=abc&foo=1"
+  ],
+  "expected": [
+   {
+    "step": 1,
+    "text": "HTTP 400; code VALIDATION_ERROR; errors[0].message \"Trường không được hỗ trợ: page\""
+   },
+   {
+    "step": 2,
+    "text": "HTTP 200; trả trang 1 với 12 sản phẩm, meta.total là 47"
+   }
+  ],
+  "id": "TC-APV-010"
+ },
+ {
+  "module": "API v2 & tương thích ngược",
+  "platform": "API",
+  "data": "",
+  "priority": "Trung bình",
+  "testType": "Chức năng",
+  "scenarioType": "Negative",
+  "technique": "Phân vùng tương đương",
+  "automation": "Cần tự động hóa",
+  "layer": "API",
+  "suite": "Regression",
+  "noAutoReason": "",
+  "notes": "",
+  "level": "Mid",
+  "skills": "Thay đổi phá vỡ có chủ đích giữa hai phiên bản",
+  "catchesBugs": [],
+  "title": "Khách chưa đăng nhập - Dùng tên sort của v1 trên v2 - Bị từ chối 400",
+  "req": "REQ-APV-14",
+  "preconditions": [
+   "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case"
+  ],
+  "steps": [
+   "Gọi GET http://localhost:4000/api/v2/products?sort=price_asc"
+  ],
+  "expected": [
+   {
+    "step": 1,
+    "text": "HTTP 400; code VALIDATION_ERROR; errors[0].field là sort; message liệt kê -createdAt, price, -price, name, -rating"
+   }
+  ],
+  "id": "TC-APV-011"
+ },
+ {
+  "module": "API v2 & tương thích ngược",
+  "platform": "API",
+  "data": "",
+  "priority": "Cao",
+  "testType": "Chức năng",
+  "scenarioType": "Edge case",
+  "technique": "Giá trị biên",
+  "automation": "Cần tự động hóa",
+  "layer": "API",
+  "suite": "Regression",
+  "noAutoReason": "",
+  "notes": "",
+  "level": "Mid",
+  "skills": "Giá trị biên có chuẩn bị dữ liệu",
+  "catchesBugs": [],
+  "title": "Khách chưa đăng nhập - Xem tồn kho quanh ngưỡng 0, 5, 6 - Trạng thái tồn đổi đúng ngưỡng",
+  "req": "REQ-APV-08",
+  "preconditions": [
+   "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case"
+  ],
+  "steps": [
+   "Gọi POST http://localhost:4000/api/v1/auth/login với body {\"email\":\"admin@shopqa.test\",\"password\":\"Admin@123\"}, lưu accessToken thành TOKEN",
+   "Gọi GET http://localhost:4000/api/v2/products/40 (DC-004, tồn 0)",
+   "Gọi GET http://localhost:4000/api/v2/products/11 (LT-005, tồn 5)",
+   "Gọi PATCH http://localhost:4000/api/v1/admin/products/11/stock với Authorization: Bearer TOKEN, body {\"delta\":1,\"reason\":\"Kiểm tra ngưỡng tồn\"}",
+   "Gọi lại GET http://localhost:4000/api/v2/products/11"
+  ],
+  "expected": [
+   {
+    "step": 2,
+    "text": "data.inventory là { status: \"OUT_OF_STOCK\", quantity: 0 }"
+   },
+   {
+    "step": 3,
+    "text": "data.inventory là { status: \"LOW_STOCK\", quantity: 5 }"
+   },
+   {
+    "step": 4,
+    "text": "HTTP 200"
+   },
+   {
+    "step": 5,
+    "text": "data.inventory là { status: \"IN_STOCK\", quantity: 6 }"
+   }
+  ],
+  "id": "TC-APV-012"
+ },
+ {
+  "module": "API v2 & tương thích ngược",
+  "platform": "API",
+  "data": "",
+  "priority": "Cao",
+  "testType": "Chức năng",
+  "scenarioType": "Positive",
+  "technique": "Bảng quyết định",
+  "automation": "Cần tự động hóa",
+  "layer": "API",
+  "suite": "Regression",
+  "noAutoReason": "",
+  "notes": "",
+  "level": "Mid",
+  "skills": "Kiểm tra header Deprecation (RFC 9745), Sunset (RFC 8594)",
+  "catchesBugs": [],
+  "title": "Client cũ - Gọi sáu API v1 đã có bản v2 - Nhận header báo ngừng trỏ tới đúng tài nguyên v2",
+  "req": "REQ-APV-02, REQ-APV-04",
+  "preconditions": [
+   "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case"
+  ],
+  "steps": [
+   "Gọi POST http://localhost:4000/api/v1/auth/login với body {\"email\":\"customer01@shopqa.test\",\"password\":\"Customer@123\"}, lưu accessToken thành TOKEN",
+   "Gọi GET http://localhost:4000/api/v1/products?limit=1",
+   "Gọi GET http://localhost:4000/api/v1/products/1",
+   "Gọi GET http://localhost:4000/api/v1/orders với Authorization: Bearer TOKEN, lưu items[0].code thành CODE",
+   "Gọi GET http://localhost:4000/api/v1/orders/{CODE} với Authorization: Bearer TOKEN",
+   "Gọi POST http://localhost:4000/api/v1/orders không kèm token",
+   "Gọi POST http://localhost:4000/api/v1/orders/{CODE}/cancel không kèm token"
+  ],
+  "expected": [
+   {
+    "step": 2,
+    "text": "Header API-Version: 1; Deprecation: @1798761600; Sunset: Wed, 30 Jun 2027 23:59:59 GMT; Link: </api/v2/products>; rel=\"successor-version\" (không kèm ?limit=1)"
+   },
+   {
+    "step": 3,
+    "text": "Có ba header báo ngừng, Link trỏ /api/v2/products/1"
+   },
+   {
+    "step": 4,
+    "text": "Có ba header, Link trỏ /api/v2/orders"
+   },
+   {
+    "step": 5,
+    "text": "Có ba header, Link trỏ /api/v2/orders/{CODE}"
+   },
+   {
+    "step": 6,
+    "text": "HTTP 401 định dạng lỗi v1; vẫn có ba header, Link trỏ /api/v2/orders"
+   },
+   {
+    "step": 7,
+    "text": "HTTP 401; vẫn có ba header, Link trỏ /api/v2/orders/{CODE}/cancel"
+   }
+  ],
+  "id": "TC-APV-013"
+ },
+ {
+  "module": "API v2 & tương thích ngược",
+  "platform": "API",
+  "data": "",
+  "priority": "Trung bình",
+  "testType": "Chức năng",
+  "scenarioType": "Negative",
+  "technique": "Bảng quyết định",
+  "automation": "Cần tự động hóa",
+  "layer": "API",
+  "suite": "Regression",
+  "noAutoReason": "",
+  "notes": "",
+  "level": "Mid",
+  "skills": "Kiểm tra header không được xuất hiện",
+  "catchesBugs": [],
+  "title": "Client cũ - Gọi API v1 chưa có bản v2 và API v2 - Không có header báo ngừng",
+  "req": "REQ-APV-02, REQ-APV-04",
+  "preconditions": [
+   "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case"
+  ],
+  "steps": [
+   "Gọi GET http://localhost:4000/api/v1/categories",
+   "Gọi GET http://localhost:4000/api/v1/products/1/reviews",
+   "Gọi GET http://localhost:4000/api/v2/products"
+  ],
+  "expected": [
+   {
+    "step": 1,
+    "text": "HTTP 200; API-Version: 1; không có Deprecation, Sunset, Link"
+   },
+   {
+    "step": 2,
+    "text": "HTTP 200; API-Version: 1; không có Deprecation, Sunset, Link"
+   },
+   {
+    "step": 3,
+    "text": "HTTP 200; API-Version: 2; không có Deprecation, Sunset, Link"
+   }
+  ],
+  "id": "TC-APV-014"
+ },
+ {
+  "module": "API v2 & tương thích ngược",
+  "platform": "API",
+  "data": "",
+  "priority": "Cao",
+  "testType": "Chức năng",
+  "scenarioType": "Positive",
+  "technique": "Use case",
+  "automation": "Cần tự động hóa",
+  "layer": "API",
+  "suite": "Smoke, Regression",
+  "noAutoReason": "",
+  "notes": "VAT = 9.000 (hàng 99.000 ₫, 10%) + 2.727 (ship 30.000 ₫, 10%).",
+  "level": "Mid",
+  "skills": "Chuỗi request, kiểm tra header Location",
+  "catchesBugs": [
+   "B60"
+  ],
+  "title": "Khách hàng - Đặt hàng qua v2 rồi mở đơn bằng Location - Tạo đơn COD 129.000 ₫ đúng hợp đồng",
+  "req": "REQ-APV-07, REQ-APV-09, REQ-APV-16",
+  "preconditions": [
+   "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case"
+  ],
+  "steps": [
+   "Gọi POST http://localhost:4000/api/v1/auth/login với body {\"email\":\"customer02@shopqa.test\",\"password\":\"Customer@123\"}, lưu accessToken thành TOKEN",
+   "Gọi GET http://localhost:4000/api/v1/addresses với Authorization: Bearer TOKEN, lưu items[0].id thành ADDRESS_ID",
+   "Gọi POST http://localhost:4000/api/v1/cart/items với Authorization: Bearer TOKEN, body {\"productId\":14,\"quantity\":1} (AC-003, 99.000 ₫)",
+   "Gọi POST http://localhost:4000/api/v2/orders với Authorization: Bearer TOKEN, body {\"addressId\":ADDRESS_ID,\"payment\":{\"method\":\"COD\"}}",
+   "Gọi GET http://localhost:4000{giá trị header Location} với Authorization: Bearer TOKEN"
+  ],
+  "expected": [
+   {
+    "step": 4,
+    "text": "HTTP 201; header Location là /api/v2/orders/{data.code}; data.status CONFIRMED; delivery.method STANDARD; amounts: subtotal 99000, discount 0, shippingFee 30000, total 129000, vat 11727 (đều là số, currency VND); allowedActions là [\"CANCEL\"]; timeline có 1 phần tử CONFIRMED"
+   },
+   {
+    "step": 5,
+    "text": "HTTP 200; data giống hệt data ở bước 4"
+   }
+  ],
+  "id": "TC-APV-015"
+ },
+ {
+  "module": "API v2 & tương thích ngược",
+  "platform": "API",
+  "data": "",
+  "priority": "Cao",
+  "testType": "Chức năng",
+  "scenarioType": "Negative",
+  "technique": "Đoán lỗi",
+  "automation": "Cần tự động hóa",
+  "layer": "API",
+  "suite": "Regression",
+  "noAutoReason": "",
+  "notes": "",
+  "level": "Mid",
+  "skills": "Kiểm tra hợp đồng của request",
+  "catchesBugs": [],
+  "title": "Khách hàng - Gửi body đặt hàng kiểu v1 lên v2 - Bị từ chối 400, giỏ giữ nguyên",
+  "req": "REQ-APV-10, REQ-APV-16",
+  "preconditions": [
+   "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case"
+  ],
+  "steps": [
+   "Gọi POST http://localhost:4000/api/v1/auth/login với body {\"email\":\"customer02@shopqa.test\",\"password\":\"Customer@123\"}, lưu accessToken thành TOKEN",
+   "Gọi GET http://localhost:4000/api/v1/addresses với Authorization: Bearer TOKEN, lưu items[0].id thành ADDRESS_ID",
+   "Gọi POST http://localhost:4000/api/v1/cart/items với Authorization: Bearer TOKEN, body {\"productId\":14,\"quantity\":1} (AC-003, 99.000 ₫)",
+   "Gọi POST http://localhost:4000/api/v2/orders với Authorization: Bearer TOKEN, body {\"addressId\":ADDRESS_ID,\"paymentMethod\":\"COD\"}",
+   "Gọi GET http://localhost:4000/api/v1/cart với Authorization: Bearer TOKEN"
+  ],
+  "expected": [
+   {
+    "step": 4,
+    "text": "HTTP 400; code VALIDATION_ERROR; errors có phần tử field payment (\"Trường này là bắt buộc\") và phần tử \"Trường không được hỗ trợ: paymentMethod\""
+   },
+   {
+    "step": 5,
+    "text": "Giỏ vẫn có 1 sản phẩm AC-003 số lượng 1"
+   }
+  ],
+  "id": "TC-APV-016"
+ },
+ {
+  "module": "API v2 & tương thích ngược",
+  "platform": "API",
+  "data": "",
+  "priority": "Cao",
+  "testType": "Chức năng",
+  "scenarioType": "Edge case",
+  "technique": "Giá trị biên",
+  "automation": "Cần tự động hóa",
+  "layer": "API",
+  "suite": "Regression",
+  "noAutoReason": "",
+  "notes": "",
+  "level": "Mid",
+  "skills": "Biên của phân trang: tổng chia hết cho limit",
+  "catchesBugs": [
+   "B61"
+  ],
+  "title": "Khách chưa đăng nhập - Đi hết danh mục Sách với limit chia hết tổng số - Trang cuối đầy vẫn báo hết dữ liệu",
+  "req": "REQ-APV-11",
+  "preconditions": [
+   "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case"
+  ],
+  "steps": [
+   "Gọi GET http://localhost:4000/api/v2/products?category=sach&limit=4 (danh mục có 8 sản phẩm), lưu pagination.nextCursor thành CUR",
+   "Gọi GET http://localhost:4000/api/v2/products?category=sach&limit=4&cursor={CUR}"
+  ],
+  "expected": [
+   {
+    "step": 1,
+    "text": "HTTP 200; data có 4 phần tử; hasMore true"
+   },
+   {
+    "step": 2,
+    "text": "HTTP 200; data có 4 phần tử khác hoàn toàn trang 1; hasMore false; nextCursor null"
+   }
+  ],
+  "id": "TC-APV-017"
+ },
+ {
+  "module": "API v2 & tương thích ngược",
+  "platform": "API",
+  "data": "",
+  "priority": "Trung bình",
+  "testType": "Chức năng",
+  "scenarioType": "Edge case",
+  "technique": "Giá trị biên",
+  "automation": "Cần tự động hóa",
+  "layer": "API",
+  "suite": "Regression",
+  "noAutoReason": "",
+  "notes": "",
+  "level": "Mid",
+  "skills": "Trường hợp 0 bản ghi",
+  "catchesBugs": [],
+  "title": "Khách hàng chưa có đơn - Xem danh sách đơn v2 - Danh sách rỗng, không có trang sau",
+  "req": "REQ-APV-11, REQ-APV-15",
+  "preconditions": [
+   "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case"
+  ],
+  "steps": [
+   "Gọi POST http://localhost:4000/api/v1/auth/login với body {\"email\":\"customer03@shopqa.test\",\"password\":\"Customer@123\"}, lưu accessToken thành TOKEN",
+   "Gọi GET http://localhost:4000/api/v2/orders với Authorization: Bearer TOKEN"
+  ],
+  "expected": [
+   {
+    "step": 2,
+    "text": "HTTP 200; data là []; pagination là { limit: 20, nextCursor: null, hasMore: false }"
+   }
+  ],
+  "id": "TC-APV-018"
+ },
+ {
+  "module": "API v2 & tương thích ngược",
+  "platform": "API",
+  "data": "",
+  "priority": "Cao",
+  "testType": "Chức năng",
+  "scenarioType": "Negative",
+  "technique": "Phân vùng tương đương",
+  "automation": "Cần tự động hóa",
+  "layer": "API",
+  "suite": "Regression",
+  "noAutoReason": "",
+  "notes": "",
+  "level": "Mid",
+  "skills": "Kiểm tra enum và bộ lọc",
+  "catchesBugs": [],
+  "title": "Khách hàng - Lọc đơn v2 theo trạng thái, ngày ngược và trạng thái lạ - Lọc đúng, giá trị sai bị từ chối",
+  "req": "REQ-APV-15",
+  "preconditions": [
+   "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case"
+  ],
+  "steps": [
+   "Gọi POST http://localhost:4000/api/v1/auth/login với body {\"email\":\"customer01@shopqa.test\",\"password\":\"Customer@123\"}, lưu accessToken thành TOKEN",
+   "Gọi GET http://localhost:4000/api/v2/orders?status=DELIVERED với Authorization: Bearer TOKEN",
+   "Gọi GET http://localhost:4000/api/v2/orders?from=2026-12-31&to=2026-12-01 với Authorization: Bearer TOKEN",
+   "Gọi GET http://localhost:4000/api/v2/orders?status=CANCELED với Authorization: Bearer TOKEN"
+  ],
+  "expected": [
+   {
+    "step": 2,
+    "text": "HTTP 200; data có 1 đơn, status DELIVERED, total 725000"
+   },
+   {
+    "step": 3,
+    "text": "HTTP 400; errors[0] là { field: \"from\", message: \"Ngày bắt đầu không được sau ngày kết thúc\" }"
+   },
+   {
+    "step": 4,
+    "text": "HTTP 400; errors[0].field là status (mã đúng là CANCELLED, hai chữ L)"
+   }
+  ],
+  "id": "TC-APV-019"
+ },
+ {
+  "module": "API v2 & tương thích ngược",
+  "platform": "API",
+  "data": "",
+  "priority": "Cao",
+  "testType": "Chức năng",
+  "scenarioType": "Positive",
+  "technique": "Use case",
+  "automation": "Cần tự động hóa",
+  "layer": "API",
+  "suite": "Smoke, Regression",
+  "noAutoReason": "",
+  "notes": "OpenAPI 3.0 dùng nullable: true; nhiều công cụ JSON Schema không hiểu từ khóa này, cần đổi thành type: [<kiểu>, \"null\"].",
+  "level": "Senior",
+  "skills": "Contract test bằng JSON Schema, tự kiểm tra độ nhạy của test",
+  "catchesBugs": [],
+  "title": "Đội tích hợp - Kiểm tra danh sách sản phẩm v2 theo OpenAPI - Không thiếu, không thừa trường, đúng kiểu",
+  "req": "REQ-APV-05, REQ-APV-07, REQ-APV-08",
+  "preconditions": [
+   "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+   "Đã tải hợp đồng v2 từ http://localhost:4000/api-docs-v2.json và có công cụ kiểm tra JSON Schema/OpenAPI (ajv, Postman, Schemathesis...)"
+  ],
+  "steps": [
+   "Gọi GET http://localhost:4000/api/v2/products?limit=50",
+   "Kiểm tra thân phản hồi theo schema components.schemas.ProductList trong hợp đồng v2",
+   "Thử độ nhạy của bộ kiểm tra: trên một bản sao phản hồi, đổi data[0].pricing.listPrice.amount thành chuỗi rồi kiểm tra lại"
+  ],
+  "expected": [
+   {
+    "step": 1,
+    "text": "HTTP 200; 47 sản phẩm"
+   },
+   {
+    "step": 2,
+    "text": "Không có sai khác nào với schema ở cả 47 phần tử"
+   },
+   {
+    "step": 3,
+    "text": "Bộ kiểm tra báo sai kiểu tại data[0].pricing.listPrice.amount (nếu không báo thì bộ kiểm tra chưa dùng được)"
+   }
+  ],
+  "id": "TC-APV-020"
+ },
+ {
+  "module": "API v2 & tương thích ngược",
+  "platform": "API",
+  "data": "",
+  "priority": "Cao",
+  "testType": "Chức năng",
+  "scenarioType": "Positive",
+  "technique": "Use case",
+  "automation": "Cần tự động hóa",
+  "layer": "API",
+  "suite": "Regression",
+  "noAutoReason": "",
+  "notes": "",
+  "level": "Senior",
+  "skills": "Contract test: kiểu dữ liệu và enum",
+  "catchesBugs": [
+   "B60",
+   "B64"
+  ],
+  "title": "Đội tích hợp - Kiểm tra danh sách đơn v2 theo OpenAPI - Tiền là số nguyên và trạng thái thuộc enum",
+  "req": "REQ-APV-07, REQ-APV-09",
+  "preconditions": [
+   "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+   "Đã tải hợp đồng v2 từ http://localhost:4000/api-docs-v2.json và có công cụ kiểm tra JSON Schema/OpenAPI (ajv, Postman, Schemathesis...)"
+  ],
+  "steps": [
+   "Gọi POST http://localhost:4000/api/v1/auth/login với body {\"email\":\"customer01@shopqa.test\",\"password\":\"Customer@123\"}, lưu accessToken thành TOKEN",
+   "Gọi GET http://localhost:4000/api/v2/orders với Authorization: Bearer TOKEN",
+   "Kiểm tra thân phản hồi theo schema components.schemas.OrderList"
+  ],
+  "expected": [
+   {
+    "step": 2,
+    "text": "HTTP 200; 5 đơn"
+   },
+   {
+    "step": 3,
+    "text": "Không có sai khác: mọi amounts.*.amount là số nguyên, mọi status thuộc PENDING_PAYMENT, CONFIRMED, SHIPPING, DELIVERED, CANCELLED"
+   }
+  ],
+  "id": "TC-APV-021"
+ },
+ {
+  "module": "API v2 & tương thích ngược",
+  "platform": "API",
+  "data": "",
+  "priority": "Cao",
+  "testType": "Bảo mật",
+  "scenarioType": "Positive",
+  "technique": "Bảng quyết định",
+  "automation": "Cần tự động hóa",
+  "layer": "API",
+  "suite": "Regression",
+  "noAutoReason": "",
+  "notes": "",
+  "level": "Senior",
+  "skills": "Contract test chặt để phát hiện lộ dữ liệu",
+  "catchesBugs": [
+   "B60",
+   "B63",
+   "B64"
+  ],
+  "title": "Đội tích hợp - Kiểm tra chi tiết đơn ở mọi trạng thái theo OpenAPI - Không lộ trường ngoài hợp đồng",
+  "req": "REQ-APV-05, REQ-APV-09",
+  "preconditions": [
+   "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+   "Đã tải hợp đồng v2 từ http://localhost:4000/api-docs-v2.json và có công cụ kiểm tra JSON Schema/OpenAPI (ajv, Postman, Schemathesis...)"
+  ],
+  "steps": [
+   "Gọi POST http://localhost:4000/api/v1/auth/login với body {\"email\":\"customer01@shopqa.test\",\"password\":\"Customer@123\"}, lưu accessToken thành TOKEN",
+   "Gọi GET http://localhost:4000/api/v2/orders với Authorization: Bearer TOKEN, lưu 5 mã đơn",
+   "Với từng mã, gọi GET http://localhost:4000/api/v2/orders/{code} với Authorization: Bearer TOKEN và kiểm tra theo schema components.schemas.OrderResponse",
+   "So allowedActions với status của từng đơn"
+  ],
+  "expected": [
+   {
+    "step": 3,
+    "text": "Cả 5 phản hồi HTTP 200 và khớp schema; không có trường lạ (schema đặt additionalProperties: false)"
+   },
+   {
+    "step": 4,
+    "text": "PENDING_PAYMENT: [\"CANCEL\",\"PAY\"]; CONFIRMED: [\"CANCEL\"]; SHIPPING, DELIVERED, CANCELLED: []"
+   }
+  ],
+  "id": "TC-APV-022"
+ },
+ {
+  "module": "API v2 & tương thích ngược",
+  "platform": "API",
+  "data": "",
+  "priority": "Cao",
+  "testType": "Chức năng",
+  "scenarioType": "Negative",
+  "technique": "Phân vùng tương đương",
+  "automation": "Cần tự động hóa",
+  "layer": "API",
+  "suite": "Regression",
+  "noAutoReason": "",
+  "notes": "",
+  "level": "Senior",
+  "skills": "Contract test cho nhánh lỗi",
+  "catchesBugs": [
+   "B59"
+  ],
+  "title": "Đội tích hợp - Gây các lỗi 400, 401, 404, 422 và JSON sai trên v2 - Mọi lỗi cùng một hợp đồng Problem",
+  "req": "REQ-APV-06",
+  "preconditions": [
+   "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+   "Đã tải hợp đồng v2 từ http://localhost:4000/api-docs-v2.json và có công cụ kiểm tra JSON Schema/OpenAPI (ajv, Postman, Schemathesis...)"
+  ],
+  "steps": [
+   "Gọi POST http://localhost:4000/api/v1/auth/login với body {\"email\":\"customer02@shopqa.test\",\"password\":\"Customer@123\"}, lưu accessToken thành TOKEN",
+   "Gọi GET http://localhost:4000/api/v2/products?limit=0",
+   "Gọi GET http://localhost:4000/api/v2/orders không kèm token",
+   "Gọi GET http://localhost:4000/api/v2/cart",
+   "Gọi POST http://localhost:4000/api/v2/orders với Authorization: Bearer TOKEN, body {\"addressId\":3,\"payment\":{\"method\":\"COD\"}} khi giỏ đang trống",
+   "Gọi POST http://localhost:4000/api/v2/orders với Authorization: Bearer TOKEN, Content-Type: application/json, body {\"addressId\":",
+   "Kiểm tra cả 5 phản hồi theo schema components.schemas.Problem, so status trong thân với mã HTTP và requestId với header X-Request-Id"
+  ],
+  "expected": [
+   {
+    "step": 2,
+    "text": "HTTP 400, code VALIDATION_ERROR"
+   },
+   {
+    "step": 3,
+    "text": "HTTP 401, code UNAUTHORIZED"
+   },
+   {
+    "step": 4,
+    "text": "HTTP 404, code NOT_FOUND"
+   },
+   {
+    "step": 5,
+    "text": "HTTP 422, code CART_EMPTY, detail \"Giỏ hàng đang trống\""
+   },
+   {
+    "step": 6,
+    "text": "HTTP 400, code INVALID_JSON"
+   },
+   {
+    "step": 7,
+    "text": "Cả 5 phản hồi có Content-Type application/problem+json, khớp schema, status và requestId trùng khớp"
+   }
+  ],
+  "id": "TC-APV-023"
+ },
+ {
+  "module": "API v2 & tương thích ngược",
+  "platform": "API",
+  "data": "",
+  "priority": "Cao",
+  "testType": "Chức năng",
+  "scenarioType": "Positive",
+  "technique": "Use case",
+  "automation": "Cần tự động hóa",
+  "layer": "API",
+  "suite": "Smoke, Regression",
+  "noAutoReason": "",
+  "notes": "",
+  "level": "Senior",
+  "skills": "Test tương thích ngược bằng bản chụp hợp đồng",
+  "catchesBugs": [
+   "B62"
+  ],
+  "title": "Client cũ - Kiểm tra sản phẩm v1 theo bản chụp hợp đồng - Không thiếu trường khi giá trị là null",
+  "req": "REQ-APV-03",
+  "preconditions": [
+   "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+   "Có file docs/contracts/v1-baseline.json (JSON Schema draft-07) và công cụ kiểm tra JSON Schema (ajv, Postman...)"
+  ],
+  "steps": [
+   "Gọi GET http://localhost:4000/api/v1/products?limit=100",
+   "Kiểm tra thân theo #/definitions/ProductList của bản chụp v1",
+   "Gọi GET http://localhost:4000/api/v1/products/12 (AC-001, không khuyến mãi)",
+   "Kiểm tra thân theo #/definitions/Product"
+  ],
+  "expected": [
+   {
+    "step": 2,
+    "text": "Không có sai khác ở cả 47 sản phẩm"
+   },
+   {
+    "step": 3,
+    "text": "HTTP 200; có khóa salePrice với giá trị null"
+   },
+   {
+    "step": 4,
+    "text": "Không có sai khác"
+   }
+  ],
+  "id": "TC-APV-024"
+ },
+ {
+  "module": "API v2 & tương thích ngược",
+  "platform": "API",
+  "data": "",
+  "priority": "Cao",
+  "testType": "Chức năng",
+  "scenarioType": "Positive",
+  "technique": "Use case",
+  "automation": "Cần tự động hóa",
+  "layer": "API",
+  "suite": "Regression",
+  "noAutoReason": "",
+  "notes": "",
+  "level": "Senior",
+  "skills": "Regression hợp đồng v1",
+  "catchesBugs": [],
+  "title": "Client cũ - Kiểm tra đơn hàng và lỗi v1 theo bản chụp hợp đồng - v1 giữ nguyên cấu trúc",
+  "req": "REQ-APV-03",
+  "preconditions": [
+   "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+   "Có file docs/contracts/v1-baseline.json (JSON Schema draft-07) và công cụ kiểm tra JSON Schema (ajv, Postman...)"
+  ],
+  "steps": [
+   "Gọi POST http://localhost:4000/api/v1/auth/login với body {\"email\":\"customer01@shopqa.test\",\"password\":\"Customer@123\"}, lưu accessToken thành TOKEN",
+   "Gọi GET http://localhost:4000/api/v1/orders với Authorization: Bearer TOKEN, kiểm tra theo #/definitions/OrderList",
+   "Với từng mã đơn, gọi GET http://localhost:4000/api/v1/orders/{code} với Authorization: Bearer TOKEN, kiểm tra theo #/definitions/OrderDetail",
+   "Gọi GET http://localhost:4000/api/v1/orders/KHONGCO với Authorization: Bearer TOKEN, kiểm tra theo #/definitions/Error"
+  ],
+  "expected": [
+   {
+    "step": 2,
+    "text": "HTTP 200; không có sai khác"
+   },
+   {
+    "step": 3,
+    "text": "Cả 5 đơn HTTP 200; không có sai khác"
+   },
+   {
+    "step": 4,
+    "text": "HTTP 404; Content-Type application/json; thân dạng { error: { code: \"NOT_FOUND\", message: \"Không tìm thấy đơn hàng\" }, requestId }, không phải problem+json"
+   }
+  ],
+  "id": "TC-APV-025"
+ },
+ {
+  "module": "API v2 & tương thích ngược",
+  "platform": "API",
+  "data": "",
+  "priority": "Cao",
+  "testType": "Chức năng",
+  "scenarioType": "Edge case",
+  "technique": "Đoán lỗi",
+  "automation": "Cần tự động hóa",
+  "layer": "API",
+  "suite": "Regression",
+  "noAutoReason": "",
+  "notes": "Dữ liệu mẫu có 7 nhóm sản phẩm bằng giá bán. limit=3 làm ranh giới trang rơi vào giữa nhóm 99.000 ₫.",
+  "level": "Senior",
+  "skills": "Phân trang keyset, khóa phụ khi bằng giá trị",
+  "catchesBugs": [
+   "B57"
+  ],
+  "title": "Khách chưa đăng nhập - Đi hết sản phẩm theo giá khi có nhiều sản phẩm bằng giá - Không trùng, không sót, cùng thứ tự v1",
+  "req": "REQ-APV-12, REQ-APV-14",
+  "preconditions": [
+   "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case"
+  ],
+  "steps": [
+   "Gọi GET http://localhost:4000/api/v1/products?limit=100&sort=price_asc, lưu danh sách id làm chuẩn",
+   "Gọi GET http://localhost:4000/api/v2/products?sort=price&limit=3",
+   "Lặp GET http://localhost:4000/api/v2/products?sort=price&limit=3&cursor={nextCursor} tới khi hasMore là false, gom mọi id",
+   "So danh sách id gom được với danh sách chuẩn"
+  ],
+  "expected": [
+   {
+    "step": 1,
+    "text": "meta.total là 47"
+   },
+   {
+    "step": 2,
+    "text": "data lần lượt là AC-006, BK-003, AC-003 (99.000 ₫)"
+   },
+   {
+    "step": 3,
+    "text": "Trang 2 bắt đầu bằng BK-002 (cũng 99.000 ₫); hết dữ liệu ở trang 16"
+   },
+   {
+    "step": 4,
+    "text": "Đủ 47 id, không id nào lặp, thứ tự giống hệt danh sách chuẩn"
+   }
+  ],
+  "id": "TC-APV-026"
+ },
+ {
+  "module": "API v2 & tương thích ngược",
+  "platform": "API",
+  "data": "5 cách sắp xếp × limit 1 và 7",
+  "priority": "Cao",
+  "testType": "Chức năng",
+  "scenarioType": "Positive",
+  "technique": "Pairwise",
+  "automation": "Cần tự động hóa",
+  "layer": "API",
+  "suite": "Regression",
+  "noAutoReason": "",
+  "notes": "",
+  "level": "Senior",
+  "skills": "Data-driven test, tự viết vòng lặp phân trang",
+  "catchesBugs": [
+   "B57"
+  ],
+  "title": "Khách chưa đăng nhập - Đi hết danh sách với cả năm cách sắp xếp và hai cỡ trang - Kết quả luôn trùng v1",
+  "req": "REQ-APV-12, REQ-APV-14",
+  "preconditions": [
+   "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case"
+  ],
+  "steps": [
+   "Với từng cặp sort v1: newest, price_asc, price_desc, name_asc, rating_desc, gọi GET http://localhost:4000/api/v1/products?limit=100&sort={sort v1}, lưu danh sách id làm chuẩn",
+   "Với từng sort v2 tương ứng: -createdAt, price, -price, name, -rating và từng limit 1, 7, gọi GET http://localhost:4000/api/v2/products?sort={sort v2}&limit={limit} rồi đi theo nextCursor tới hết, so id gom được với danh sách chuẩn"
+  ],
+  "expected": [
+   {
+    "step": 2,
+    "text": "Cả 10 tổ hợp: đủ 47 id, không lặp, cùng thứ tự với v1"
+   }
+  ],
+  "id": "TC-APV-027"
+ },
+ {
+  "module": "API v2 & tương thích ngược",
+  "platform": "API",
+  "data": "",
+  "priority": "Cao",
+  "testType": "Chức năng",
+  "scenarioType": "Edge case",
+  "technique": "Đoán lỗi",
+  "automation": "Cần tự động hóa",
+  "layer": "API",
+  "suite": "Regression",
+  "noAutoReason": "",
+  "notes": "Làm lại với v1 (page=1, thêm sản phẩm, page=2) để thấy sản phẩm cuối trang 1 lặp lại ở trang 2: đây là hạn chế của phân trang theo offset và là lý do v2 dùng cursor.",
+  "level": "Senior",
+  "skills": "Dữ liệu thay đổi khi đang phân trang; so sánh offset và cursor",
+  "catchesBugs": [],
+  "title": "Khách chưa đăng nhập - Có sản phẩm mới được thêm giữa lúc đang lật trang - Không thấy sản phẩm trùng, không sót",
+  "req": "REQ-APV-12",
+  "preconditions": [
+   "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case"
+  ],
+  "steps": [
+   "Gọi POST http://localhost:4000/api/v1/auth/login với body {\"email\":\"admin@shopqa.test\",\"password\":\"Admin@123\"}, lưu accessToken thành TOKEN",
+   "Gọi GET http://localhost:4000/api/v1/products?limit=100, lưu 47 id làm chuẩn",
+   "Gọi GET http://localhost:4000/api/v2/products?limit=10, lưu id và nextCursor",
+   "Gọi POST http://localhost:4000/api/v1/admin/products với Authorization: Bearer TOKEN, body {\"sku\":\"CUR-001\",\"name\":\"Sản phẩm thêm giữa chừng\",\"categoryId\":13,\"price\":10000,\"stock\":5,\"status\":\"active\"}",
+   "Đi tiếp các trang v2 từ nextCursor đã lưu tới hết, gom mọi id"
+  ],
+  "expected": [
+   {
+    "step": 4,
+    "text": "HTTP 201"
+   },
+   {
+    "step": 5,
+    "text": "Gom đủ đúng 47 id của danh sách chuẩn, đúng thứ tự, không lặp; không có CUR-001 (sản phẩm này nằm trước vị trí đã đọc)"
+   }
+  ],
+  "id": "TC-APV-028"
+ },
+ {
+  "module": "API v2 & tương thích ngược",
+  "platform": "API",
+  "data": "",
+  "priority": "Cao",
+  "testType": "Chức năng",
+  "scenarioType": "Edge case",
+  "technique": "Đoán lỗi",
+  "automation": "Cần tự động hóa",
+  "layer": "API",
+  "suite": "Regression",
+  "noAutoReason": "",
+  "notes": "",
+  "level": "Senior",
+  "skills": "Cursor trỏ tới bản ghi không còn tồn tại",
+  "catchesBugs": [],
+  "title": "Khách chưa đăng nhập - Sản phẩm cuối trang 1 bị xóa giữa lúc đang lật trang - Các sản phẩm còn lại không bị sót",
+  "req": "REQ-APV-12",
+  "preconditions": [
+   "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case"
+  ],
+  "steps": [
+   "Gọi POST http://localhost:4000/api/v1/auth/login với body {\"email\":\"admin@shopqa.test\",\"password\":\"Admin@123\"}, lưu accessToken thành TOKEN",
+   "Gọi GET http://localhost:4000/api/v1/products?limit=100, lưu 47 id làm chuẩn",
+   "Gọi GET http://localhost:4000/api/v2/products?limit=10, lưu id và nextCursor",
+   "Gọi DELETE http://localhost:4000/api/v1/admin/products/{id của phần tử thứ 10} với Authorization: Bearer TOKEN",
+   "Đi tiếp các trang v2 từ nextCursor đã lưu tới hết, gom mọi id"
+  ],
+  "expected": [
+   {
+    "step": 4,
+    "text": "HTTP 204"
+   },
+   {
+    "step": 5,
+    "text": "Các trang sau trả đủ 37 id còn lại theo danh sách chuẩn, không lặp, không sót, dù bản ghi mà cursor trỏ tới đã bị xóa"
+   }
+  ],
+  "id": "TC-APV-029"
+ },
+ {
+  "module": "API v2 & tương thích ngược",
+  "platform": "API",
+  "data": "",
+  "priority": "Cao",
+  "testType": "Bảo mật",
+  "scenarioType": "Negative",
+  "technique": "Đoán lỗi",
+  "automation": "Cần tự động hóa",
+  "layer": "API",
+  "suite": "Regression",
+  "noAutoReason": "",
+  "notes": "",
+  "level": "Senior",
+  "skills": "Giả mạo dữ liệu phía client",
+  "catchesBugs": [],
+  "title": "Khách chưa đăng nhập - Sửa cursor hoặc gửi cursor tự bịa - Bị từ chối INVALID_CURSOR",
+  "req": "REQ-APV-13",
+  "preconditions": [
+   "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case"
+  ],
+  "steps": [
+   "Gọi GET http://localhost:4000/api/v2/products?limit=2, lưu nextCursor thành CUR",
+   "Gọi GET http://localhost:4000/api/v2/products?limit=2&cursor=x{CUR}",
+   "Gọi GET http://localhost:4000/api/v2/products?limit=2&cursor=abc",
+   "Giải mã base64url phần trước dấu chấm của CUR, đổi id trong đó thành 1, mã hóa lại, giữ nguyên phần sau dấu chấm rồi gọi GET http://localhost:4000/api/v2/products?limit=2&cursor={cursor vừa tạo}",
+   "Gọi GET http://localhost:4000/api/v2/products?limit=2&cursor= (rỗng)"
+  ],
+  "expected": [
+   {
+    "step": 2,
+    "text": "HTTP 400; code INVALID_CURSOR; detail \"Cursor không hợp lệ\""
+   },
+   {
+    "step": 3,
+    "text": "HTTP 400; code INVALID_CURSOR"
+   },
+   {
+    "step": 4,
+    "text": "HTTP 400; code INVALID_CURSOR"
+   },
+   {
+    "step": 5,
+    "text": "HTTP 400; code INVALID_CURSOR"
+   }
+  ],
+  "id": "TC-APV-030"
+ },
+ {
+  "module": "API v2 & tương thích ngược",
+  "platform": "API",
+  "data": "",
+  "priority": "Cao",
+  "testType": "Chức năng",
+  "scenarioType": "Negative",
+  "technique": "Bảng quyết định",
+  "automation": "Cần tự động hóa",
+  "layer": "API",
+  "suite": "Regression",
+  "noAutoReason": "",
+  "notes": "",
+  "level": "Senior",
+  "skills": "Trạng thái ẩn trong cursor",
+  "catchesBugs": [
+   "B58"
+  ],
+  "title": "Khách chưa đăng nhập - Đổi bộ lọc hoặc sort nhưng giữ cursor cũ - Bị từ chối, chỉ đổi limit thì được",
+  "req": "REQ-APV-11, REQ-APV-13",
+  "preconditions": [
+   "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case"
+  ],
+  "steps": [
+   "Gọi GET http://localhost:4000/api/v2/products?sort=price&limit=2, lưu nextCursor thành CUR",
+   "Gọi GET http://localhost:4000/api/v2/products?sort=price&limit=2&inStock=true&cursor={CUR}",
+   "Gọi GET http://localhost:4000/api/v2/products?sort=-price&limit=2&cursor={CUR}",
+   "Gọi GET http://localhost:4000/api/v2/products?sort=price&limit=5&cursor={CUR}"
+  ],
+  "expected": [
+   {
+    "step": 2,
+    "text": "HTTP 400; code CURSOR_MISMATCH; detail \"Cursor không khớp với bộ lọc hoặc cách sắp xếp hiện tại\""
+   },
+   {
+    "step": 3,
+    "text": "HTTP 400; code CURSOR_MISMATCH"
+   },
+   {
+    "step": 4,
+    "text": "HTTP 200; 5 sản phẩm, phần tử đầu là AC-003"
+   }
+  ],
+  "id": "TC-APV-031"
+ },
+ {
+  "module": "API v2 & tương thích ngược",
+  "platform": "API",
+  "data": "",
+  "priority": "Cao",
+  "testType": "Bảo mật",
+  "scenarioType": "Negative",
+  "technique": "Đoán lỗi",
+  "automation": "Cần tự động hóa",
+  "layer": "API",
+  "suite": "Regression",
+  "noAutoReason": "",
+  "notes": "",
+  "level": "Senior",
+  "skills": "Phân quyền dữ liệu qua cursor",
+  "catchesBugs": [
+   "B58"
+  ],
+  "title": "Khách hàng - Dùng cursor đơn hàng của người khác - Bị từ chối, không thấy đơn của họ",
+  "req": "REQ-APV-13, REQ-APV-15",
+  "preconditions": [
+   "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case"
+  ],
+  "steps": [
+   "Gọi POST http://localhost:4000/api/v1/auth/login với body {\"email\":\"customer01@shopqa.test\",\"password\":\"Customer@123\"}, lưu accessToken thành TOKEN_1",
+   "Gọi POST http://localhost:4000/api/v1/auth/login với body {\"email\":\"user01@shopqa.test\",\"password\":\"Customer@123\"}, lưu accessToken thành TOKEN_2",
+   "Gọi GET http://localhost:4000/api/v2/orders?limit=1 với Authorization: Bearer TOKEN_1, lưu nextCursor thành CUR",
+   "Gọi GET http://localhost:4000/api/v2/orders?limit=1&cursor={CUR} với Authorization: Bearer TOKEN_2"
+  ],
+  "expected": [
+   {
+    "step": 4,
+    "text": "HTTP 400; code CURSOR_MISMATCH; thân không có mã đơn nào"
+   }
+  ],
+  "id": "TC-APV-032"
+ },
+ {
+  "module": "API v2 & tương thích ngược",
+  "platform": "API",
+  "data": "",
+  "priority": "Cao",
+  "testType": "Bảo mật",
+  "scenarioType": "Negative",
+  "technique": "Đoán lỗi",
+  "automation": "Cần tự động hóa",
+  "layer": "API",
+  "suite": "Regression",
+  "noAutoReason": "",
+  "notes": "",
+  "level": "Senior",
+  "skills": "IDOR trên phiên bản API mới",
+  "catchesBugs": [
+   "B59"
+  ],
+  "title": "Khách hàng - Xem và hủy đơn của người khác qua v2 - Nhận 404 như đơn không tồn tại",
+  "req": "REQ-APV-06, REQ-APV-18",
+  "preconditions": [
+   "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case"
+  ],
+  "steps": [
+   "Gọi POST http://localhost:4000/api/v1/auth/login với body {\"email\":\"customer01@shopqa.test\",\"password\":\"Customer@123\"}, lưu accessToken thành TOKEN_1",
+   "Gọi POST http://localhost:4000/api/v1/auth/login với body {\"email\":\"customer02@shopqa.test\",\"password\":\"Customer@123\"}, lưu accessToken thành TOKEN_2",
+   "Gọi GET http://localhost:4000/api/v2/orders?status=CONFIRMED với Authorization: Bearer TOKEN_1, lưu data[0].code thành CODE",
+   "Gọi GET http://localhost:4000/api/v2/orders/{CODE} với Authorization: Bearer TOKEN_2",
+   "Gọi POST http://localhost:4000/api/v2/orders/{CODE}/cancel với Authorization: Bearer TOKEN_2, body {\"reason\":\"Thử hủy đơn người khác\"}",
+   "Gọi GET http://localhost:4000/api/v2/orders/{CODE} với Authorization: Bearer TOKEN_1"
+  ],
+  "expected": [
+   {
+    "step": 4,
+    "text": "HTTP 404; code NOT_FOUND; detail \"Không tìm thấy đơn hàng\""
+   },
+   {
+    "step": 5,
+    "text": "HTTP 404; code NOT_FOUND"
+   },
+   {
+    "step": 6,
+    "text": "HTTP 200; status vẫn CONFIRMED"
+   }
+  ],
+  "id": "TC-APV-033"
+ },
+ {
+  "module": "API v2 & tương thích ngược",
+  "platform": "API",
+  "data": "",
+  "priority": "Cao",
+  "testType": "Chức năng",
+  "scenarioType": "Positive",
+  "technique": "Use case",
+  "automation": "Cần tự động hóa",
+  "layer": "API",
+  "suite": "Regression",
+  "noAutoReason": "",
+  "notes": "Khóa có hiệu lực 24 giờ: chạy lại mà không reset thì đổi khóa.",
+  "level": "Senior",
+  "skills": "Idempotency xuyên phiên bản",
+  "catchesBugs": [
+   "B14"
+  ],
+  "title": "Khách hàng - Gửi lại đơn v2 cùng Idempotency-Key rồi dùng khóa đó ở v1 - Chỉ có một đơn",
+  "req": "REQ-APV-17",
+  "preconditions": [
+   "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case"
+  ],
+  "steps": [
+   "Gọi POST http://localhost:4000/api/v1/auth/login với body {\"email\":\"customer02@shopqa.test\",\"password\":\"Customer@123\"}, lưu accessToken thành TOKEN",
+   "Gọi GET http://localhost:4000/api/v1/addresses với Authorization: Bearer TOKEN, lưu items[0].id thành ADDRESS_ID",
+   "Gọi POST http://localhost:4000/api/v1/cart/items với Authorization: Bearer TOKEN, body {\"productId\":14,\"quantity\":1} (AC-003, 99.000 ₫)",
+   "Gọi POST http://localhost:4000/api/v2/orders với Authorization: Bearer TOKEN, Idempotency-Key: apv-key-01, body {\"addressId\":ADDRESS_ID,\"payment\":{\"method\":\"COD\"}}",
+   "Gửi lại y hệt request ở bước 4",
+   "Gọi POST http://localhost:4000/api/v1/orders với Authorization: Bearer TOKEN, Idempotency-Key: apv-key-01, body {\"addressId\":ADDRESS_ID,\"paymentMethod\":\"COD\"}",
+   "Gọi GET http://localhost:4000/api/v2/orders với Authorization: Bearer TOKEN"
+  ],
+  "expected": [
+   {
+    "step": 4,
+    "text": "HTTP 201"
+   },
+   {
+    "step": 5,
+    "text": "HTTP 201; header Idempotent-Replayed: true; cùng data.code và cùng Location như bước 4"
+   },
+   {
+    "step": 6,
+    "text": "HTTP 422; error.code IDEMPOTENCY_KEY_REUSED (định dạng lỗi v1)"
+   },
+   {
+    "step": 7,
+    "text": "data có đúng 1 đơn"
+   }
+  ],
+  "id": "TC-APV-034"
+ },
+ {
+  "module": "API v2 & tương thích ngược",
+  "platform": "API",
+  "data": "",
+  "priority": "Cao",
+  "testType": "Chức năng",
+  "scenarioType": "Positive",
+  "technique": "Chuyển trạng thái",
+  "automation": "Cần tự động hóa",
+  "layer": "API",
+  "suite": "Regression",
+  "noAutoReason": "",
+  "notes": "",
+  "level": "Lead",
+  "skills": "Kiểm thử hai phiên bản trên cùng dữ liệu",
+  "catchesBugs": [
+   "B60",
+   "B64"
+  ],
+  "title": "Khách hàng - Đặt ở v2 rồi hủy ở v1, sau đó làm ngược lại - Hai phiên bản luôn cùng mã, tiền, trạng thái",
+  "req": "REQ-APV-16, REQ-APV-18",
+  "preconditions": [
+   "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case"
+  ],
+  "steps": [
+   "Gọi POST http://localhost:4000/api/v1/auth/login với body {\"email\":\"customer02@shopqa.test\",\"password\":\"Customer@123\"}, lưu accessToken thành TOKEN",
+   "Gọi GET http://localhost:4000/api/v1/addresses với Authorization: Bearer TOKEN, lưu items[0].id thành ADDRESS_ID",
+   "Gọi POST http://localhost:4000/api/v1/cart/items với Authorization: Bearer TOKEN, body {\"productId\":14,\"quantity\":1} (AC-003, 99.000 ₫)",
+   "Gọi POST http://localhost:4000/api/v2/orders với Authorization: Bearer TOKEN, body {\"addressId\":ADDRESS_ID,\"payment\":{\"method\":\"CARD\"},\"delivery\":{\"method\":\"EXPRESS\"}}, lưu data.code thành A",
+   "Gọi GET http://localhost:4000/api/v1/orders/{A} với Authorization: Bearer TOKEN",
+   "Gọi POST http://localhost:4000/api/v1/orders/{A}/cancel với Authorization: Bearer TOKEN, body {\"reason\":\"Hủy ở phiên bản 1\"}",
+   "Gọi GET http://localhost:4000/api/v2/orders/{A} với Authorization: Bearer TOKEN",
+   "Gọi POST http://localhost:4000/api/v1/cart/items với Authorization: Bearer TOKEN, body {\"productId\":14,\"quantity\":1} (AC-003, 99.000 ₫)",
+   "Gọi POST http://localhost:4000/api/v1/orders với Authorization: Bearer TOKEN, body {\"addressId\":ADDRESS_ID,\"paymentMethod\":\"COD\"}, lưu code thành B",
+   "Gọi POST http://localhost:4000/api/v2/orders/{B}/cancel với Authorization: Bearer TOKEN, body {\"reason\":\"Hủy ở phiên bản 2\"}",
+   "Gọi GET http://localhost:4000/api/v1/orders/{B} với Authorization: Bearer TOKEN"
+  ],
+  "expected": [
+   {
+    "step": 4,
+    "text": "HTTP 201; status PENDING_PAYMENT; shippingFee 55000; total 154000; allowedActions [\"CANCEL\",\"PAY\"]"
+   },
+   {
+    "step": 5,
+    "text": "HTTP 200; status PENDING_PAYMENT, shippingFee 55000, total 154000, deliveryMethod EXPRESS"
+   },
+   {
+    "step": 7,
+    "text": "status CANCELLED; cancelReason \"Hủy ở phiên bản 1\"; allowedActions []; timeline kết thúc bằng CANCELLED"
+   },
+   {
+    "step": 9,
+    "text": "HTTP 201; total 129000"
+   },
+   {
+    "step": 10,
+    "text": "HTTP 200; data.status CANCELLED"
+   },
+   {
+    "step": 11,
+    "text": "status CANCELLED; cancelReason \"Hủy ở phiên bản 2\""
+   }
+  ],
+  "id": "TC-APV-035"
+ },
+ {
+  "module": "API v2 & tương thích ngược",
+  "platform": "API",
+  "data": "",
+  "priority": "Cao",
+  "testType": "Chức năng",
+  "scenarioType": "Positive",
+  "technique": "Bảng quyết định",
+  "automation": "Cần tự động hóa",
+  "layer": "API",
+  "suite": "Regression",
+  "noAutoReason": "",
+  "notes": "",
+  "level": "Lead",
+  "skills": "Giao thoa giữa API mới và flash sale",
+  "catchesBugs": [],
+  "title": "Khách chưa đăng nhập - Xem sản phẩm đang flash sale ở v1 và v2 - Giá phải trả giống nhau, sort vẫn theo giá bán",
+  "req": "REQ-APV-08, REQ-APV-14",
+  "preconditions": [
+   "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case"
+  ],
+  "steps": [
+   "Gọi POST http://localhost:4000/api/v1/auth/login với body {\"email\":\"admin@shopqa.test\",\"password\":\"Admin@123\"}, lưu accessToken thành TOKEN",
+   "Gọi POST http://localhost:4000/api/v1/admin/flash-sales với Authorization: Bearer TOKEN, body {\"productId\":12,\"name\":\"Flash kiểm tra v2\",\"flashPrice\":300000,\"quota\":5,\"perUserLimit\":1,\"startsAt\":\"<bây giờ + 1 giờ, ISO 8601>\",\"endsAt\":\"<bây giờ + 3 giờ, ISO 8601>\"}, lưu id thành F",
+   "Gọi POST http://localhost:4000/api/v1/test/flash-sales/{F}/shift với header X-Test-Key: qa-secret-key, body {\"startsInSeconds\":-60,\"endsInSeconds\":3600}",
+   "Gọi GET http://localhost:4000/api/v1/products/12",
+   "Gọi GET http://localhost:4000/api/v2/products/12",
+   "Gọi GET http://localhost:4000/api/v2/products?sort=price&minPrice=499000&maxPrice=500000"
+  ],
+  "expected": [
+   {
+    "step": 2,
+    "text": "HTTP 201"
+   },
+   {
+    "step": 3,
+    "text": "HTTP 200"
+   },
+   {
+    "step": 4,
+    "text": "currentPrice 300000; effectivePrice 500000"
+   },
+   {
+    "step": 5,
+    "text": "pricing.listPrice.amount 500000; currentPrice.amount 300000; discountPercent 40; flashSale.state LIVE, flashPrice.amount 300000, remaining 5"
+   },
+   {
+    "step": 6,
+    "text": "data lần lượt là AC-002, AC-001: lọc và sắp xếp theo giá bán, không theo giá flash"
+   }
+  ],
+  "id": "TC-APV-036"
+ },
+ {
+  "module": "API v2 & tương thích ngược",
+  "platform": "API",
+  "data": "",
+  "priority": "Cao",
+  "testType": "Chức năng",
+  "scenarioType": "Positive",
+  "technique": "Bảng quyết định",
+  "automation": "Manual",
+  "layer": "",
+  "suite": "Regression",
+  "noAutoReason": "Bài phân tích và ra quyết định về chính sách phiên bản; phần chạy bộ kiểm tra đã có các case tự động khác",
+  "notes": "",
+  "level": "Lead",
+  "skills": "Chính sách phiên bản, phân loại thay đổi phá vỡ",
+  "catchesBugs": [],
+  "title": "Trưởng nhóm QA - Thử bộ kiểm tra hợp đồng với sáu thay đổi giả định - Chặn đúng thay đổi phá vỡ, cho qua thay đổi tương thích",
+  "req": "REQ-APV-03, REQ-APV-05",
+  "preconditions": [
+   "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+   "Đã tải hợp đồng v2 từ http://localhost:4000/api-docs-v2.json và có công cụ kiểm tra JSON Schema/OpenAPI (ajv, Postman, Schemathesis...)",
+   "Có file docs/contracts/v1-baseline.json (JSON Schema draft-07) và công cụ kiểm tra JSON Schema (ajv, Postman...)"
+  ],
+  "steps": [
+   "Lưu phản hồi của GET http://localhost:4000/api/v1/products/12 và GET http://localhost:4000/api/v2/products/12 vào file, chạy bộ kiểm tra hợp đồng của bạn trên hai file",
+   "Tạo 6 bản sao, mỗi bản một thay đổi: (a) v1 thêm trường mới; (b) v1 bỏ salePrice; (c) v1 đổi price thành chuỗi; (d) v1 đổi tên stock thành quantity; (e) v2 thêm trường mới; (f) v2 bỏ flashSale",
+   "Chạy bộ kiểm tra trên từng bản sao",
+   "Lập bảng: thay đổi, kết quả, có phá vỡ client không, nên phát hành ở v1, v2 hay v3"
+  ],
+  "expected": [
+   {
+    "step": 1,
+    "text": "Hai phản hồi gốc khớp hợp đồng"
+   },
+   {
+    "step": 3,
+    "text": "Bản (a) khớp vì v1 cho phép thêm trường; bản (b), (c), (d), (e), (f) bị báo sai khác đúng tên trường"
+   },
+   {
+    "step": 4,
+    "text": "Bảng nêu: (a) tương thích; (b), (c), (d) phá vỡ v1; (e) phải cập nhật OpenAPI v2 trước khi phát hành; (f) phá vỡ v2"
+   }
+  ],
+  "id": "TC-APV-037"
+ }
+]

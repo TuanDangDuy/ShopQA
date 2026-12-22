@@ -103,8 +103,8 @@
 									"  pm.expect(b.bugMode).to.be.false;",
 									"  pm.expect(b.enabled).to.eql([]);",
 									"});",
-									"pm.test('Có 56 lỗi cố ý có thể bật (B01..B56)', function () {",
-									"  pm.expect(b.available).to.have.lengthOf(56);",
+									"pm.test('Có 64 lỗi cố ý có thể bật (B01..B64)', function () {",
+									"  pm.expect(b.available).to.have.lengthOf(64);",
 									"  pm.expect(b.available[0]).to.eql('B01');",
 									"});"
 								]
@@ -30519,6 +30519,942 @@
 					]
 				}
 			]
+		},
+		{
+			"id": "6e5ada28-c853-473c-9550-05fcb06d4da6",
+			"name": "17 API v2: contract, tương thích ngược, cursor",
+			"description": "**API v2 cho sản phẩm và đơn hàng (REQ-APV-01..18, SPEC mục 24).**\n\nChạy cả folder theo thứ tự: request đầu tải hợp đồng v2 vào biến `v2Schemas`; bản chụp hợp đồng v1 nằm sẵn trong biến `v1Baseline` (sao từ `docs/contracts/v1-baseline.json`).",
+			"item": [
+				{
+					"id": "70141d0a-4b05-456b-8402-4b6b041be422",
+					"name": "Hợp đồng v2",
+					"description": "Kiểm tra JSON Schema lấy từ /api-docs-v2.json",
+					"item": [
+						{
+							"id": "4bebcae6-d583-4b2a-98d7-ae1dd0bf2af7",
+							"name": "Tải hợp đồng OpenAPI v2",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 200', function () { pm.response.to.have.status(200); });",
+											"// OpenAPI 3.0 dùng nullable: true, JSON Schema dùng type: [..., 'null'] nên cần chuyển trước khi kiểm tra",
+											"function conv(o) { if (Array.isArray(o)) return o.map(conv); if (!o || typeof o !== 'object') return o; var r = {}; Object.keys(o).forEach(function (k) { if (k !== 'nullable' && k !== 'example') r[k] = conv(o[k]); }); if (o.nullable === true) r.type = [o.type, 'null']; return r; }",
+											"pm.collectionVariables.set('v2Schemas', JSON.stringify({ components: { schemas: conv(pm.response.json().components.schemas) } }));"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "noauth"
+								},
+								"method": "GET",
+								"header": [],
+								"url": "http://localhost:4000/api-docs-v2.json",
+								"description": ""
+							}
+						},
+						{
+							"id": "409a5fb0-ee7a-455d-a8e6-432c51013c48",
+							"name": "Danh sách sản phẩm",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 200', function () { pm.response.to.have.status(200); });",
+											"pm.test('Khớp hợp đồng v2: ProductList', function () { var s = JSON.parse(pm.collectionVariables.get('v2Schemas')); s.$ref = '#/components/schemas/ProductList'; pm.response.to.have.jsonSchema(s); });",
+											"pm.test(\"API-Version là 2, không có header báo ngừng\", function () { pm.expect(pm.response.headers.get('API-Version')).to.eql('2'); pm.expect(pm.response.headers.has('Deprecation')).to.eql(false); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "noauth"
+								},
+								"method": "GET",
+								"header": [],
+								"url": "{{baseUrlV2}}/products?limit=50",
+								"description": ""
+							}
+						},
+						{
+							"id": "e1445aff-b29d-4b1a-99bc-fa7249ebafc3",
+							"name": "Sản phẩm giảm giá: tiền dạng đối tượng",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 200', function () { pm.response.to.have.status(200); });",
+											"pm.test('Khớp hợp đồng v2: ProductResponse', function () { var s = JSON.parse(pm.collectionVariables.get('v2Schemas')); s.$ref = '#/components/schemas/ProductResponse'; pm.response.to.have.jsonSchema(s); });",
+											"pm.test(\"115.000 giảm còn 89.000 (23%)\", function () { var b = pm.response.json(); pm.expect(b.data.pricing).to.eql({ listPrice: { amount: 115000, currency: 'VND' }, salePrice: { amount: 89000, currency: 'VND' }, currentPrice: { amount: 89000, currency: 'VND' }, discountPercent: 23 }); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "noauth"
+								},
+								"method": "GET",
+								"header": [],
+								"url": "{{baseUrlV2}}/products/{{pid_BK003}}",
+								"description": ""
+							}
+						},
+						{
+							"id": "331a49da-9416-4c63-bce8-673a20bbeda1",
+							"name": "Tồn 5 → LOW_STOCK",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 200', function () { pm.response.to.have.status(200); });",
+											"pm.test(\"Trạng thái khớp số lượng\", function () { var b = pm.response.json(); var q = b.data.inventory.quantity; pm.expect(b.data.inventory.status).to.eql(q === 0 ? 'OUT_OF_STOCK' : q <= 5 ? 'LOW_STOCK' : 'IN_STOCK'); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "noauth"
+								},
+								"method": "GET",
+								"header": [],
+								"url": "{{baseUrlV2}}/products/{{pid_LT005}}",
+								"description": ""
+							}
+						},
+						{
+							"id": "d6426fd3-53ff-48b8-be47-9d16bb2dfa66",
+							"name": "Danh sách đơn của customer01",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 200', function () { pm.response.to.have.status(200); });",
+											"pm.test('Khớp hợp đồng v2: OrderList', function () { var s = JSON.parse(pm.collectionVariables.get('v2Schemas')); s.$ref = '#/components/schemas/OrderList'; pm.response.to.have.jsonSchema(s); });",
+											"pm.collectionVariables.set('apvOrder', pm.response.json().data[0].code);"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_customer01}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "GET",
+								"header": [],
+								"url": "{{baseUrlV2}}/orders",
+								"description": ""
+							}
+						},
+						{
+							"id": "402bee1f-46e8-45bc-9644-1ade10a7f637",
+							"name": "Chi tiết đơn",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 200', function () { pm.response.to.have.status(200); });",
+											"pm.test('Khớp hợp đồng v2: OrderResponse', function () { var s = JSON.parse(pm.collectionVariables.get('v2Schemas')); s.$ref = '#/components/schemas/OrderResponse'; pm.response.to.have.jsonSchema(s); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_customer01}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "GET",
+								"header": [],
+								"url": "{{baseUrlV2}}/orders/{{apvOrder}}",
+								"description": ""
+							}
+						}
+					]
+				},
+				{
+					"id": "b3a0d829-82e3-4839-93e7-f9ce2d02d2d3",
+					"name": "Định dạng lỗi v2",
+					"description": "RFC 9457, REQ-APV-06, 10",
+					"item": [
+						{
+							"id": "0ab77350-3036-4e30-ba6d-be7e20b4350f",
+							"name": "400 tham số page của v1",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 400', function () { pm.response.to.have.status(400); });",
+											"pm.test('Khớp hợp đồng v2: Problem', function () { var s = JSON.parse(pm.collectionVariables.get('v2Schemas')); s.$ref = '#/components/schemas/Problem'; pm.response.to.have.jsonSchema(s); });",
+											"pm.test(\"Problem VALIDATION_ERROR\", function () { var b = pm.response.json(); pm.expect(pm.response.headers.get('Content-Type')).to.include('application/problem+json'); pm.expect(b.code).to.eql('VALIDATION_ERROR'); pm.expect(b.status).to.eql(400); pm.expect(b.requestId).to.eql(pm.response.headers.get('X-Request-Id')); });",
+											"pm.test(\"Nêu tên tham số lạ\", function () { var b = pm.response.json(); pm.expect(b.errors[0].message).to.eql('Trường không được hỗ trợ: page'); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "noauth"
+								},
+								"method": "GET",
+								"header": [],
+								"url": "{{baseUrlV2}}/products?page=2",
+								"description": ""
+							}
+						},
+						{
+							"id": "eb2683ad-004b-472c-9e07-b0df96e3ea3c",
+							"name": "401 thiếu token",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 401', function () { pm.response.to.have.status(401); });",
+											"pm.test('Khớp hợp đồng v2: Problem', function () { var s = JSON.parse(pm.collectionVariables.get('v2Schemas')); s.$ref = '#/components/schemas/Problem'; pm.response.to.have.jsonSchema(s); });",
+											"pm.test(\"Problem UNAUTHORIZED\", function () { var b = pm.response.json(); pm.expect(pm.response.headers.get('Content-Type')).to.include('application/problem+json'); pm.expect(b.code).to.eql('UNAUTHORIZED'); pm.expect(b.status).to.eql(401); pm.expect(b.requestId).to.eql(pm.response.headers.get('X-Request-Id')); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "noauth"
+								},
+								"method": "GET",
+								"header": [],
+								"url": "{{baseUrlV2}}/orders",
+								"description": ""
+							}
+						},
+						{
+							"id": "2d237c9e-f9cf-4096-8d99-6a6c1c76a35b",
+							"name": "404 sản phẩm không tồn tại",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 404', function () { pm.response.to.have.status(404); });",
+											"pm.test('Khớp hợp đồng v2: Problem', function () { var s = JSON.parse(pm.collectionVariables.get('v2Schemas')); s.$ref = '#/components/schemas/Problem'; pm.response.to.have.jsonSchema(s); });",
+											"pm.test(\"Problem NOT_FOUND\", function () { var b = pm.response.json(); pm.expect(pm.response.headers.get('Content-Type')).to.include('application/problem+json'); pm.expect(b.code).to.eql('NOT_FOUND'); pm.expect(b.status).to.eql(404); pm.expect(b.requestId).to.eql(pm.response.headers.get('X-Request-Id')); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "noauth"
+								},
+								"method": "GET",
+								"header": [],
+								"url": "{{baseUrlV2}}/products/999999",
+								"description": ""
+							}
+						},
+						{
+							"id": "ed4417b0-8031-4ead-9dfb-8ce746cf7e20",
+							"name": "404 đơn của người khác",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 404', function () { pm.response.to.have.status(404); });",
+											"pm.test('Khớp hợp đồng v2: Problem', function () { var s = JSON.parse(pm.collectionVariables.get('v2Schemas')); s.$ref = '#/components/schemas/Problem'; pm.response.to.have.jsonSchema(s); });",
+											"pm.test(\"Problem NOT_FOUND\", function () { var b = pm.response.json(); pm.expect(pm.response.headers.get('Content-Type')).to.include('application/problem+json'); pm.expect(b.code).to.eql('NOT_FOUND'); pm.expect(b.status).to.eql(404); pm.expect(b.requestId).to.eql(pm.response.headers.get('X-Request-Id')); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_customer05}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "GET",
+								"header": [],
+								"url": "{{baseUrlV2}}/orders/{{apvOrder}}",
+								"description": ""
+							}
+						}
+					]
+				},
+				{
+					"id": "24439c5a-e652-4482-a460-38776117b0a9",
+					"name": "Tương thích ngược v1",
+					"description": "REQ-APV-02..04",
+					"item": [
+						{
+							"id": "a178a868-69b7-43b9-9f94-0370e78702fc",
+							"name": "Danh sách sản phẩm v1 theo bản chụp",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 200', function () { pm.response.to.have.status(200); });",
+											"pm.test('Khớp bản chụp v1: ProductList', function () { var s = JSON.parse(pm.collectionVariables.get('v1Baseline')); s.$ref = '#/definitions/ProductList'; pm.response.to.have.jsonSchema(s); });",
+											"pm.test(\"Link trỏ v2, không kèm query\", function () { pm.expect(pm.response.headers.get('Link')).to.eql('</api/v2/products>; rel=\"successor-version\"'); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "noauth"
+								},
+								"method": "GET",
+								"header": [],
+								"url": "{{baseUrl}}/products?limit=100",
+								"description": ""
+							}
+						},
+						{
+							"id": "df9d68ec-0b73-4cc7-87d5-28acce7f2d30",
+							"name": "Sản phẩm v1: có salePrice null và header báo ngừng",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 200', function () { pm.response.to.have.status(200); });",
+											"pm.test('Khớp bản chụp v1: Product', function () { var s = JSON.parse(pm.collectionVariables.get('v1Baseline')); s.$ref = '#/definitions/Product'; pm.response.to.have.jsonSchema(s); });",
+											"pm.test(\"salePrice là null, không bị bỏ\", function () { var b = pm.response.json(); pm.expect(b).to.have.property('salePrice', null); });",
+											"pm.test(\"Deprecation và Sunset\", function () { pm.expect(pm.response.headers.get('Deprecation')).to.eql('@1798761600'); pm.expect(pm.response.headers.get('Sunset')).to.eql('Wed, 30 Jun 2027 23:59:59 GMT'); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "noauth"
+								},
+								"method": "GET",
+								"header": [],
+								"url": "{{baseUrl}}/products/{{pid_AC001}}",
+								"description": ""
+							}
+						},
+						{
+							"id": "ab480b75-4c07-485f-9c59-5f226d7c0efd",
+							"name": "Đơn v1 theo bản chụp",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 200', function () { pm.response.to.have.status(200); });",
+											"pm.test('Khớp bản chụp v1: OrderDetail', function () { var s = JSON.parse(pm.collectionVariables.get('v1Baseline')); s.$ref = '#/definitions/OrderDetail'; pm.response.to.have.jsonSchema(s); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_customer01}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "GET",
+								"header": [],
+								"url": "{{baseUrl}}/orders/{{apvOrder}}",
+								"description": ""
+							}
+						},
+						{
+							"id": "6548bfc0-73f8-43bb-abd2-9dd0390e53ae",
+							"name": "API v1 không có bản v2: không báo ngừng",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 200', function () { pm.response.to.have.status(200); });",
+											"pm.test(\"Không có Deprecation, Sunset, Link\", function () { ['Deprecation','Sunset','Link'].forEach(function (h) { pm.expect(pm.response.headers.has(h), h).to.eql(false); }); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "noauth"
+								},
+								"method": "GET",
+								"header": [],
+								"url": "{{baseUrl}}/categories",
+								"description": ""
+							}
+						}
+					]
+				},
+				{
+					"id": "2a8da39c-11ce-4b25-b002-c3aff0aaea47",
+					"name": "Phân trang cursor",
+					"description": "REQ-APV-11..14. Request \"Lật trang\" tự lặp lại bằng setNextRequest tới khi hasMore là false.",
+					"item": [
+						{
+							"id": "d99d3ba6-37cd-41d7-9994-f21af833d493",
+							"name": "Lấy thứ tự chuẩn từ v1",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 200', function () { pm.response.to.have.status(200); });",
+											"pm.collectionVariables.set('apvExpected', JSON.stringify(pm.response.json().items.map(function (p) { return p.id; })));",
+											"pm.collectionVariables.set('apvSeen', '[]');",
+											"pm.collectionVariables.set('apvCursor', '');"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "noauth"
+								},
+								"method": "GET",
+								"header": [],
+								"url": "{{baseUrl}}/products?limit=100&sort=price_asc",
+								"description": ""
+							}
+						},
+						{
+							"id": "e8bde86b-2d9f-4351-afaa-ef3ac2a9ede7",
+							"name": "Lật trang theo giá (limit 3)",
+							"event": [
+								{
+									"listen": "prerequest",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"var cur = pm.collectionVariables.get('apvCursor');",
+											"if (cur) pm.request.url.query.add({ key: 'cursor', value: cur });"
+										]
+									}
+								},
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"var lib = eval(pm.collectionVariables.get('shopqaLib'))(pm);",
+											"pm.test('Status code là 200', function () { pm.response.to.have.status(200); });",
+											"var b = pm.response.json(); var seen = JSON.parse(pm.collectionVariables.get('apvSeen')).concat(b.data.map(function (p) { return p.id; }));",
+											"pm.collectionVariables.set('apvSeen', JSON.stringify(seen));",
+											"if (b.pagination.hasMore && seen.length < 200) { pm.collectionVariables.set('apvCursor', b.pagination.nextCursor); lib.setNext(pm.info.requestId); }",
+											"else { pm.collectionVariables.set('apvCursor', ''); pm.test('Đi hết: không trùng, không sót, cùng thứ tự v1', function () { pm.expect(seen).to.eql(JSON.parse(pm.collectionVariables.get('apvExpected'))); }); }"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "noauth"
+								},
+								"method": "GET",
+								"header": [],
+								"url": "{{baseUrlV2}}/products?sort=price&limit=3",
+								"description": ""
+							}
+						},
+						{
+							"id": "3a40b99d-e1ec-4923-b3c8-f48bdc2f1afe",
+							"name": "Tìm AC-00 (8 sản phẩm), limit 4: lấy cursor",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 200', function () { pm.response.to.have.status(200); });",
+											"pm.test(\"Còn trang sau\", function () { var b = pm.response.json(); pm.expect(b.pagination.hasMore).to.eql(true); });",
+											"pm.collectionVariables.set('apvBookCursor', pm.response.json().pagination.nextCursor);"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "noauth"
+								},
+								"method": "GET",
+								"header": [],
+								"url": "{{baseUrlV2}}/products?q=AC-00&limit=4",
+								"description": ""
+							}
+						},
+						{
+							"id": "828a2790-8659-4644-b3b1-c86065ee2e06",
+							"name": "Trang cuối đầy: hasMore false",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 200', function () { pm.response.to.have.status(200); });",
+											"pm.test(\"4 sản phẩm, hết dữ liệu\", function () { var b = pm.response.json(); pm.expect(b.data).to.have.length(4); pm.expect(b.pagination).to.eql({ limit: 4, nextCursor: null, hasMore: false }); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "noauth"
+								},
+								"method": "GET",
+								"header": [],
+								"url": "{{baseUrlV2}}/products?q=AC-00&limit=4&cursor={{apvBookCursor}}",
+								"description": ""
+							}
+						},
+						{
+							"id": "a6756efc-b8d5-4ce3-80c0-c6840a381a1d",
+							"name": "Cursor dùng với bộ lọc khác",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 400', function () { pm.response.to.have.status(400); });",
+											"pm.test('Khớp hợp đồng v2: Problem', function () { var s = JSON.parse(pm.collectionVariables.get('v2Schemas')); s.$ref = '#/components/schemas/Problem'; pm.response.to.have.jsonSchema(s); });",
+											"pm.test(\"Problem CURSOR_MISMATCH\", function () { var b = pm.response.json(); pm.expect(pm.response.headers.get('Content-Type')).to.include('application/problem+json'); pm.expect(b.code).to.eql('CURSOR_MISMATCH'); pm.expect(b.status).to.eql(400); pm.expect(b.requestId).to.eql(pm.response.headers.get('X-Request-Id')); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "noauth"
+								},
+								"method": "GET",
+								"header": [],
+								"url": "{{baseUrlV2}}/products?q=AC-00&limit=4&inStock=true&cursor={{apvBookCursor}}",
+								"description": ""
+							}
+						},
+						{
+							"id": "fe5c84b4-d39f-40e8-a579-021cada39d84",
+							"name": "Cursor bị sửa",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 400', function () { pm.response.to.have.status(400); });",
+											"pm.test('Khớp hợp đồng v2: Problem', function () { var s = JSON.parse(pm.collectionVariables.get('v2Schemas')); s.$ref = '#/components/schemas/Problem'; pm.response.to.have.jsonSchema(s); });",
+											"pm.test(\"Problem INVALID_CURSOR\", function () { var b = pm.response.json(); pm.expect(pm.response.headers.get('Content-Type')).to.include('application/problem+json'); pm.expect(b.code).to.eql('INVALID_CURSOR'); pm.expect(b.status).to.eql(400); pm.expect(b.requestId).to.eql(pm.response.headers.get('X-Request-Id')); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "noauth"
+								},
+								"method": "GET",
+								"header": [],
+								"url": "{{baseUrlV2}}/products?q=AC-00&limit=4&cursor=x{{apvBookCursor}}",
+								"description": ""
+							}
+						}
+					]
+				},
+				{
+					"id": "3a32440c-28c6-4dbb-839a-17f7dd589533",
+					"name": "Đặt và hủy đơn",
+					"description": "REQ-APV-16..18. Tự tạo khách tạm có địa chỉ và giỏ hàng.",
+					"item": [
+						{
+							"id": "d790ebd5-1872-438b-acb0-55d8673f9c61",
+							"name": "Chuẩn bị địa chỉ",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 201', function () { pm.response.to.have.status(201); });",
+											"pm.collectionVariables.set('apvAddress', String(pm.response.json().id));",
+											"pm.collectionVariables.set('apvKey', 'apv-' + Date.now());"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_tmpapv}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\"receiverName\":\"Người Dùng Tạm\",\"phone\":\"0912345678\",\"street\":\"1 Lê Lợi\",\"ward\":\"Bến Nghé\",\"district\":\"Quận 1\",\"city\":\"TP. Hồ Chí Minh\"}"
+								},
+								"url": "{{baseUrl}}/addresses",
+								"description": ""
+							}
+						},
+						{
+							"id": "a919539b-af6d-42dd-8300-5bc261ac4071",
+							"name": "Thêm AC-003 vào giỏ",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 200', function () { pm.response.to.have.status(200); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_tmpapv}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\"productId\":14,\"quantity\":1}"
+								},
+								"url": "{{baseUrl}}/cart/items",
+								"description": ""
+							}
+						},
+						{
+							"id": "13752999-8281-4de2-a621-432933dbd4f5",
+							"name": "Body kiểu v1 bị từ chối",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 400', function () { pm.response.to.have.status(400); });",
+											"pm.test('Khớp hợp đồng v2: Problem', function () { var s = JSON.parse(pm.collectionVariables.get('v2Schemas')); s.$ref = '#/components/schemas/Problem'; pm.response.to.have.jsonSchema(s); });",
+											"pm.test(\"Problem VALIDATION_ERROR\", function () { var b = pm.response.json(); pm.expect(pm.response.headers.get('Content-Type')).to.include('application/problem+json'); pm.expect(b.code).to.eql('VALIDATION_ERROR'); pm.expect(b.status).to.eql(400); pm.expect(b.requestId).to.eql(pm.response.headers.get('X-Request-Id')); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_tmpapv}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\"addressId\":1,\"paymentMethod\":\"COD\"}"
+								},
+								"url": "{{baseUrlV2}}/orders",
+								"description": ""
+							}
+						},
+						{
+							"id": "753db26c-a119-4264-8177-fd575a187ef4",
+							"name": "Đặt đơn COD qua v2",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 201', function () { pm.response.to.have.status(201); });",
+											"pm.test('Khớp hợp đồng v2: OrderResponse', function () { var s = JSON.parse(pm.collectionVariables.get('v2Schemas')); s.$ref = '#/components/schemas/OrderResponse'; pm.response.to.have.jsonSchema(s); });",
+											"pm.test(\"Location và số tiền\", function () { var b = pm.response.json(); pm.expect(pm.response.headers.get('Location')).to.eql('/api/v2/orders/' + b.data.code); pm.expect(b.data.amounts.total).to.eql({ amount: 129000, currency: 'VND' }); pm.expect(b.data.amounts.vat.amount).to.eql(11727); pm.expect(b.data.allowedActions).to.eql(['CANCEL']); });",
+											"pm.collectionVariables.set('apvNew', pm.response.json().data.code);"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_tmpapv}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									},
+									{
+										"key": "Idempotency-Key",
+										"value": "{{apvKey}}"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\"addressId\":{{apvAddress}},\"payment\":{\"method\":\"COD\"}}"
+								},
+								"url": "{{baseUrlV2}}/orders",
+								"description": ""
+							}
+						},
+						{
+							"id": "254841ce-888f-4577-a83e-66b514562901",
+							"name": "Gửi lại cùng khóa: trả đơn cũ",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 201', function () { pm.response.to.have.status(201); });",
+											"pm.test(\"Cùng đơn, có Location\", function () { var b = pm.response.json(); pm.expect(pm.response.headers.get('Idempotent-Replayed')).to.eql('true'); pm.expect(b.data.code).to.eql(pm.collectionVariables.get('apvNew')); pm.expect(pm.response.headers.get('Location')).to.eql('/api/v2/orders/' + b.data.code); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_tmpapv}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									},
+									{
+										"key": "Idempotency-Key",
+										"value": "{{apvKey}}"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\"addressId\":{{apvAddress}},\"payment\":{\"method\":\"COD\"}}"
+								},
+								"url": "{{baseUrlV2}}/orders",
+								"description": ""
+							}
+						},
+						{
+							"id": "7eff410b-0643-44fd-a5cc-673a6cae7091",
+							"name": "Dùng khóa đó ở v1: 422",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 422', function () { pm.response.to.have.status(422); });",
+											"pm.test(\"IDEMPOTENCY_KEY_REUSED\", function () { var b = pm.response.json(); pm.expect(b.error.code).to.eql('IDEMPOTENCY_KEY_REUSED'); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_tmpapv}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									},
+									{
+										"key": "Idempotency-Key",
+										"value": "{{apvKey}}"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\"addressId\":{{apvAddress}},\"paymentMethod\":\"COD\"}"
+								},
+								"url": "{{baseUrl}}/orders",
+								"description": ""
+							}
+						},
+						{
+							"id": "02f91725-eb3c-4d76-9923-7dc9c8777f8d",
+							"name": "Hủy ở v1",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 200', function () { pm.response.to.have.status(200); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_tmpapv}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\"reason\":\"Hủy ở phiên bản 1\"}"
+								},
+								"url": "{{baseUrl}}/orders/{{apvNew}}/cancel",
+								"description": ""
+							}
+						},
+						{
+							"id": "a685772f-b2cd-46a9-b6b6-37f849621d4d",
+							"name": "v2 thấy đơn đã hủy",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 200', function () { pm.response.to.have.status(200); });",
+											"pm.test('Khớp hợp đồng v2: OrderResponse', function () { var s = JSON.parse(pm.collectionVariables.get('v2Schemas')); s.$ref = '#/components/schemas/OrderResponse'; pm.response.to.have.jsonSchema(s); });",
+											"pm.test(\"CANCELLED, không còn thao tác\", function () { var b = pm.response.json(); pm.expect(b.data.status).to.eql('CANCELLED'); pm.expect(b.data.cancelReason).to.eql('Hủy ở phiên bản 1'); pm.expect(b.data.allowedActions).to.eql([]); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_tmpapv}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "GET",
+								"header": [],
+								"url": "{{baseUrlV2}}/orders/{{apvNew}}",
+								"description": ""
+							}
+						}
+					]
+				}
+			]
 		}
 	],
 	"event": [
@@ -32492,6 +33428,16 @@
 		{
 			"key": "pid_LG001",
 			"value": "50",
+			"type": "string"
+		},
+		{
+			"key": "baseUrlV2",
+			"value": "http://localhost:4000/api/v2",
+			"type": "string"
+		},
+		{
+			"key": "v1Baseline",
+			"value": "{\"$schema\":\"http://json-schema.org/draft-07/schema#\",\"definitions\":{\"Product\":{\"type\":\"object\",\"required\":[\"id\",\"sku\",\"name\",\"slug\",\"description\",\"category\",\"price\",\"salePrice\",\"effectivePrice\",\"currentPrice\",\"flashSale\",\"discountPercent\",\"stock\",\"inStock\",\"status\",\"imageUrl\",\"ratingAvg\",\"ratingCount\",\"createdAt\"],\"properties\":{\"id\":{\"type\":\"integer\"},\"sku\":{\"type\":\"string\"},\"name\":{\"type\":\"string\"},\"slug\":{\"type\":\"string\"},\"description\":{\"type\":[\"string\",\"null\"]},\"category\":{\"type\":\"object\",\"required\":[\"id\",\"name\",\"slug\"],\"properties\":{\"id\":{\"type\":\"integer\"},\"name\":{\"type\":\"string\"},\"slug\":{\"type\":\"string\"}}},\"price\":{\"type\":\"integer\"},\"salePrice\":{\"type\":[\"integer\",\"null\"]},\"effectivePrice\":{\"type\":\"integer\"},\"currentPrice\":{\"type\":\"integer\"},\"flashSale\":{\"type\":[\"object\",\"null\"]},\"discountPercent\":{\"type\":\"integer\"},\"stock\":{\"type\":\"integer\"},\"inStock\":{\"type\":\"boolean\"},\"status\":{\"type\":\"string\"},\"imageUrl\":{\"type\":[\"string\",\"null\"]},\"ratingAvg\":{\"type\":\"number\"},\"ratingCount\":{\"type\":\"integer\"},\"createdAt\":{\"type\":\"string\"}}},\"Meta\":{\"type\":\"object\",\"required\":[\"page\",\"limit\",\"total\",\"totalPages\"],\"properties\":{\"page\":{\"type\":\"integer\"},\"limit\":{\"type\":\"integer\"},\"total\":{\"type\":\"integer\"},\"totalPages\":{\"type\":\"integer\"}}},\"ProductList\":{\"type\":\"object\",\"required\":[\"items\",\"meta\"],\"properties\":{\"items\":{\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/Product\"}},\"meta\":{\"$ref\":\"#/definitions/Meta\"}}},\"OrderSummary\":{\"type\":\"object\",\"required\":[\"code\",\"status\",\"statusLabel\",\"paymentMethod\",\"subtotal\",\"discount\",\"shippingFee\",\"total\",\"vatAmount\",\"deliveryMethod\",\"groupCode\",\"couponCode\",\"itemCount\",\"firstItemName\",\"createdAt\",\"updatedAt\"],\"properties\":{\"code\":{\"type\":\"string\"},\"status\":{\"type\":\"string\",\"enum\":[\"PENDING_PAYMENT\",\"CONFIRMED\",\"SHIPPING\",\"DELIVERED\",\"CANCELLED\"]},\"statusLabel\":{\"type\":\"string\"},\"paymentMethod\":{\"type\":\"string\",\"enum\":[\"COD\",\"CARD\"]},\"subtotal\":{\"type\":\"integer\"},\"discount\":{\"type\":\"integer\"},\"shippingFee\":{\"type\":\"integer\"},\"total\":{\"type\":\"integer\"},\"vatAmount\":{\"type\":[\"integer\",\"null\"]},\"deliveryMethod\":{\"type\":\"string\",\"enum\":[\"STANDARD\",\"EXPRESS\"]},\"groupCode\":{\"type\":[\"string\",\"null\"]},\"couponCode\":{\"type\":[\"string\",\"null\"]},\"itemCount\":{\"type\":\"integer\"},\"firstItemName\":{\"type\":[\"string\",\"null\"]},\"createdAt\":{\"type\":\"string\"},\"updatedAt\":{\"type\":\"string\"}}},\"OrderList\":{\"type\":\"object\",\"required\":[\"items\",\"meta\"],\"properties\":{\"items\":{\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/OrderSummary\"}},\"meta\":{\"$ref\":\"#/definitions/Meta\"}}},\"OrderDetail\":{\"type\":\"object\",\"required\":[\"code\",\"status\",\"statusLabel\",\"paymentMethod\",\"subtotal\",\"discount\",\"shippingFee\",\"total\",\"vatAmount\",\"deliveryMethod\",\"groupCode\",\"couponCode\",\"itemCount\",\"firstItemName\",\"createdAt\",\"updatedAt\",\"userId\",\"note\",\"cancelReason\",\"shippingAddress\",\"shipment\",\"group\",\"paidAt\",\"deliveredAt\",\"cancelledAt\",\"refundedAmount\",\"canReturn\",\"returnDeadline\",\"returns\",\"canCancel\",\"canPay\",\"paymentDeadline\",\"items\",\"history\",\"payments\"],\"properties\":{\"code\":{\"type\":\"string\"},\"status\":{\"type\":\"string\",\"enum\":[\"PENDING_PAYMENT\",\"CONFIRMED\",\"SHIPPING\",\"DELIVERED\",\"CANCELLED\"]},\"statusLabel\":{\"type\":\"string\"},\"paymentMethod\":{\"type\":\"string\",\"enum\":[\"COD\",\"CARD\"]},\"subtotal\":{\"type\":\"integer\"},\"discount\":{\"type\":\"integer\"},\"shippingFee\":{\"type\":\"integer\"},\"total\":{\"type\":\"integer\"},\"vatAmount\":{\"type\":[\"integer\",\"null\"]},\"deliveryMethod\":{\"type\":\"string\",\"enum\":[\"STANDARD\",\"EXPRESS\"]},\"groupCode\":{\"type\":[\"string\",\"null\"]},\"couponCode\":{\"type\":[\"string\",\"null\"]},\"itemCount\":{\"type\":\"integer\"},\"firstItemName\":{\"type\":[\"string\",\"null\"]},\"createdAt\":{\"type\":\"string\"},\"updatedAt\":{\"type\":\"string\"},\"userId\":{\"type\":\"integer\"},\"note\":{\"type\":[\"string\",\"null\"]},\"cancelReason\":{\"type\":[\"string\",\"null\"]},\"shippingAddress\":{\"type\":\"object\",\"required\":[\"receiverName\",\"phone\",\"street\",\"ward\",\"district\",\"city\"],\"properties\":{\"receiverName\":{\"type\":\"string\"},\"phone\":{\"type\":\"string\"},\"street\":{\"type\":\"string\"},\"ward\":{\"type\":\"string\"},\"district\":{\"type\":\"string\"},\"city\":{\"type\":\"string\"}}},\"shipment\":{\"type\":\"object\",\"required\":[\"zone\",\"deliveryMethod\",\"baseFee\",\"expressFee\"],\"properties\":{\"zone\":{\"type\":[\"string\",\"null\"]},\"deliveryMethod\":{\"type\":\"string\"},\"baseFee\":{\"type\":\"integer\"},\"expressFee\":{\"type\":\"integer\"}}},\"group\":{\"type\":[\"object\",\"null\"]},\"paidAt\":{\"type\":[\"string\",\"null\"]},\"deliveredAt\":{\"type\":[\"string\",\"null\"]},\"cancelledAt\":{\"type\":[\"string\",\"null\"]},\"refundedAmount\":{\"type\":\"integer\"},\"canReturn\":{\"type\":\"boolean\"},\"returnDeadline\":{\"type\":[\"string\",\"null\"]},\"returns\":{\"type\":\"array\"},\"canCancel\":{\"type\":\"boolean\"},\"canPay\":{\"type\":\"boolean\"},\"paymentDeadline\":{\"type\":[\"string\",\"null\"]},\"items\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"required\":[\"id\",\"returnableQty\",\"productId\",\"sku\",\"name\",\"unitPrice\",\"quantity\",\"lineTotal\",\"vatRate\",\"vatAmount\",\"discountShare\"],\"properties\":{\"id\":{\"type\":\"integer\"},\"returnableQty\":{\"type\":\"integer\"},\"productId\":{\"type\":\"integer\"},\"sku\":{\"type\":\"string\"},\"name\":{\"type\":\"string\"},\"unitPrice\":{\"type\":\"integer\"},\"quantity\":{\"type\":\"integer\"},\"lineTotal\":{\"type\":\"integer\"},\"vatRate\":{\"type\":[\"integer\",\"null\"]},\"vatAmount\":{\"type\":[\"integer\",\"null\"]},\"discountShare\":{\"type\":[\"integer\",\"null\"]}}}},\"history\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"required\":[\"fromStatus\",\"toStatus\",\"toStatusLabel\",\"changedBy\",\"note\",\"createdAt\"],\"properties\":{\"fromStatus\":{\"type\":[\"string\",\"null\"]},\"toStatus\":{\"type\":\"string\",\"enum\":[\"PENDING_PAYMENT\",\"CONFIRMED\",\"SHIPPING\",\"DELIVERED\",\"CANCELLED\"]},\"toStatusLabel\":{\"type\":\"string\"},\"changedBy\":{\"type\":\"object\"},\"note\":{\"type\":[\"string\",\"null\"]},\"createdAt\":{\"type\":\"string\"}}}},\"payments\":{\"type\":\"array\"}}},\"Error\":{\"type\":\"object\",\"required\":[\"error\",\"requestId\"],\"properties\":{\"error\":{\"type\":\"object\",\"required\":[\"code\",\"message\"],\"properties\":{\"code\":{\"type\":\"string\"},\"message\":{\"type\":\"string\"}}},\"requestId\":{\"type\":\"string\"}}}}}",
 			"type": "string"
 		}
 	],

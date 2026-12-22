@@ -22,7 +22,7 @@ Quy ước chung:
 - Tiền tệ: VND, số nguyên. Hiển thị trên giao diện dạng `1.250.000 ₫` (dấu chấm phân cách hàng nghìn, khoảng trắng, ký hiệu ₫).
 - Thời gian lưu trong DB theo UTC (`timestamptz`), hiển thị trên giao diện theo giờ Việt Nam (Asia/Ho_Chi_Minh) dạng `dd/MM/yyyy HH:mm`.
 - Mọi API trả JSON dạng camelCase. Lỗi trả theo định dạng ở mục 13.
-- Mã module: AUTH, ACC, CAT, CART, CPN, PRC, ORD, PAY, RET, FLS, MFA, SHP, REV, NTF, ADM, RBAC, SEC, PG, TST, DATA, NFR.
+- Mã module: AUTH, ACC, CAT, CART, CPN, PRC, ORD, PAY, RET, FLS, MFA, SHP, APV, REV, NTF, ADM, RBAC, SEC, PG, TST, DATA, NFR.
 
 ## 1. Vai trò và tài khoản mẫu
 
@@ -367,7 +367,7 @@ Trang `/playground` gồm các khu vực luyện tự động hóa giao diện: 
 
 ## 19. Chế độ lỗi cố ý (Bug mode)
 
-Ứng dụng có khoảng 56 lỗi cố ý ở UI, API, DB, bảo mật, hiệu năng. Mặc định **tắt** (ứng dụng chạy đúng tài liệu này). Bật bằng biến môi trường `BUG_MODE=on` (hoặc `BUGS=B01,B07` để bật một số lỗi), hoặc lúc đang chạy qua `PUT /api/v1/test/bugs`. Khi bật, chân trang hiện nhãn `Chế độ lỗi: BẬT`. Đáp án nằm ở `docs/BUGS_ANSWER_KEY.md` — hãy tự tìm trước khi xem.
+Ứng dụng có khoảng 64 lỗi cố ý ở UI, API, DB, bảo mật, hiệu năng. Mặc định **tắt** (ứng dụng chạy đúng tài liệu này). Bật bằng biến môi trường `BUG_MODE=on` (hoặc `BUGS=B01,B07` để bật một số lỗi), hoặc lúc đang chạy qua `PUT /api/v1/test/bugs`. Khi bật, chân trang hiện nhãn `Chế độ lỗi: BẬT`. Đáp án nằm ở `docs/BUGS_ANSWER_KEY.md` — hãy tự tìm trước khi xem.
 
 ## 20. Trả hàng và hoàn tiền (RET)
 
@@ -581,3 +581,43 @@ Admin mở một chương trình **flash sale** cho một sản phẩm: giá th�
 - **REQ-SHP-16 – Giao diện thanh toán:** Trang "Thanh toán" cho chọn cách giao (`Giao tiêu chuẩn`, `Giao nhanh`; giao nhanh bị vô hiệu kèm lời giải thích với vùng xa), hiện phí cơ bản, phụ phí giao nhanh, "Trong đó VAT đã gồm", tổng, theo địa chỉ đang chọn. Công tắc "Giao đến nhiều địa chỉ" cho chia số lượng từng sản phẩm vào 2 đến 5 đơn giao, mỗi đơn có địa chỉ và cách giao riêng, hiện tổng cộng và từng đơn theo bản xem trước, nút đặt hàng bị vô hiệu khi số lượng chưa khớp giỏ. Sau khi đặt, trang kết quả liệt kê các đơn của nhóm.
 - **REQ-SHP-17 – Chi tiết đơn và email:** Chi tiết đơn hiện vùng và cách giao, tách phí cơ bản và phụ phí giao nhanh, dòng "Trong đó VAT đã gồm" (khi `vatAmount` khác null) và, với đơn tách, liên kết tới các đơn cùng nhóm. Email xác nhận có dòng `Trong đó VAT đã gồm: <số tiền>` (`data-testid="mail-vat"`), số trùng với chi tiết đơn.
 - **REQ-SHP-18 – Toàn vẹn dữ liệu:** Với mỗi đơn có VAT: `shipping_fee = base_shipping_fee + express_fee`; `total = subtotal − discount + shipping_fee`; `vat_amount` = Σ `order_items.vat_amount` + VAT của `shipping_fee`; Σ `order_items.discount_share` = `discount`. Với mỗi nhóm đơn: Σ `discount` các đơn = giảm giá tính trên tổng tạm tính lúc đặt.
+
+## 24. API v2 chạy song song v1 cho sản phẩm và đơn hàng (APV)
+
+**Bối cảnh (PO):** đối tác tích hợp cần hợp đồng API chặt hơn (tiền có đơn vị, lỗi theo chuẩn chung, phân trang không trùng hay sót khi dữ liệu thay đổi). Client cũ và website vẫn dùng v1 nên v1 **không được đổi hành vi**.
+
+**Mục tiêu:** (1) phát hành v2 cho sản phẩm và đơn hàng; (2) giữ v1 tương thích ngược; (3) báo trước cho client v1 lịch ngừng.
+
+**Ngoài phạm vi:** giỏ hàng, địa chỉ, thanh toán, đánh giá, trả hàng, flash sale, quản trị (vẫn chỉ có ở v1); tắt v1 thật sự khi tới ngày Sunset; giao diện web (vẫn gọi v1).
+
+Hợp đồng máy đọc được: v2 ở `http://localhost:4000/api-docs/v2` (JSON: `/api-docs-v2.json`); bản chụp hợp đồng v1 ở `docs/contracts/v1-baseline.json`.
+
+### 24.1 Phiên bản và tương thích ngược
+
+- **REQ-APV-01 – Phạm vi v2:** `GET /api/v2/products`, `GET /api/v2/products/{id hoặc slug}`, `GET /api/v2/orders`, `GET /api/v2/orders/{code}`, `POST /api/v2/orders`, `POST /api/v2/orders/{code}/cancel`. Đường dẫn v2 khác → 404 theo REQ-APV-06. API đơn hàng cần đăng nhập, dùng chung access token với v1.
+- **REQ-APV-02 – Header phiên bản:** Mọi phản hồi dưới `/api/v1` có `API-Version: 1`, dưới `/api/v2` có `API-Version: 2`, kể cả phản hồi lỗi.
+- **REQ-APV-03 – v1 không đổi:** Khi v2 ra mắt, thân phản hồi, mã HTTP, tham số và định dạng lỗi của v1 giữ nguyên. Thay đổi **được phép**: thêm trường, thêm header. Thay đổi **phá vỡ** (không được phép ở v1): bỏ hoặc đổi tên trường, đổi kiểu, bỏ trường khi giá trị là `null`, bỏ giá trị enum, thêm tham số bắt buộc. `docs/contracts/v1-baseline.json` liệt kê các trường bắt buộc và kiểu của v1.
+- **REQ-APV-04 – Báo ngừng v1:** Sáu API v1 đã có bản v2 (cùng phương thức và đường dẫn như REQ-APV-01) trả thêm ba header: `Deprecation: @1798761600` (01/01/2027 00:00 UTC), `Sunset: Wed, 30 Jun 2027 23:59:59 GMT` và `Link: </api/v2/...>; rel="successor-version"` trỏ tới đúng tài nguyên v2 (không kèm query). API v1 không có bản v2 (ví dụ `/api/v1/cart`, `/api/v1/products/{id}/reviews`, `/api/v1/orders/{code}/pay`) và mọi API v2 **không** có ba header này.
+
+### 24.2 Hợp đồng v2
+
+- **REQ-APV-05 – Bao thân phản hồi:** Một tài nguyên: `{ "data": {…} }`. Danh sách: `{ "data": […], "pagination": { "limit", "nextCursor", "hasMore" } }`. Danh sách không có `total`, `page`, `totalPages`. Trường không có giá trị vẫn xuất hiện với `null`. Phản hồi chỉ gồm các trường khai báo trong OpenAPI v2.
+- **REQ-APV-06 – Lỗi:** Theo RFC 9457, `Content-Type: application/problem+json`, thân `{ type, title, status, detail, code, errors, requestId }`. `status` trùng mã HTTP; `code` dùng cùng bộ mã với v1; `detail` là thông báo tiếng Việt như v1; `errors` là mảng `{ field, message }`, rỗng khi không có lỗi theo trường; `type` là `urn:shopqa:error:<code viết thường, dấu _ thành ->`; `requestId` trùng header `X-Request-Id`. Áp dụng cho **mọi** lỗi dưới `/api/v2`, kể cả 401, 404, 429 và JSON sai cú pháp.
+- **REQ-APV-07 – Tiền:** Mọi số tiền là `{ "amount": <số nguyên VND>, "currency": "VND" }`; `amount` luôn là số, không phải chuỗi.
+- **REQ-APV-08 – Sản phẩm v2:** `{ id, sku, name, slug, description, category{id,name,slug}, pricing{listPrice, salePrice, currentPrice, discountPercent}, inventory{status, quantity}, rating{average, count}, flashSale, imageUrl, createdAt }`. `currentPrice` là giá khách trả lúc này (giá flash khi đang trong khung giờ, không thì giá khuyến mãi, không thì giá gốc). `discountPercent` = làm tròn((giá gốc − currentPrice) / giá gốc × 100). `inventory.status`: `OUT_OF_STOCK` khi tồn 0, `LOW_STOCK` khi tồn 1–5, `IN_STOCK` khi tồn từ 6. `flashSale` là `null` hoặc `{ id, name, state, flashPrice, remaining, startsAt, endsAt }`.
+- **REQ-APV-09 – Đơn hàng v2:** Danh sách trả `{ code, status, payment{method}, delivery{method}, amounts{subtotal, discount, shippingFee, total, vat}, couponCode, groupCode, itemCount, createdAt, updatedAt }`; `vat` là `null` với đơn cũ chưa tính VAT. `status` dùng đúng năm mã ở REQ-ORD-09. Chi tiết có thêm `note`, `cancelReason`, `shippingAddress`, `items[]{productId, sku, name, quantity, unitPrice, lineTotal}`, `timeline[]{status, at, note}` (cũ trước) và `allowedActions` (tập con của `CANCEL`, `PAY`, theo REQ-ORD-11 và REQ-PAY-01).
+- **REQ-APV-10 – Tham số chặt:** Tham số query hoặc trường body không khai báo → 400 `VALIDATION_ERROR` (ví dụ `page` ở v2 bị từ chối). v1 vẫn bỏ qua tham số lạ như trước.
+
+### 24.3 Phân trang bằng cursor
+
+- **REQ-APV-11 – Cách dùng:** `limit` từ 1 đến 50, mặc định 20. Trang đầu không gửi `cursor`; trang sau gửi `cursor` bằng `nextCursor` nhận được cùng bộ lọc và `sort` cũ. Có trang sau: `hasMore: true` và `nextCursor` là chuỗi; trang cuối: `hasMore: false` và `nextCursor: null`, kể cả khi trang cuối đầy đúng `limit`. Không có dữ liệu → 200, `data: []`. Được đổi `limit` giữa các trang.
+- **REQ-APV-12 – Không trùng, không sót:** Đi hết các trang trả mỗi bản ghi đúng một lần, đúng thứ tự, kể cả khi nhiều bản ghi bằng giá trị sắp xếp (khi đó xét tiếp `id`). Thêm hoặc xóa bản ghi ở phần đã đọc không làm trùng hay sót bản ghi còn lại.
+- **REQ-APV-13 – Cursor là chuỗi mờ:** Client không được tự tạo hay sửa. Cursor sai định dạng, bị sửa → 400 `INVALID_CURSOR`, `Cursor không hợp lệ`. Cursor hợp lệ nhưng dùng với bộ lọc, `sort`, tài nguyên hoặc người dùng khác → 400 `CURSOR_MISMATCH`, `Cursor không khớp với bộ lọc hoặc cách sắp xếp hiện tại`.
+- **REQ-APV-14 – Lọc và sắp xếp sản phẩm:** `q`, `category`, `minPrice`, `maxPrice`, `inStock` theo REQ-CAT-01, 02, 05, 06, 09. `sort`: `-createdAt` (mặc định), `price`, `-price`, `name`, `-rating`, tương ứng `newest`, `price_asc`, `price_desc`, `name_asc`, `rating_desc` của v1; cùng dữ liệu và bộ lọc thì thứ tự hai phiên bản giống nhau. `price` sắp theo giá bán như v1 (không tính giá flash). Tên sort của v1 → 400.
+- **REQ-APV-15 – Lọc đơn hàng:** `status`, `from`, `to` theo REQ-ORD-13; luôn mới nhất trước; chỉ đơn của người đang đăng nhập.
+
+### 24.4 Ghi dữ liệu và nhất quán giữa hai phiên bản
+
+- **REQ-APV-16 – Đặt và hủy đơn:** `POST /api/v2/orders` body `{ addressId, payment: { method }, delivery?: { method }, note? }` → 201, header `Location: /api/v2/orders/{code}`, thân là chi tiết đơn v2. `POST /api/v2/orders/{code}/cancel` body `{ reason }` → 200. Quy tắc nghiệp vụ và mã lỗi giống v1 (REQ-ORD-01..11, REQ-SHP-01..06).
+- **REQ-APV-17 – Idempotency:** `Idempotency-Key` theo REQ-ORD-08, dùng chung không gian khóa với v1. Cùng khóa nhưng gọi khác phiên bản → 422 `IDEMPOTENCY_KEY_REUSED`, không tạo đơn thứ hai.
+- **REQ-APV-18 – Nhất quán:** Hai phiên bản đọc và ghi cùng dữ liệu: đơn tạo hoặc hủy ở một phiên bản thấy ngay ở phiên bản kia, cùng mã đơn, trạng thái và số tiền. Đơn của người khác → 404 ở cả hai.

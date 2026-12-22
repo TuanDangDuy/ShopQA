@@ -47,7 +47,7 @@ Không dùng Docker: `scripts/local-db` (PostgreSQL nhúng), rồi `npm run dev`
 Cập nhật các nơi liên quan:
 
 1. `docs/SPEC.md` (mã `REQ-<MODULE>-NN`, là nguồn của kết quả mong đợi)
-2. `backend/src/openapi.yaml`
+2. `backend/src/openapi.yaml` (v1), `backend/src/openapi-v2.yaml` (v2). v1 của sản phẩm và đơn hàng phải tương thích ngược: không sửa `docs/contracts/v1-baseline.json` để test đạt
 3. `testcases/data/*.json`, rồi sinh lại Excel (không sửa tay file `.xlsx`):
    ```bash
    cd testcases/tools && npm install && npm run build
@@ -66,4 +66,10 @@ node scripts/race/flash-sale-race.mjs --users 12 --quota 5
 
 ```bash
 node scripts/race/auth-attacks.mjs
+```
+
+Với API v1/v2 của sản phẩm và đơn hàng:
+
+```bash
+node scripts/race/contract-check.mjs
 ```

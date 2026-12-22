@@ -7,7 +7,7 @@ import helmet from 'helmet';
 import swaggerUi from 'swagger-ui-express';
 import YAML from 'yaml';
 import { config } from './config.js';
-import { errorHandler, globalLimiter, notFoundHandler, requestId } from './middleware/common.js';
+import { apiVersion, errorHandler, globalLimiter, notFoundHandler, requestId } from './middleware/common.js';
 import { asyncRouter } from './utils/errors.js';
 import { handleWebhook } from './services/payments.js';
 import authRoutes from './routes/auth.js';
@@ -29,6 +29,8 @@ import adminCoupons from './routes/admin/coupons.js';
 import adminUsers from './routes/admin/users.js';
 import adminStats from './routes/admin/stats.js';
 import adminAudit from './routes/admin/audit.js';
+import v2Products from './routes/v2/products.js';
+import v2Orders from './routes/v2/orders.js';
 import mockpay from './mockpay/router.js';
 import { UPLOAD_DIR } from './routes/admin/products.js';
 
@@ -38,12 +40,13 @@ export function createApp() {
   const app = express();
   app.disable('x-powered-by');
   app.use(requestId);
+  app.use(apiVersion);
   app.use(helmet({ contentSecurityPolicy: false, crossOriginResourcePolicy: { policy: 'cross-origin' } }));
   app.use(
     cors({
       origin: [config.appUrl, 'http://localhost:5173', 'http://127.0.0.1:3000'],
       credentials: true,
-      exposedHeaders: ['X-Request-Id', 'Idempotent-Replayed', 'Retry-After', 'RateLimit-Limit', 'RateLimit-Remaining', 'RateLimit-Reset', 'Content-Disposition'],
+      exposedHeaders: ['X-Request-Id', 'Idempotent-Replayed', 'Retry-After', 'RateLimit-Limit', 'RateLimit-Remaining', 'RateLimit-Reset', 'Content-Disposition', 'API-Version', 'Deprecation', 'Sunset', 'Link', 'Location'],
     })
   );
   app.use((req, res, next) => {
@@ -65,12 +68,21 @@ export function createApp() {
   app.use('/api', globalLimiter);
 
   // Tài liệu API
-  const spec = YAML.parse(fs.readFileSync(path.join(__dirname, 'openapi.yaml'), 'utf8'));
+  const readSpec = (file) => YAML.parse(fs.readFileSync(path.join(__dirname, file), 'utf8'));
+  const spec = readSpec('openapi.yaml');
+  const specV2 = readSpec('openapi-v2.yaml');
   app.get('/api-docs.json', (req, res) => res.json(spec));
+  app.get('/api-docs-v2.json', (req, res) => res.json(specV2));
   // swagger-ui-express chèn spec vào JS bằng String.replace nên "$`", "$'", "$&" trong mô tả (ví dụ regex ...$`) bị
   // hiểu là mẫu thay thế và làm hỏng trang. Nhân đôi "$" để nó được trả về đúng nguyên văn.
-  const uiSpec = JSON.parse(JSON.stringify(spec).replace(/\$/g, '$$$$'));
-  app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(uiSpec, { customSiteTitle: 'ShopQA API', swaggerOptions: { persistAuthorization: true } }));
+  // Dùng serveFiles (không dùng serve) vì serve giữ chung một spec cho mọi trang tài liệu.
+  const docs = (route, doc, customSiteTitle) => {
+    const uiSpec = JSON.parse(JSON.stringify(doc).replace(/\$/g, '$$$$'));
+    const opts = { customSiteTitle, swaggerOptions: { persistAuthorization: true } };
+    app.use(route, swaggerUi.serveFiles(uiSpec, opts), swaggerUi.setup(uiSpec, opts));
+  };
+  docs('/api-docs/v2', specV2, 'ShopQA API v2');
+  docs('/api-docs', spec, 'ShopQA API');
 
   app.use('/uploads', express.static(UPLOAD_DIR, { maxAge: '1h' }));
   app.use('/mockpay', mockpay);
@@ -96,6 +108,11 @@ export function createApp() {
   api.use(adminAudit);
   api.use(miscRoutes);
   app.use('/api/v1', api);
+
+  const apiV2 = express.Router();
+  apiV2.use(v2Products);
+  apiV2.use(v2Orders);
+  app.use('/api/v2', apiV2);
 
   app.get('/', (req, res) =>
     res.json({ name: 'ShopQA API', version: config.version, docs: `${config.apiPublicUrl}/api-docs`, health: `${config.apiPublicUrl}/api/v1/health`, frontend: config.appUrl })

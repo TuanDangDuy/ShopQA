@@ -34,6 +34,7 @@ Nội dung từng folder:
 | 14 Flash sale | Flash sale và tồn kho giới hạn: giá theo thời gian (dời mốc bằng `/test/flash-sales/{id}/shift`), hạn mức mỗi khách qua nhiều đơn, trả lại suất khi hủy đơn, quyền admin/staff, và **race condition** (12 khách cùng mua 5 suất, hai khách cùng mua chiếc cuối) bắn song song bằng `pm.sendRequest`. Chạy xong nên `POST /test/reset` (phần PH-006 chỉ có 1 chiếc) |
 | 15 Xác thực nâng cao (2FA, Google, phiên) | 2FA TOTP (lấy mã bằng `GET /test/users/{email}/totp`), đăng nhập hai bước, mã khôi phục, khóa sau 5 lần sai, replay mã, đăng nhập Google qua MockGoogle (state, redirect_uri, email chưa xác minh), danh sách và thu hồi phiên, refresh luân phiên, reuse detection và refresh song song. Mỗi lần chạy tạo user mới nên không cần reset. Bật B43..B50 để thấy request tương ứng đỏ |
 | 16 Phí ship, VAT, giao nhiều địa chỉ, tách đơn | Báo giá theo vùng (bỏ dấu, tiền tố), xem trước phí/ngưỡng miễn phí/giao nhanh, VAT làm tròn nửa lên, đặt đơn có `deliveryMethod`, tách đơn 2 đến 5 địa chỉ, đối chiếu số lượng với giỏ, chia giảm giá không lệch đồng, hủy nhóm đơn và lượt dùng mã. Mỗi folder tự tạo khách mới (REQ-SHP) |
+| 17 API v2: contract, tương thích ngược, cursor | So phản hồi v2 với OpenAPI và v1 với bản chụp hợp đồng bằng JSON Schema, lỗi RFC 9457, header `Deprecation`/`Sunset`/`Link`, lật trang bằng cursor với `setNextRequest`, Idempotency-Key dùng chung hai phiên bản. Chạy cả folder theo thứ tự. |
 
 ## 2. Chuẩn bị
 
@@ -202,7 +203,7 @@ Token nằm trong liên kết `http://localhost:3000/verify-email?token=...` ho�
 
 Collection này kiểm tra ứng dụng chạy **đúng SPEC** khi bug mode tắt. Để luyện tìm lỗi:
 
-1. Gửi `PUT /test/bugs` với body `{"mode":"on"}` để bật toàn bộ 56 lỗi cố ý. Có thể bật từng lỗi, ví dụ `{"enable":["B07","B12"]}`.
+1. Gửi `PUT /test/bugs` với body `{"mode":"on"}` để bật toàn bộ 64 lỗi cố ý. Có thể bật từng lỗi, ví dụ `{"enable":["B07","B12"]}`.
 2. Chạy lại collection. Mỗi test fail là một manh mối. Đọc tên test và mã REQ để viết bug report.
 3. Tự tìm trước, sau đó mới đối chiếu với `docs/BUGS_ANSWER_KEY.md`.
 4. Tắt lại bằng `{"mode":"off"}`. Request `00 Setup / Tắt bug mode` làm việc này.

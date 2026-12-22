@@ -1,0 +1,654 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$comment": "Bản chụp hợp đồng v1 lúc phát hành v2 (REQ-APV-03). Thêm trường là được phép nên không cấm trường lạ; thiếu trường, sai kiểu hoặc sai enum là thay đổi phá vỡ. Không sửa file này để làm test đạt. Dùng: chọn schema trong definitions, ví dụ { \"$ref\": \"#/definitions/ProductList\" }.",
+  "definitions": {
+    "Product": {
+      "type": "object",
+      "required": [
+        "id",
+        "sku",
+        "name",
+        "slug",
+        "description",
+        "category",
+        "price",
+        "salePrice",
+        "effectivePrice",
+        "currentPrice",
+        "flashSale",
+        "discountPercent",
+        "stock",
+        "inStock",
+        "status",
+        "imageUrl",
+        "ratingAvg",
+        "ratingCount",
+        "createdAt"
+      ],
+      "properties": {
+        "id": {
+          "type": "integer"
+        },
+        "sku": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "slug": {
+          "type": "string"
+        },
+        "description": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "category": {
+          "type": "object",
+          "required": [
+            "id",
+            "name",
+            "slug"
+          ],
+          "properties": {
+            "id": {
+              "type": "integer"
+            },
+            "name": {
+              "type": "string"
+            },
+            "slug": {
+              "type": "string"
+            }
+          }
+        },
+        "price": {
+          "type": "integer"
+        },
+        "salePrice": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "effectivePrice": {
+          "type": "integer"
+        },
+        "currentPrice": {
+          "type": "integer"
+        },
+        "flashSale": {
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "discountPercent": {
+          "type": "integer"
+        },
+        "stock": {
+          "type": "integer"
+        },
+        "inStock": {
+          "type": "boolean"
+        },
+        "status": {
+          "type": "string"
+        },
+        "imageUrl": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "ratingAvg": {
+          "type": "number"
+        },
+        "ratingCount": {
+          "type": "integer"
+        },
+        "createdAt": {
+          "type": "string"
+        }
+      }
+    },
+    "Meta": {
+      "type": "object",
+      "required": [
+        "page",
+        "limit",
+        "total",
+        "totalPages"
+      ],
+      "properties": {
+        "page": {
+          "type": "integer"
+        },
+        "limit": {
+          "type": "integer"
+        },
+        "total": {
+          "type": "integer"
+        },
+        "totalPages": {
+          "type": "integer"
+        }
+      }
+    },
+    "ProductList": {
+      "type": "object",
+      "required": [
+        "items",
+        "meta"
+      ],
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Product"
+          }
+        },
+        "meta": {
+          "$ref": "#/definitions/Meta"
+        }
+      }
+    },
+    "OrderSummary": {
+      "type": "object",
+      "required": [
+        "code",
+        "status",
+        "statusLabel",
+        "paymentMethod",
+        "subtotal",
+        "discount",
+        "shippingFee",
+        "total",
+        "vatAmount",
+        "deliveryMethod",
+        "groupCode",
+        "couponCode",
+        "itemCount",
+        "firstItemName",
+        "createdAt",
+        "updatedAt"
+      ],
+      "properties": {
+        "code": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "PENDING_PAYMENT",
+            "CONFIRMED",
+            "SHIPPING",
+            "DELIVERED",
+            "CANCELLED"
+          ]
+        },
+        "statusLabel": {
+          "type": "string"
+        },
+        "paymentMethod": {
+          "type": "string",
+          "enum": [
+            "COD",
+            "CARD"
+          ]
+        },
+        "subtotal": {
+          "type": "integer"
+        },
+        "discount": {
+          "type": "integer"
+        },
+        "shippingFee": {
+          "type": "integer"
+        },
+        "total": {
+          "type": "integer"
+        },
+        "vatAmount": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "deliveryMethod": {
+          "type": "string",
+          "enum": [
+            "STANDARD",
+            "EXPRESS"
+          ]
+        },
+        "groupCode": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "couponCode": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "itemCount": {
+          "type": "integer"
+        },
+        "firstItemName": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "createdAt": {
+          "type": "string"
+        },
+        "updatedAt": {
+          "type": "string"
+        }
+      }
+    },
+    "OrderList": {
+      "type": "object",
+      "required": [
+        "items",
+        "meta"
+      ],
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/OrderSummary"
+          }
+        },
+        "meta": {
+          "$ref": "#/definitions/Meta"
+        }
+      }
+    },
+    "OrderDetail": {
+      "type": "object",
+      "required": [
+        "code",
+        "status",
+        "statusLabel",
+        "paymentMethod",
+        "subtotal",
+        "discount",
+        "shippingFee",
+        "total",
+        "vatAmount",
+        "deliveryMethod",
+        "groupCode",
+        "couponCode",
+        "itemCount",
+        "firstItemName",
+        "createdAt",
+        "updatedAt",
+        "userId",
+        "note",
+        "cancelReason",
+        "shippingAddress",
+        "shipment",
+        "group",
+        "paidAt",
+        "deliveredAt",
+        "cancelledAt",
+        "refundedAmount",
+        "canReturn",
+        "returnDeadline",
+        "returns",
+        "canCancel",
+        "canPay",
+        "paymentDeadline",
+        "items",
+        "history",
+        "payments"
+      ],
+      "properties": {
+        "code": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "PENDING_PAYMENT",
+            "CONFIRMED",
+            "SHIPPING",
+            "DELIVERED",
+            "CANCELLED"
+          ]
+        },
+        "statusLabel": {
+          "type": "string"
+        },
+        "paymentMethod": {
+          "type": "string",
+          "enum": [
+            "COD",
+            "CARD"
+          ]
+        },
+        "subtotal": {
+          "type": "integer"
+        },
+        "discount": {
+          "type": "integer"
+        },
+        "shippingFee": {
+          "type": "integer"
+        },
+        "total": {
+          "type": "integer"
+        },
+        "vatAmount": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "deliveryMethod": {
+          "type": "string",
+          "enum": [
+            "STANDARD",
+            "EXPRESS"
+          ]
+        },
+        "groupCode": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "couponCode": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "itemCount": {
+          "type": "integer"
+        },
+        "firstItemName": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "createdAt": {
+          "type": "string"
+        },
+        "updatedAt": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "integer"
+        },
+        "note": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "cancelReason": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "shippingAddress": {
+          "type": "object",
+          "required": [
+            "receiverName",
+            "phone",
+            "street",
+            "ward",
+            "district",
+            "city"
+          ],
+          "properties": {
+            "receiverName": {
+              "type": "string"
+            },
+            "phone": {
+              "type": "string"
+            },
+            "street": {
+              "type": "string"
+            },
+            "ward": {
+              "type": "string"
+            },
+            "district": {
+              "type": "string"
+            },
+            "city": {
+              "type": "string"
+            }
+          }
+        },
+        "shipment": {
+          "type": "object",
+          "required": [
+            "zone",
+            "deliveryMethod",
+            "baseFee",
+            "expressFee"
+          ],
+          "properties": {
+            "zone": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "deliveryMethod": {
+              "type": "string"
+            },
+            "baseFee": {
+              "type": "integer"
+            },
+            "expressFee": {
+              "type": "integer"
+            }
+          }
+        },
+        "group": {
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "paidAt": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "deliveredAt": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "cancelledAt": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "refundedAmount": {
+          "type": "integer"
+        },
+        "canReturn": {
+          "type": "boolean"
+        },
+        "returnDeadline": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "returns": {
+          "type": "array"
+        },
+        "canCancel": {
+          "type": "boolean"
+        },
+        "canPay": {
+          "type": "boolean"
+        },
+        "paymentDeadline": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "returnableQty",
+              "productId",
+              "sku",
+              "name",
+              "unitPrice",
+              "quantity",
+              "lineTotal",
+              "vatRate",
+              "vatAmount",
+              "discountShare"
+            ],
+            "properties": {
+              "id": {
+                "type": "integer"
+              },
+              "returnableQty": {
+                "type": "integer"
+              },
+              "productId": {
+                "type": "integer"
+              },
+              "sku": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "unitPrice": {
+                "type": "integer"
+              },
+              "quantity": {
+                "type": "integer"
+              },
+              "lineTotal": {
+                "type": "integer"
+              },
+              "vatRate": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "vatAmount": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "discountShare": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              }
+            }
+          }
+        },
+        "history": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "fromStatus",
+              "toStatus",
+              "toStatusLabel",
+              "changedBy",
+              "note",
+              "createdAt"
+            ],
+            "properties": {
+              "fromStatus": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "toStatus": {
+                "type": "string",
+                "enum": [
+                  "PENDING_PAYMENT",
+                  "CONFIRMED",
+                  "SHIPPING",
+                  "DELIVERED",
+                  "CANCELLED"
+                ]
+              },
+              "toStatusLabel": {
+                "type": "string"
+              },
+              "changedBy": {
+                "type": "object"
+              },
+              "note": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "createdAt": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "payments": {
+          "type": "array"
+        }
+      }
+    },
+    "Error": {
+      "type": "object",
+      "required": [
+        "error",
+        "requestId"
+      ],
+      "properties": {
+        "error": {
+          "type": "object",
+          "required": [
+            "code",
+            "message"
+          ],
+          "properties": {
+            "code": {
+              "type": "string"
+            },
+            "message": {
+              "type": "string"
+            }
+          }
+        },
+        "requestId": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}

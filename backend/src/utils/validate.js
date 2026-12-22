@@ -60,6 +60,9 @@ export const rules = {
   phone: z.string().trim().regex(/^0(3|5|7|8|9)\d{8}$/, 'Số điện thoại không hợp lệ'),
   id: z.coerce.number({ invalid_type_error: 'ID phải là số' }).int('ID phải là số nguyên').positive('ID phải lớn hơn 0').max(MAX_INT, 'ID không hợp lệ'),
   page: z.coerce.number().int('Số trang phải là số nguyên').min(1, 'Số trang phải ≥ 1').default(1),
+  // Phân trang cursor của API v2 (REQ-APV-11)
+  cursorLimit: z.coerce.number().int('limit phải là số nguyên').min(1, 'limit từ 1 đến 50').max(50, 'limit từ 1 đến 50').default(20),
+  cursor: z.string().optional(),
   date: z
     .string()
     .regex(/^\d{4}-\d{2}-\d{2}$/, 'Ngày phải có dạng YYYY-MM-DD')

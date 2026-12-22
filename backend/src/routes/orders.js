@@ -11,14 +11,15 @@ import { cancelOrder, loadOrderDetail, placeOrder, toOrderSummaryDto } from '../
 const r = asyncRouter();
 r.use('/orders', requireAuth);
 
-const STATUSES = ['PENDING_PAYMENT', 'CONFIRMED', 'SHIPPING', 'DELIVERED', 'CANCELLED'];
+export const STATUSES = ['PENDING_PAYMENT', 'CONFIRMED', 'SHIPPING', 'DELIVERED', 'CANCELLED'];
 
 // ---------------- Idempotency-Key (REQ-ORD-08) ----------------
-async function idempotency(req, res, next) {
+/** scope: tách nội dung yêu cầu theo phiên bản API (REQ-APV-17); v1 để trống để giữ nguyên hash cũ */
+export const idempotency = (scope = '') => async (req, res, next) => {
   const key = req.get('Idempotency-Key');
   if (!key || bug('B14')) return next();
   if (key.length > 100) return next(E.badRequest('Idempotency-Key tối đa 100 ký tự'));
-  const hash = sha256(JSON.stringify(req.body ?? {}));
+  const hash = sha256(scope + JSON.stringify(req.body ?? {}));
   const userId = req.user.id;
   const ins = await query(
     `INSERT INTO idempotency_keys(user_id,key,request_hash,status) VALUES ($1,$2,$3,'PROCESSING')
@@ -31,6 +32,7 @@ async function idempotency(req, res, next) {
     if (row.request_hash !== hash) return next(E.rule('IDEMPOTENCY_KEY_REUSED', 'Idempotency-Key đã được dùng cho một yêu cầu khác'));
     if (row.status === 'PROCESSING') return next(E.conflict('REQUEST_IN_PROGRESS', 'Yêu cầu đang được xử lý'));
     res.set('Idempotent-Replayed', 'true');
+    if (scope) res.location(`/api/v2/orders/${row.response_body.data.code}`);
     return res.status(row.response_status).json(row.response_body);
   }
   // Chỉ lưu kết quả thành công; lỗi thì xóa key để client thử lại
@@ -45,7 +47,7 @@ async function idempotency(req, res, next) {
     return res;
   };
   next();
-}
+};
 
 const placeSchema = z.object({
   addressId: rules.id,
@@ -54,7 +56,7 @@ const placeSchema = z.object({
   deliveryMethod: z.enum(['STANDARD', 'EXPRESS'], { errorMap: () => ({ message: 'Phương thức giao hàng chỉ nhận STANDARD hoặc EXPRESS' }) }).optional(),
 });
 
-r.post('/orders', validate(placeSchema), idempotency, async (req, res) => {
+r.post('/orders', validate(placeSchema), idempotency(), async (req, res) => {
   const order = await placeOrder(req.user, req.body);
   res.status(201).json(order);
 });
@@ -97,7 +99,7 @@ async function ownOrder(req) {
 
 r.get('/orders/:code', async (req, res) => res.json(await ownOrder(req)));
 
-const cancelSchema = z.object({
+export const cancelSchema = z.object({
   reason: z.string({ required_error: 'Lý do hủy là bắt buộc' }).trim().min(5, 'Lý do hủy từ 5–200 ký tự').max(200, 'Lý do hủy từ 5–200 ký tự'),
 });
 
