@@ -2,8 +2,10 @@ import { useRouter } from 'expo-router';
 import { memo } from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { config } from '../config';
+import { useSubmit } from '../hooks/useSubmit';
 import { colors, radius } from '../theme';
 import { formatVnd } from '../utils/format';
+import { Button } from './ui';
 
 // Cùng màu và biểu tượng thay ảnh với website (frontend/src/components/ui.jsx)
 const PALETTE = ['#2563eb', '#7c3aed', '#db2777', '#ea580c', '#16a34a', '#0891b2', '#4f46e5', '#b45309'];
@@ -17,7 +19,7 @@ export function ProductImage({ product, height }) {
   }
   return (
     <View style={[styles.image, { height, backgroundColor: PALETTE[id % PALETTE.length] }]}>
-      <Text allowFontScaling={false} accessible={false} style={{ fontSize: height * 0.4 }}>{ICONS[category.id] ?? '🛍️'}</Text>
+      <Text allowFontScaling={false} accessible={false} style={{ fontSize: height * 0.4 }}>{ICONS[category?.id] ?? '🛍️'}</Text>
     </View>
   );
 }
@@ -45,11 +47,19 @@ export function Price({ pricing, ids, large = false }) {
   );
 }
 
+/** Trạng thái nút Thêm vào giỏ (REQ-MOB-22) */
+export function addToCartState({ inventory, flashSale }) {
+  const flashSoldOut = flashSale?.state === 'SOLD_OUT';
+  return { title: flashSoldOut ? 'Hết suất flash sale' : 'Thêm vào giỏ', disabled: flashSoldOut || inventory.quantity === 0 };
+}
+
 const CARD_IDS = { price: 'product-price', original: 'product-original-price' };
 
-export const ProductCard = memo(function ProductCard({ product, width }) {
+export const ProductCard = memo(function ProductCard({ product, width, onAdd }) {
   const router = useRouter();
+  const { busy, submit } = useSubmit();
   const { id, name, pricing, inventory, rating } = product;
+  const { title, disabled } = addToCartState(product);
   const open = () => router.navigate(`/products/${id}`);
   // accessible={false}: trên iOS nếu gộp cả thẻ thành một phần tử thì công cụ kiểm thử không thấy tên và giá bên trong
   return (
@@ -63,6 +73,10 @@ export const ProductCard = memo(function ProductCard({ product, width }) {
         <Text testID="product-name" accessibilityRole="link" onPress={open} numberOfLines={2} style={styles.name}>{name}</Text>
         <Text testID="product-rating" style={styles.muted}>{rating.count ? `★ ${rating.average.toFixed(1)} (${rating.count})` : 'Chưa có đánh giá'}</Text>
         <Price pricing={pricing} ids={CARD_IDS} />
+        {/* Nhận cú chạm cả khi nút đang khóa, để không lọt xuống thẻ và mở trang chi tiết */}
+        <View style={styles.add} onStartShouldSetResponder={() => true}>
+          <Button testID="add-to-cart" title={title} small disabled={disabled || busy} onPress={() => submit(() => onAdd(id))} />
+        </View>
       </View>
     </Pressable>
   );
@@ -82,7 +96,8 @@ const styles = StyleSheet.create({
   badges: { position: 'absolute', top: 8, left: 8, right: 8, flexDirection: 'row', justifyContent: 'space-between' },
   card: { backgroundColor: colors.card, borderColor: colors.border, borderWidth: 1, borderRadius: radius, overflow: 'hidden' },
   pressed: { opacity: 0.7 },
-  body: { padding: 10, gap: 4 },
+  body: { flex: 1, padding: 10, gap: 4 },
+  add: { flex: 1, justifyContent: 'flex-end', marginTop: 4 },
   name: { fontSize: 15, fontWeight: '500', color: colors.text, minHeight: 40, lineHeight: 20 },
   muted: { fontSize: 13, color: colors.muted },
 });

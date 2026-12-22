@@ -1,11 +1,13 @@
 import { useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, Keyboard, Pressable, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
+import { errorText } from '../../api';
 import { LinkButton, Message } from '../../components/form';
 import { ProductCard } from '../../components/product';
 import { ProductFilters } from '../../components/ProductFilters';
 import { Button } from '../../components/ui';
+import { useAddToCart } from '../../context/CartContext';
 import { useProductList } from '../../hooks/useProductList';
-import { countFilters, DEFAULT_FILTERS, errorText } from '../../products';
+import { countFilters, DEFAULT_FILTERS } from '../../products';
 import { colors } from '../../theme';
 
 const GAP = 12;
@@ -72,6 +74,7 @@ export default function Products() {
 
 function ProductList({ query, onReset }) {
   const { status, items, cursor, error, refreshing, loadingMore, moreError, reload, loadMore } = useProductList(query);
+  const addToCart = useAddToCart();
   const { width } = useWindowDimensions();
   const [listWidth, setListWidth] = useState(width);
   const columns = Math.max(2, Math.floor((listWidth - GAP) / (MIN_CARD_WIDTH + GAP)));
@@ -96,7 +99,7 @@ function ProductList({ query, onReset }) {
       data={items}
       keyExtractor={(p) => String(p.id)}
       numColumns={columns}
-      renderItem={({ item }) => <ProductCard product={item} width={cardWidth} />}
+      renderItem={({ item }) => <ProductCard product={item} width={cardWidth} onAdd={addToCart} />}
       onLayout={(e) => setListWidth(e.nativeEvent.layout.width)}
       columnWrapperStyle={styles.columns}
       contentContainerStyle={styles.list}

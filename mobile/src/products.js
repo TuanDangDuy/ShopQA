@@ -29,6 +29,3 @@ export function fetchProducts({ q, sort, minPrice, maxPrice, inStock, category }
 export const fetchProduct = async (id) => (await apiV2(`/products/${encodeURIComponent(id)}`)).data;
 export const fetchCategories = async () => (await apiV1('/categories')).items;
 export const fetchReviews = (id, page) => apiV1(`/products/${encodeURIComponent(id)}/reviews?page=${page}&limit=5`);
-
-/** Thông báo cụ thể của trường bị sai, nếu có */
-export const errorText = (err) => err.details?.[0]?.message ?? err.message;

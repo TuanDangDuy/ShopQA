@@ -1,6 +1,8 @@
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { AuthProvider } from '../context/AuthContext';
+import { CartProvider } from '../context/CartContext';
+import { ToastProvider } from '../context/ToastContext';
 import { useSideInsets } from '../hooks/useSideInsets';
 import { colors } from '../theme';
 
@@ -12,14 +14,19 @@ export default function RootLayout() {
   return (
     <AuthProvider>
       <StatusBar style="dark" />
-      {/* Từ iOS 26 thanh tiêu đề mặc định trong suốt và che nội dung */}
-      <Stack screenOptions={{ headerTintColor: colors.text, headerBackTitle: 'Quay lại', headerTransparent: false, headerStyle: { backgroundColor: colors.card }, contentStyle }}>
-        <Stack.Screen name="(tabs)" options={{ headerShown: false, contentStyle: null }} />
-        <Stack.Screen name="login" options={{ title: 'Đăng nhập' }} />
-        <Stack.Screen name="register" options={{ title: 'Đăng ký' }} />
-        <Stack.Screen name="products/[id]" options={{ title: 'Chi tiết sản phẩm' }} />
-        <Stack.Screen name="+not-found" options={{ title: 'Không tìm thấy' }} />
-      </Stack>
+      <ToastProvider>
+        <CartProvider>
+          {/* Từ iOS 26 thanh tiêu đề mặc định trong suốt và che nội dung */}
+          <Stack screenOptions={{ headerTintColor: colors.text, headerBackTitle: 'Quay lại', headerTransparent: false, headerStyle: { backgroundColor: colors.card }, contentStyle }}>
+            <Stack.Screen name="(tabs)" options={{ headerShown: false, contentStyle: null }} />
+            <Stack.Screen name="login" options={{ title: 'Đăng nhập' }} />
+            <Stack.Screen name="register" options={{ title: 'Đăng ký' }} />
+            <Stack.Screen name="products/[id]" options={{ title: 'Chi tiết sản phẩm' }} />
+            <Stack.Screen name="checkout" options={{ title: 'Thanh toán' }} />
+            <Stack.Screen name="+not-found" options={{ title: 'Không tìm thấy' }} />
+          </Stack>
+        </CartProvider>
+      </ToastProvider>
     </AuthProvider>
   );
 }

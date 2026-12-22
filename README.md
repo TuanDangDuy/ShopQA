@@ -84,7 +84,7 @@ Email: muốn xem email thì cài Mailpit (`brew install mailpit`, rồi chạy 
 
 ## App mobile
 
-App iOS và Android viết bằng React Native + Expo (SDK 58), nằm trong `mobile/`, dùng chung backend với website. **Đang phát triển:** hiện có đăng ký, đăng nhập (kèm mã 2FA), giữ phiên, đăng xuất, xem sản phẩm (cuộn vô hạn, tìm, lọc, chi tiết, đánh giá); các tab Giỏ hàng, Đơn hàng chưa có nội dung. Test case: sheet "9. App mobile". Quy tắc: mục 25 của [docs/SPEC.md](docs/SPEC.md).
+App iOS và Android viết bằng React Native + Expo (SDK 58), nằm trong `mobile/`, dùng chung backend với website. **Đang phát triển:** hiện có đăng ký, đăng nhập (kèm mã 2FA), giữ phiên, đăng xuất, xem sản phẩm (cuộn vô hạn, tìm, lọc, chi tiết, đánh giá), giỏ hàng và mã giảm giá; thanh toán và tab Đơn hàng chưa có nội dung. Test case: các sheet có chữ "Mobile", mỗi tính năng một sheet. Quy tắc: mục 25 của [docs/SPEC.md](docs/SPEC.md).
 
 Chạy backend trước (xem [Cài đặt](#cài-đặt)), rồi:
 
