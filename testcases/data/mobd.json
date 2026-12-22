@@ -367,7 +367,7 @@
     "expected": [
       {
         "step": 1,
-        "text": "Đơn 650.000 ₫ (Chờ thanh toán) và 507.000 ₫ (Đã xác nhận) có nút \"Hủy đơn\"; đơn Đang giao, Đã giao, Đã hủy không có. Đơn Chờ thanh toán có thêm \"Đơn đang chờ thanh toán bằng thẻ. Vui lòng thanh toán trên website, quá hạn đơn sẽ tự động bị hủy.\""
+        "text": "Đơn 650.000 ₫ (Chờ thanh toán) và 507.000 ₫ (Đã xác nhận) có nút \"Hủy đơn\"; đơn Đang giao, Đã giao, Đã hủy không có. Chỉ đơn Chờ thanh toán có thêm nút \"Thanh toán ngay\" và thông báo hạn thanh toán"
       }
     ],
     "id": "TC-MOBD-009"

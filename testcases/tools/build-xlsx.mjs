@@ -55,12 +55,13 @@ const GROUPS = [
   { sheet: '11. Mobile - Giỏ hàng', modules: ['MOBC'] },
   { sheet: '12. Mobile - Đặt hàng', modules: ['MOBO'] },
   { sheet: '13. Mobile - Đơn hàng', modules: ['MOBD'] },
+  { sheet: '14. Mobile - Thanh toán thẻ', modules: ['MOBT'] },
 ];
 const MODULE_NAMES = {
   AUTH: 'Đăng ký, đăng nhập, phiên', ACC: 'Tài khoản & địa chỉ', MFA: 'Xác thực nâng cao (2FA, Google, phiên)', CAT: 'Danh mục & sản phẩm', CART: 'Giỏ hàng', CPN: 'Mã giảm giá',
   PRC: 'Tính tiền', ORD: 'Đặt hàng & đơn hàng', PAY: 'Thanh toán & webhook', RET: 'Trả hàng & hoàn tiền', FLS: 'Flash sale & tồn kho giới hạn', SHP: 'Phí ship, VAT, giao nhiều địa chỉ', APV: 'API v2 & tương thích ngược', REV: 'Đánh giá', NTF: 'Thông báo & realtime',
   ADM: 'Trang quản trị', RBAC: 'Phân quyền', SEC: 'Bảo mật', DATA: 'Toàn vẹn dữ liệu', TST: 'API hỗ trợ test',
-  PG: 'UI Playground', NFR: 'Phi chức năng', E2E: 'Luồng đầu-cuối', MOB: 'App mobile', MOBP: 'App mobile – Sản phẩm', MOBC: 'App mobile – Giỏ hàng', MOBO: 'App mobile – Đặt hàng', MOBD: 'App mobile – Đơn hàng',
+  PG: 'UI Playground', NFR: 'Phi chức năng', E2E: 'Luồng đầu-cuối', MOB: 'App mobile', MOBP: 'App mobile – Sản phẩm', MOBC: 'App mobile – Giỏ hàng', MOBO: 'App mobile – Đặt hàng', MOBD: 'App mobile – Đơn hàng', MOBT: 'App mobile – Thanh toán thẻ',
 };
 const moduleOf = (id) => id.split('-')[1];
 

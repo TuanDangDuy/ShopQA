@@ -26,9 +26,9 @@ function page(title, body) {
 <title>${title} - MockPay</title>
 <style>
  body{font-family:system-ui,Arial,sans-serif;background:#0f172a;margin:0;display:flex;min-height:100vh;align-items:center;justify-content:center}
- .card{background:#fff;border-radius:12px;padding:28px;width:380px;box-shadow:0 10px 30px rgba(0,0,0,.3)}
+ .card{background:#fff;border-radius:12px;padding:28px;box-sizing:border-box;width:min(436px,100%);box-shadow:0 10px 30px rgba(0,0,0,.3)}
  h1{font-size:20px;margin:0 0 4px;color:#7c3aed} .muted{color:#64748b;font-size:13px}
- label{display:block;font-size:13px;margin:12px 0 4px;color:#334155} input{width:100%;box-sizing:border-box;padding:10px;border:1px solid #cbd5e1;border-radius:6px;font-size:15px}
+ label{display:block;font-size:13px;margin:12px 0 4px;color:#334155} input{width:100%;box-sizing:border-box;padding:10px;border:1px solid #cbd5e1;border-radius:6px;font-size:16px}
  .row{display:flex;gap:12px}.row>div{flex:1} .amount{font-size:26px;font-weight:700;margin:12px 0}
  button{width:100%;padding:12px;border:0;border-radius:6px;font-size:15px;cursor:pointer;margin-top:16px}
  .pay{background:#7c3aed;color:#fff}.cancel{background:#e2e8f0;color:#334155;margin-top:8px}

@@ -77,7 +77,7 @@ export function RadioOption({ testID, label, selected, disabled = false, onPress
   );
 }
 
-/** Dải thông báo trong màn hình. type: error | success | warning */
+/** Dải thông báo trong màn hình. type: error | success | warning | info */
 export function Message({ testID, type = 'error', children }) {
   if (!children) return null;
   return (
@@ -126,6 +126,8 @@ const styles = StyleSheet.create({
   errorText: { color: colors.danger, fontSize: 15 },
   successBox: { backgroundColor: '#f0fdf4', borderColor: '#bbf7d0' },
   successText: { color: '#166534', fontSize: 15 },
+  infoBox: { backgroundColor: '#eff6ff', borderColor: '#bfdbfe' },
+  infoText: { color: '#1e40af', fontSize: 15 },
   warningBox: { backgroundColor: '#fffbeb', borderColor: '#fde68a' },
   warningText: { color: '#92400e', fontSize: 15 },
 });

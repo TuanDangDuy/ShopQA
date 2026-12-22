@@ -1,4 +1,4 @@
-import { Stack, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+import { Stack, useFocusEffect, useLocalSearchParams, useNavigation, useRouter } from 'expo-router';
 import { useHeaderHeight } from 'expo-router/react-navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -89,6 +89,7 @@ function usePreview(addressId, delivery, version, onExpressUnavailable) {
 
 function CheckoutForm({ onPlaced }) {
   const router = useRouter();
+  const navigation = useNavigation();
   const headerHeight = useHeaderHeight();
   const { bottom } = useSafeAreaInsets();
   const toast = useToast();
@@ -96,6 +97,7 @@ function CheckoutForm({ onPlaced }) {
   const { busy, submit } = useSubmit();
   const [version, setVersion] = useState(0);
   const [delivery, setDelivery] = useState('STANDARD');
+  const [method, setMethod] = useState('COD');
   const [note, setNote] = useState('');
   const [error, setError] = useState('');
   const attempt = useRef(null); // { content, key, unknown }: lần gửi gần nhất
@@ -116,7 +118,7 @@ function CheckoutForm({ onPlaced }) {
     submit(async () => {
       setError(noteError);
       if (noteError) return;
-      const body = { addressId: address.id, payment: { method: 'COD' }, delivery: { method: delivery }, note: note.trim() || undefined };
+      const body = { addressId: address.id, payment: { method }, delivery: { method: delivery }, note: note.trim() || undefined };
       const content = JSON.stringify(body);
       // Cùng nội dung thì giữ khóa cũ: lần trước đã thành công mà mất phản hồi thì nhận lại đúng đơn đó (REQ-MOB-34)
       if (attempt.current?.content !== content) attempt.current = { content, key: newKey(), unknown: attempt.current?.unknown };
@@ -124,7 +126,10 @@ function CheckoutForm({ onPlaced }) {
         const { data } = await apiV2('/orders', { method: 'POST', body, headers: { 'Idempotency-Key': attempt.current.key } });
         refreshCart().catch(() => {});
         toast('Đặt hàng thành công');
-        onPlaced(data);
+        if (data.payment.method !== 'CARD') return onPlaced(data);
+        if (!navigation.isFocused()) return; // đã bấm Quay lại trong lúc chờ máy chủ
+        router.replace(`/orders/${data.code}`); // bấm quay lại từ trang thanh toán thì về chi tiết đơn (REQ-MOB-42)
+        router.push(`/pay/${data.code}`);
       } catch (err) {
         // Chưa biết kết quả: giữ nguyên màn hình để gửi lại được, kể cả khi giỏ trên máy chủ đã trống
         if (err.status === 0 || err.status >= 500) {
@@ -184,8 +189,9 @@ function CheckoutForm({ onPlaced }) {
 
         <Card>
           <Text accessibilityRole="header" style={styles.heading}>Phương thức thanh toán</Text>
-          <RadioOption testID="payment-cod" label={PAYMENT_LABELS.COD} selected disabled={busy} />
-          <Text style={styles.muted}>Áp dụng cho đơn không quá 20.000.000 ₫. Thanh toán bằng thẻ hiện chỉ có trên website.</Text>
+          <RadioOption testID="payment-cod" label={PAYMENT_LABELS.COD} selected={method === 'COD'} disabled={busy} onPress={() => choose(setMethod)('COD')} />
+          <Text style={styles.muted}>Áp dụng cho đơn không quá 20.000.000 ₫</Text>
+          <RadioOption testID="payment-card" label={PAYMENT_LABELS.CARD} selected={method === 'CARD'} disabled={busy} onPress={() => choose(setMethod)('CARD')} />
         </Card>
 
         <Card>

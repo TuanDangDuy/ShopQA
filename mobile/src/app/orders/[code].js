@@ -1,5 +1,5 @@
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { errorText } from '../../api';
@@ -11,16 +11,77 @@ import { Button, Card, Row, SummaryRow } from '../../components/ui';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { useSubmit } from '../../hooks/useSubmit';
-import { cancelOrder, DELIVERY_LABELS, fetchOrder, fullAddress, ORDER_STATUS_LABELS, PAYMENT_LABELS } from '../../orders';
+import { cancelOrder, DELIVERY_LABELS, fetchOrder, fetchPaymentDeadline, fullAddress, ORDER_STATUS_LABELS, PAYMENT_LABELS } from '../../orders';
 import { colors } from '../../theme';
 import { formatDateTime, formatVnd } from '../../utils/format';
 import { validators } from '../../utils/validators';
+
+const POLL_MS = 2000;
+const POLL_LIMIT_MS = 30000;
+
+const PAYMENT_RESULTS = {
+  checking: ['info', 'Đang xác nhận thanh toán...'],
+  confirmed: ['success', 'Thanh toán thành công'],
+  timeout: ['warning', 'Chưa nhận được xác nhận thanh toán. Vui lòng kéo xuống để tải lại sau ít phút'],
+  late: ['warning', 'Đơn đã bị hủy trước khi nhận được thanh toán. Tiền sẽ được hoàn lại tự động'],
+  failed: ['error', 'Thanh toán thất bại. Vui lòng thử lại'],
+  cancelled: ['warning', 'Bạn đã hủy thanh toán'],
+};
 
 export default function OrderDetail() {
   const { code } = useLocalSearchParams();
   const { user } = useAuth();
   if (!user) return <LoginPrompt testID="orders-guest" buttonTestID="orders-login" text="Đăng nhập để xem đơn hàng của bạn" />;
   return <Detail key={`${user.id}-${code}`} code={code} />;
+}
+
+/** Theo dõi đơn sau khi MockPay báo kết quả (REQ-MOB-44). Thành công hay chưa do trạng thái đơn trên máy chủ quyết định */
+function usePaymentResult(load) {
+  const { payment, at } = useLocalSearchParams();
+  const [result, setResult] = useState(null);
+  const [waiting, setWaiting] = useState(false);
+
+  useEffect(() => {
+    if (!payment) return undefined;
+    setResult(payment);
+    if (payment !== 'success') return undefined;
+    let stopped = false;
+    const poll = async () => {
+      const end = Date.now() + POLL_LIMIT_MS;
+      setWaiting(true);
+      while (!stopped && Date.now() < end) {
+        const order = await load();
+        if (order && order.status !== 'PENDING_PAYMENT') break;
+        await new Promise((resolve) => setTimeout(resolve, POLL_MS));
+      }
+      if (!stopped) setWaiting(false);
+    };
+    poll();
+    return () => {
+      stopped = true;
+      setWaiting(false);
+    };
+  }, [payment, at, load]);
+
+  return { result, waiting, clear: useCallback(() => setResult(null), []) };
+}
+
+function paymentBanner(order, { result, waiting }) {
+  if (!result) return null;
+  if (order.status === 'PENDING_PAYMENT') return PAYMENT_RESULTS[result === 'success' ? (waiting ? 'checking' : 'timeout') : result];
+  if (result !== 'success') return null;
+  if (order.status !== 'CANCELLED') return PAYMENT_RESULTS.confirmed;
+  return order.timeline.some((t) => t.status === 'CONFIRMED') ? null : PAYMENT_RESULTS.late;
+}
+
+function PaymentDeadline({ order }) {
+  const [deadline, setDeadline] = useState('');
+  useEffect(() => {
+    fetchPaymentDeadline(order)
+      .then((iso) => setDeadline(formatDateTime(iso)))
+      .catch(() => {}); // không có giờ cụ thể thì vẫn nhắc còn chờ thanh toán
+  }, [order]);
+  return <Message testID="payment-deadline" type="warning">{deadline ? `Vui lòng thanh toán trước ${deadline}, quá hạn đơn sẽ tự động bị hủy.` : 'Đơn đang chờ thanh toán, quá hạn đơn sẽ tự động bị hủy.'}</Message>;
 }
 
 function Detail({ code }) {
@@ -59,6 +120,8 @@ function Detail({ code }) {
     }, [load])
   );
 
+  const payment = usePaymentResult(load);
+
   const reload = async () => {
     setRefreshing(true);
     await load();
@@ -80,6 +143,13 @@ function Detail({ code }) {
     );
   }
 
+  const banner = paymentBanner(order, payment);
+  const canPay = order.allowedActions.includes('PAY');
+  const canCancel = order.allowedActions.includes('CANCEL');
+  const payNow = () => {
+    payment.clear();
+    router.navigate(`/pay/${code}`);
+  };
   return (
     <View style={styles.screen}>
       <ScrollView testID="order-screen" style={styles.screen} contentContainerStyle={styles.content} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={reload} />}>
@@ -91,21 +161,21 @@ function Detail({ code }) {
           </View>
           <Row label="Ngày đặt" value={formatDateTime(order.createdAt)} testID="order-created-at" />
         </Card>
-        {order.status === 'PENDING_PAYMENT' && (
-          <Message testID="payment-pending" type="warning">Đơn đang chờ thanh toán bằng thẻ. Vui lòng thanh toán trên website, quá hạn đơn sẽ tự động bị hủy.</Message>
-        )}
+        {banner && <Message testID="payment-banner" type={banner[0]}>{banner[1]}</Message>}
+        {order.status === 'PENDING_PAYMENT' && <PaymentDeadline order={order} />}
         {order.status === 'CANCELLED' && order.cancelReason && <Message testID="cancel-reason" type="warning">{`Lý do hủy: ${order.cancelReason}`}</Message>}
         <Items items={order.items} onOpen={(id) => router.navigate(`/products/${id}`)} />
         <Delivery order={order} />
         <Amounts order={order} />
         <Timeline timeline={order.timeline} />
       </ScrollView>
-      {order.allowedActions.includes('CANCEL') && (
+      {(canPay || canCancel) && (
         <View style={[styles.footer, { paddingBottom: 12 + bottom }]}>
-          <Button testID="cancel-order" title="Hủy đơn" variant="danger" onPress={() => setCancelling(true)} />
+          {canPay && <Button testID="pay-now" title="Thanh toán ngay" disabled={payment.waiting} onPress={payNow} />}
+          {canCancel && <Button testID="cancel-order" title="Hủy đơn" variant="danger" onPress={() => setCancelling(true)} />}
         </View>
       )}
-      {cancelling && <CancelDialog code={code} onCancelled={show} onRejected={load} onClose={() => setCancelling(false)} />}
+      {cancelling && <CancelDialog code={code} onCancelled={(next) => { payment.clear(); show(next); }} onRejected={load} onClose={() => setCancelling(false)} />}
     </View>
   );
 }
@@ -239,6 +309,6 @@ const styles = StyleSheet.create({
   bold: { fontSize: 15, fontWeight: '600', color: colors.text },
   muted: { fontSize: 13, color: colors.muted },
   total: { fontSize: 18, fontWeight: '700', color: colors.danger },
-  footer: { padding: 12, backgroundColor: colors.card, borderTopWidth: 1, borderColor: colors.border },
+  footer: { gap: 8, padding: 12, backgroundColor: colors.card, borderTopWidth: 1, borderColor: colors.border },
   actions: { flexDirection: 'row', justifyContent: 'flex-end', alignItems: 'center', gap: 24 },
 });
