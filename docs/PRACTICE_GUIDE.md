@@ -37,6 +37,7 @@ Không phải tính năng nào cũng có lỗi cố ý, nên mọi case vẫn Đ
 | SQL và phân quyền | DATA, RBAC |
 | Bảo mật và đồng thời | SEC, MFA, FLS |
 | Automation và tổng hợp | PG, NFR, E2E |
+| Thử thách nâng cao (Senior, Lead) | ADV |
 
 Trong mỗi tính năng, làm từ Junior tới Lead (cột cấp độ trong Excel).
 
@@ -344,3 +345,32 @@ Script tham khảo (tự làm trước khi chạy): `node scripts/race/pairwise-
 | Đối soát báo cáo | 005 |
 
 Đáng thử nhất: **003**, hủy đơn đã thanh toán thì tiền, kho và mã đều phải trở lại.
+
+## Sheet "18. Thử thách nâng cao"
+
+### ADV: Đề mở cho Senior và Lead
+
+24 case: 12 Senior, 12 Lead.
+
+Khác với các sheet trên, đề ở đây chỉ cho **mục tiêu và ràng buộc**. Bạn tự chọn cách tạo tình huống, công cụ, số lần lặp và tự viết SQL. Mỗi chủ đề có một case Senior để làm quen và một case Lead mở rộng.
+
+| Loại case | Senior | Lead | Nhóm QA phụ trách |
+|---|---|---|---|
+| Đồng thời: tranh lượt cuối của mã giảm giá | TC-ADV-001 | TC-ADV-013 | QA chung |
+| Khả năng phục hồi: web mất mạng | TC-ADV-002 | TC-ADV-014 | QA chung |
+| Realtime: WebSocket | TC-ADV-003 | TC-ADV-015 | QA chung |
+| Nhiều tab và phiên đăng nhập | TC-ADV-004 | TC-ADV-016 | QA chung; case Lead thêm QA bảo mật |
+| Toàn vẹn dữ liệu: tự viết SQL đối soát | TC-ADV-005 | TC-ADV-017 | QA chung |
+| Migration: dữ liệu sau nâng cấp | TC-ADV-006 | TC-ADV-018 | QA phối hợp dev |
+| Giao diện: so ảnh | TC-ADV-007 | TC-ADV-019 | QA Automation |
+| Automation: chạy song song | TC-ADV-008 | TC-ADV-020 | QA Automation |
+| Automation: test chập chờn | TC-ADV-009 | TC-ADV-021 | QA Automation |
+| Hiệu năng: tải tăng vọt, tải kéo dài | TC-ADV-010 | TC-ADV-022 | QA hiệu năng |
+| Bảo mật: CSV injection, dữ liệu ra nhiều nơi | TC-ADV-011 | TC-ADV-023 | QA bảo mật (mức cơ bản) |
+| Đồng thời: deadlock | TC-ADV-012 | TC-ADV-024 | QA chung |
+
+**Cách làm:** viết kế hoạch nửa trang trước khi chạy (rủi ro, cách tạo tình huống, bằng chứng cần thu) → chạy → kết luận → mới mở [ADVANCED_ANSWERS.md](ADVANCED_ANSWERS.md).
+
+**Gặp chỗ SPEC chưa quy định:** không tự kết luận Không đạt. Ghi bằng chứng, nêu rủi ro và đặt câu hỏi cho PO.
+
+**Bắt đầu từ đâu:** theo QA chung thì làm 001, 005, 004; theo Automation thì 009, 008, 007; muốn thử hiệu năng hoặc bảo mật thì 010, 011.
