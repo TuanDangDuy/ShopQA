@@ -1,3 +1,4 @@
+import { useRouter } from 'expo-router';
 import { ActivityIndicator, ScrollView, StyleSheet, Text } from 'react-native';
 import { Button, Card, Row } from '../../components/ui';
 import { config } from '../../config';
@@ -5,12 +6,19 @@ import { useHealth } from '../../hooks/useHealth';
 import { colors } from '../../theme';
 
 export default function Home() {
+  const router = useRouter();
   const { state, data, error, retry } = useHealth();
 
   return (
     <ScrollView testID="home-screen" style={styles.screen} contentContainerStyle={styles.content}>
       <Text style={styles.title}>ShopQA</Text>
       <Text style={styles.muted}>Ứng dụng bán hàng để luyện kiểm thử</Text>
+
+      <Card>
+        <Text style={styles.heading}>⚡ Flash sale</Text>
+        <Text style={styles.muted}>Giá thấp trong khung giờ, số suất có hạn</Text>
+        <Button testID="nav-flash-sales" title="Xem flash sale" onPress={() => router.navigate('/flash-sales')} />
+      </Card>
 
       <Card>
         <Text style={styles.heading}>Kết nối máy chủ</Text>

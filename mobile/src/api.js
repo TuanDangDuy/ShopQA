@@ -1,5 +1,6 @@
 // Lớp gọi API: tự gắn token, tự refresh khi access token hết hạn (REQ-MOB-11, 12)
 import { config } from './config';
+import { noteServerTime } from './serverTime';
 import { expireSession, getSession, setSession } from './session';
 
 export class ApiError extends Error {
@@ -42,6 +43,7 @@ async function send(version, path, { method = 'GET', body, headers = {} } = {}, 
       body: body !== undefined ? JSON.stringify(body) : undefined,
       signal: controller.signal,
     });
+    noteServerTime(res.headers.get('date'));
     const text = await res.text();
     let data = null;
     try {

@@ -3,11 +3,14 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { errorText } from '../../api';
+import { FlashInfo } from '../../components/FlashInfo';
 import { LinkButton, Message } from '../../components/form';
 import { addToCartState, Price, ProductImage, Stars } from '../../components/product';
 import { QuantityStepper } from '../../components/QuantityStepper';
 import { Button, Card, Row } from '../../components/ui';
 import { useAddToCart } from '../../context/CartContext';
+import { currentPricing, inFlashWindow } from '../../flash';
+import { useFlash } from '../../hooks/useFlash';
 import { useSubmit } from '../../hooks/useSubmit';
 import { fetchProduct, fetchReviews } from '../../products';
 import { colors } from '../../theme';
@@ -45,6 +48,9 @@ function Detail({ id }) {
     load();
   }, [load]);
 
+  const flash = product?.flashSale;
+  const { state, now } = useFlash(flash, load); // đếm ngược về 0: lấy giá và số suất mới từ máy chủ
+
   if (!product && loading) return <ActivityIndicator testID="product-loading" size="large" color={colors.primary} style={styles.center} />;
   if (!product) {
     const notFound = error.status === 404;
@@ -60,7 +66,7 @@ function Detail({ id }) {
     );
   }
 
-  const { name, sku, category, rating, inventory, description, pricing } = product;
+  const { name, sku, category, rating, inventory, description } = product;
   const refresh = () => {
     load();
     setVersion((v) => v + 1);
@@ -73,7 +79,11 @@ function Detail({ id }) {
           <Message testID="product-error">{error && errorText(error)}</Message>
           <Card>
             <Text testID="product-title" accessibilityRole="header" style={styles.name}>{name}</Text>
-            <Price pricing={pricing} ids={PRICE_IDS} large />
+            <Price pricing={currentPricing(product, state)} ids={PRICE_IDS} large />
+            <FlashInfo flash={flash} state={state} now={now} />
+            {inFlashWindow(state) && flash.perUserLimit && (
+              <Text testID="flash-limit" style={styles.muted}>{`Giới hạn ${flash.perUserLimit} sản phẩm cho mỗi khách trong chương trình "${flash.name}"`}</Text>
+            )}
             <View style={styles.rating}>
               <Stars value={rating.average} />
               <Text testID="rating-avg" style={styles.bold}>{rating.average.toFixed(1)}</Text>
@@ -91,17 +101,17 @@ function Detail({ id }) {
           <Reviews key={version} productId={id} />
         </View>
       </ScrollView>
-      <AddToCartBar product={product} onFailed={load} />
+      <AddToCartBar product={product} flash={state} onFailed={load} />
     </View>
   );
 }
 
-function AddToCartBar({ product, onFailed }) {
+function AddToCartBar({ product, flash, onFailed }) {
   const { bottom } = useSafeAreaInsets();
   const add = useAddToCart();
   const { busy, submit } = useSubmit();
   const [wanted, setWanted] = useState(1);
-  const { title, disabled } = addToCartState(product);
+  const { title, disabled } = addToCartState(product, flash);
   const max = Math.max(1, Math.min(MAX_QUANTITY, product.inventory.quantity));
   const quantity = Math.min(wanted, max); // tồn kho có thể giảm sau khi tải lại
 
