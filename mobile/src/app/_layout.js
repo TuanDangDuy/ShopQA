@@ -1,5 +1,6 @@
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { Realtime } from '../components/Realtime';
 import { AuthProvider } from '../context/AuthContext';
 import { CartProvider } from '../context/CartContext';
 import { ToastProvider } from '../context/ToastContext';
@@ -15,6 +16,7 @@ export default function RootLayout() {
     <AuthProvider>
       <StatusBar style="dark" />
       <ToastProvider>
+        <Realtime />
         <CartProvider>
           {/* Từ iOS 26 thanh tiêu đề mặc định trong suốt và che nội dung */}
           <Stack screenOptions={{ headerTintColor: colors.text, headerBackTitle: 'Quay lại', headerTransparent: false, headerStyle: { backgroundColor: colors.card }, contentStyle }}>

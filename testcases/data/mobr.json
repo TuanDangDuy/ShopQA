@@ -497,7 +497,7 @@
     ],
     "steps": [
       "Chọn \"Chọn từ thư viện\", chọn 1 ảnh",
-      "Duyệt: POST http://localhost:4000/api/v1/admin/returns/{{rt}}/approve bằng {{tokenS}}; kéo xuống để tải lại"
+      "Duyệt: POST http://localhost:4000/api/v1/admin/returns/{{rt}}/approve bằng {{tokenS}}; chờ 3 giây"
     ],
     "expected": [
       {
@@ -765,12 +765,13 @@
       "Trong app mở {{rt}} từ \"Yêu cầu trả hàng\" ở tab \"Tài khoản\""
     ],
     "steps": [
-      "Duyệt: POST http://localhost:4000/api/v1/admin/returns/{{rt}}/approve bằng {{tokenS}}; không tải lại app",
-      "Trong app chọn \"Hủy yêu cầu\", xác nhận hủy"
+      "Trong app chọn \"Hủy yêu cầu\", để nguyên hộp thoại hỏi lại",
+      "Duyệt: POST http://localhost:4000/api/v1/admin/returns/{{rt}}/approve bằng {{tokenS}}",
+      "Chọn \"Hủy yêu cầu\" trong hộp thoại"
     ],
     "expected": [
       {
-        "step": 2,
+        "step": 3,
         "text": "\"Không thể hủy yêu cầu đang ở trạng thái \"Đã duyệt, chờ nhận hàng\"\"; màn hình đổi sang \"Đã duyệt, chờ nhận hàng\", không còn nút hủy"
       }
     ],

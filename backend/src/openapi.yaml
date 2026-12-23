@@ -105,6 +105,7 @@ info:
     | Server → Client | `welcome` | `{ userId, role }` | Ngay sau khi kết nối thành công |
     | Server → Client | `notification` | Notification (như `GET /api/v1/notifications`) | Có thông báo mới (REQ-NTF-01) |
     | Server → Client | `order.updated` | `{ orderCode, status, statusLabel }` | Đơn của user đổi trạng thái |
+    | Server → Client | `return.updated` | `{ returnCode, status }` | Yêu cầu trả hàng của user đổi trạng thái (REQ-RET-08) |
     | Server → Client | `admin.order.created` | `{ orderCode, total, status }` | Chỉ staff/admin – khi có đơn mới |
     | Client → Server | `ping` | – | Server trả `{ "type": "pong", "data": { "time": "<ISO>" } }` |
     | Server → Client | `error` | `{ message }` | Tin không phải JSON (`Tin nhắn phải là JSON`) hoặc type không hỗ trợ (`Không hỗ trợ type "<type>"`) |

@@ -744,7 +744,7 @@
     ],
     "steps": [
       "Chạy docker stop shopqa-backend, chọn đơn 725.000 ₫",
-      "Chạy docker start shopqa-backend, chờ 10 giây, chọn \"Thử lại\"",
+      "Chạy docker start shopqa-backend, chờ 10 giây; nếu còn nút \"Thử lại\" thì chọn (app có thể đã tự tải lại, REQ-MOB-67)",
       "Quay lại, chọn đơn \"Đã xác nhận\" (507.000 ₫), chọn \"Hủy đơn\", nhập \"Đổi ý không mua nữa\"; chạy docker stop shopqa-backend; chọn \"Xác nhận hủy\"",
       "Chọn \"Đóng\", kéo xuống để tải lại",
       "Chạy docker start shopqa-backend, chờ 10 giây, hủy lại đơn với cùng lý do"

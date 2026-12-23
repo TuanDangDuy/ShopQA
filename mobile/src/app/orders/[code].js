@@ -12,6 +12,7 @@ import { Button, Card, Row, SummaryRow } from '../../components/ui';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { useDetail } from '../../hooks/useDetail';
+import { useLiveReload } from '../../hooks/useLiveReload';
 import { useSubmit } from '../../hooks/useSubmit';
 import { cancelOrder, DELIVERY_LABELS, fetchOrder, fetchPaymentDeadline, fullAddress, ORDER_STATUS_LABELS, PAYMENT_LABELS } from '../../orders';
 import { fetchReturnInfo } from '../../returns';
@@ -95,6 +96,11 @@ function Detail({ code }) {
   const [cancelling, setCancelling] = useState(false);
   const payment = usePaymentResult(load);
   const returns = useReturnInfo(order);
+  // return.updated chỉ có mã yêu cầu: đơn Đã giao nào cũng tải lại, yêu cầu có thể vừa được tạo ở nơi khác
+  useLiveReload(
+    ({ type, data }) => (type === 'order.updated' && data.orderCode === code) || (type === 'return.updated' && order?.status === 'DELIVERED'),
+    load
+  );
 
   if (!order) {
     return (

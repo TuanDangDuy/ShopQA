@@ -8,6 +8,7 @@ import { ReturnStatusBadge } from '../../components/StatusBadge';
 import { StatusTabs } from '../../components/StatusTabs';
 import { useAuth } from '../../context/AuthContext';
 import { useCursorList } from '../../hooks/useCursorList';
+import { useLiveReload } from '../../hooks/useLiveReload';
 import { fetchReturns, RETURN_STATUS_LABELS } from '../../returns';
 import { colors, radius } from '../../theme';
 import { formatDateTime, formatVnd } from '../../utils/format';
@@ -38,6 +39,7 @@ function ReturnList({ status, onReset }) {
       sync();
     }, [sync])
   );
+  useLiveReload(({ type }) => type === 'return.updated', sync);
 
   return (
     <CursorList

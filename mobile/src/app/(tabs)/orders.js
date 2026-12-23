@@ -10,6 +10,7 @@ import { StatusTabs } from '../../components/StatusTabs';
 import { Button } from '../../components/ui';
 import { useAuth } from '../../context/AuthContext';
 import { useCursorList } from '../../hooks/useCursorList';
+import { useLiveReload } from '../../hooks/useLiveReload';
 import { fetchOrders, ORDER_STATUS_LABELS } from '../../orders';
 import { colors, radius } from '../../theme';
 import { formatDateTime, formatVnd } from '../../utils/format';
@@ -61,6 +62,7 @@ function OrderList({ filters, onReset }) {
       sync();
     }, [sync])
   );
+  useLiveReload(({ type, data }) => type === 'order.updated' || (type === 'notification' && data.type === 'ORDER_PLACED'), sync);
 
   return (
     <CursorList

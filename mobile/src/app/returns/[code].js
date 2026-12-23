@@ -12,6 +12,7 @@ import { Button, Card, Row, SummaryRow } from '../../components/ui';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { useDetail } from '../../hooks/useDetail';
+import { useLiveReload } from '../../hooks/useLiveReload';
 import { useSubmit } from '../../hooks/useSubmit';
 import { addReturnPhotos, cancelReturn, fetchReturn } from '../../returns';
 import { colors } from '../../theme';
@@ -41,6 +42,7 @@ function Detail({ code }) {
   const detail = useDetail(useCallback(() => fetchReturn(code), [code]));
   const { data: ret, error, refreshing, show, load, reload } = detail;
   const { busy, submit } = useSubmit();
+  useLiveReload(({ type, data }) => type === 'return.updated' && data.returnCode === code, load);
 
   if (!ret) {
     return (

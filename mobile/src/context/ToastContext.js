@@ -6,21 +6,25 @@ import { colors } from '../theme';
 const DURATION_MS = 4000;
 const ToastCtx = createContext(null);
 
-/** toast(message, type): thông báo nhanh ở đầu màn hình (REQ-MOB-23). type: success | error */
+/**
+ * toast(message, type, { wait }): thông báo nhanh ở đầu màn hình (REQ-MOB-23). type: success | error | info
+ * wait: chờ thông báo đang hiện tắt rồi mới hiện, chỉ giữ một thông báo chờ mới nhất (REQ-MOB-66)
+ */
 export const useToast = () => useContext(ToastCtx);
 
 export function ToastProvider({ children }) {
   const { top } = useSafeAreaInsets();
-  const [current, setCurrent] = useState(null);
+  const [{ current, waiting }, setState] = useState({ current: null, waiting: null });
 
-  const toast = useCallback((message, type = 'success') => {
-    setCurrent({ message, type }); // object mới nên thông báo trùng nội dung vẫn tính lại 4 giây
-    AccessibilityInfo.announceForAccessibility(message);
+  const toast = useCallback((message, type = 'success', { wait = false } = {}) => {
+    const next = { message, type }; // object mới nên thông báo trùng nội dung vẫn tính lại 4 giây
+    setState((s) => (wait && s.current ? { ...s, waiting: next } : { ...s, current: next }));
   }, []);
 
   useEffect(() => {
     if (!current) return undefined;
-    const timer = setTimeout(() => setCurrent(null), DURATION_MS);
+    AccessibilityInfo.announceForAccessibility(current.message);
+    const timer = setTimeout(() => setState((s) => ({ current: s.waiting, waiting: null })), DURATION_MS);
     return () => clearTimeout(timer);
   }, [current]);
 
@@ -41,4 +45,5 @@ const styles = StyleSheet.create({
   toast: { maxWidth: 480, paddingHorizontal: 16, paddingVertical: 12, borderRadius: 8, overflow: 'hidden', color: '#fff', fontSize: 15, fontWeight: '500', textAlign: 'center' },
   success: { backgroundColor: '#166534' },
   error: { backgroundColor: colors.danger },
+  info: { backgroundColor: '#1e40af' },
 });
