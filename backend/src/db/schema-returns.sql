@@ -73,9 +73,18 @@ CREATE TABLE IF NOT EXISTS return_status_history (
 );
 CREATE INDEX IF NOT EXISTS ix_return_history_return ON return_status_history(return_id);
 
+-- Ảnh khách gửi kèm yêu cầu (REQ-RET-16). File nằm trong thư mục private/, không công khai
+CREATE TABLE IF NOT EXISTS return_photos (
+  id          SERIAL PRIMARY KEY,
+  return_id   INT NOT NULL REFERENCES returns(id) ON DELETE CASCADE,
+  filename    VARCHAR(80) NOT NULL,
+  created_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS ix_return_photos_return ON return_photos(return_id);
+
 DO $$
 BEGIN
   IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'qa_readonly') THEN
-    GRANT SELECT ON returns, return_items, refunds, return_status_history TO qa_readonly;
+    GRANT SELECT ON returns, return_items, refunds, return_status_history, return_photos TO qa_readonly;
   END IF;
 END $$;

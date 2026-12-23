@@ -28,6 +28,9 @@ export default function RootLayout() {
             <Stack.Screen name="flash-sales" options={{ title: 'Flash sale' }} />
             <Stack.Screen name="orders/[code]" options={{ title: 'Chi tiết đơn hàng' }} />
             <Stack.Screen name="pay/[code]" options={{ title: 'Thanh toán thẻ' }} />
+            <Stack.Screen name="return-new" options={{ title: 'Yêu cầu trả hàng' }} />
+            <Stack.Screen name="returns/index" options={{ title: 'Yêu cầu trả hàng' }} />
+            <Stack.Screen name="returns/[code]" options={{ title: 'Chi tiết trả hàng' }} />
             <Stack.Screen name="checkout" options={{ title: 'Thanh toán' }} />
             <Stack.Screen name="address-new" options={{ title: 'Thêm địa chỉ' }} />
             <Stack.Screen name="+not-found" options={{ title: 'Không tìm thấy' }} />

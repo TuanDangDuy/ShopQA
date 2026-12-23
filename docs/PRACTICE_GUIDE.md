@@ -180,6 +180,20 @@ Script tham khảo (tự làm trước khi chạy): `node scripts/race/auth-atta
 
 Đáng thử nhất: **017**, trả hàng làm nhiều lần, tổng tiền hoàn vẫn phải khớp số khách đã trả.
 
+### RETP: Ảnh kèm yêu cầu trả hàng
+
+10 case: 2 Junior, 4 Mid, 3 Senior, 1 Lead.
+
+| Chủ đề | Case nên làm |
+|---|---|
+| Thêm và xem ảnh | 001, 002 |
+| File và số lượng | 003–005 |
+| Trạng thái yêu cầu | 006 |
+| Quyền xem ảnh | 007, 008 |
+| Đồng thời, thứ tự kiểm tra | 009, 010 |
+
+Đáng thử nhất: **007**, ảnh là dữ liệu riêng nên người khác có đường dẫn cũng không xem được.
+
 ### FLS: Flash sale và tồn kho giới hạn
 
 29 case: 4 Junior, 11 Mid, 8 Senior, 6 Lead.

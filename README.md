@@ -84,7 +84,7 @@ Email: muốn xem email thì cài Mailpit (`brew install mailpit`, rồi chạy 
 
 ## App mobile
 
-App iOS và Android viết bằng React Native + Expo (SDK 58), nằm trong `mobile/`, dùng chung backend với website. **Đang phát triển:** hiện có đăng ký, đăng nhập (kèm mã 2FA, Google giả lập), quên mật khẩu, xác thực email, mở app từ link trong email, giữ phiên, đăng xuất, xem sản phẩm (cuộn vô hạn, tìm, lọc, chi tiết, đánh giá), flash sale (đếm ngược, mua ngay), giỏ hàng, mã giảm giá, đặt hàng COD và thẻ (chọn và thêm địa chỉ, cách giao, phí ship, VAT, trang MockPay ngay trong app), đơn hàng (danh sách, lọc theo trạng thái và ngày, chi tiết, thanh toán lại, hủy đơn). Test case: các sheet có chữ "Mobile", mỗi tính năng một sheet. Quy tắc: mục 25 của [docs/SPEC.md](docs/SPEC.md).
+App iOS và Android viết bằng React Native + Expo (SDK 58), nằm trong `mobile/`, dùng chung backend với website. **Đang phát triển:** hiện có đăng ký, đăng nhập (kèm mã 2FA, Google giả lập), quên mật khẩu, xác thực email, mở app từ link trong email, giữ phiên, đăng xuất, xem sản phẩm (cuộn vô hạn, tìm, lọc, chi tiết, đánh giá), flash sale (đếm ngược, mua ngay), giỏ hàng, mã giảm giá, đặt hàng COD và thẻ (chọn và thêm địa chỉ, cách giao, phí ship, VAT, trang MockPay ngay trong app), đơn hàng (danh sách, lọc theo trạng thái và ngày, chi tiết, thanh toán lại, hủy đơn), trả hàng (chọn sản phẩm, lý do, chụp hoặc chọn ảnh, xem trước tiền hoàn, theo dõi, hủy yêu cầu). Test case: các sheet có chữ "Mobile", mỗi tính năng một sheet. Quy tắc: mục 25 của [docs/SPEC.md](docs/SPEC.md).
 
 Chạy backend trước (xem [Cài đặt](#cài-đặt)), rồi:
 
@@ -173,7 +173,7 @@ Mọi request bên dưới cần header `X-Test-Key: qa-secret-key`. Header này
 
 ## Trả hàng và hoàn tiền
 
-Luồng: khách yêu cầu trả (chọn sản phẩm, số lượng, lý do) → staff/admin duyệt → xác nhận đã nhận hàng (chọn nhập lại kho hay không) → hoàn tiền. Đơn thẻ hoàn về thẻ qua MockPay và kết quả về bằng webhook `refund.succeeded` / `refund.failed`; đơn COD hoàn thủ công. Hỗ trợ hoàn một phần, giảm giá được phân bổ theo tỷ lệ, hoàn phí ship khi trả cả đơn vì lỗi từ shop, hoàn lại mã giảm giá khi trả cả đơn, hạn trả 7 ngày kể từ lúc giao. Đặc tả: [SPEC mục 20](docs/SPEC.md).
+Luồng: khách yêu cầu trả (chọn sản phẩm, số lượng, lý do) → staff/admin duyệt → xác nhận đã nhận hàng (chọn nhập lại kho hay không) → hoàn tiền. Đơn thẻ hoàn về thẻ qua MockPay và kết quả về bằng webhook `refund.succeeded` / `refund.failed`; đơn COD hoàn thủ công. Hỗ trợ hoàn một phần, giảm giá được phân bổ theo tỷ lệ, hoàn phí ship khi trả cả đơn vì lỗi từ shop, hoàn lại mã giảm giá khi trả cả đơn, hạn trả 7 ngày kể từ lúc giao. Khách gửi kèm được tối đa 5 ảnh từ app mobile hoặc API `POST /returns/{code}/photos`; ảnh hiện trên website cho khách và trang quản trị, chỉ chủ yêu cầu, staff và admin xem được. Đặc tả: [SPEC mục 20](docs/SPEC.md).
 
 Thử nhanh không cần dựng đơn bằng tay:
 

@@ -101,7 +101,7 @@ export const mails = {
     sendMail({
       to: user.email,
       subject: `[ShopQA] ${title} (${ret.code})`,
-      text,
-      html: layout(title, `<p>Yêu cầu trả hàng <b>${ret.code}</b>:</p><p data-testid="mail-return-text">${text}</p>`),
+      text: `${text}${appLink(`returns/${ret.code}`).text}`,
+      html: layout(title, `<p>Yêu cầu trả hàng <b>${ret.code}</b>:</p><p data-testid="mail-return-text">${text}</p>${appLink(`returns/${ret.code}`).html}`),
     }),
 };

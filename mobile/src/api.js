@@ -33,17 +33,20 @@ function toApiError(status, data) {
   return new ApiError(status, { code: data?.code, message: data?.detail, details: data?.errors });
 }
 
-async function send(version, path, { method = 'GET', body, headers = {} } = {}, accessToken) {
+/** binary: trả { type, bytes } thay cho JSON, dùng cho ảnh cần quyền xem */
+async function send(version, path, { method = 'GET', body, headers = {}, timeoutMs = config.requestTimeoutMs, binary = false } = {}, accessToken) {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), config.requestTimeoutMs);
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  const json = body !== undefined && !(body instanceof FormData); // FormData tự đặt Content-Type kèm boundary
   try {
     const res = await fetch(`${config.apiUrl}/api/${version}${path}`, {
       method,
-      headers: { Accept: 'application/json', ...(body !== undefined && { 'Content-Type': 'application/json' }), ...(accessToken && { Authorization: `Bearer ${accessToken}` }), ...headers },
-      body: body !== undefined ? JSON.stringify(body) : undefined,
+      headers: { Accept: 'application/json', ...(json && { 'Content-Type': 'application/json' }), ...(accessToken && { Authorization: `Bearer ${accessToken}` }), ...headers },
+      body: json ? JSON.stringify(body) : body,
       signal: controller.signal,
     });
     noteServerTime(res.headers.get('date'));
+    if (binary && res.ok) return { type: res.headers.get('content-type'), bytes: new Uint8Array(await res.arrayBuffer()) };
     const text = await res.text();
     let data = null;
     try {

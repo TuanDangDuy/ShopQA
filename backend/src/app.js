@@ -32,7 +32,7 @@ import adminAudit from './routes/admin/audit.js';
 import v2Products from './routes/v2/products.js';
 import v2Orders from './routes/v2/orders.js';
 import mockpay from './mockpay/router.js';
-import { UPLOAD_DIR } from './routes/admin/products.js';
+import { UPLOAD_DIR } from './utils/images.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 

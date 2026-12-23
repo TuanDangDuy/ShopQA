@@ -1,0 +1,454 @@
+[
+  {
+    "module": "Ảnh kèm yêu cầu trả hàng",
+    "platform": "API",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Use case",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Smoke, Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Junior",
+    "skills": "Gửi file bằng multipart/form-data",
+    "catchesBugs": [],
+    "title": "Yêu cầu đang Chờ duyệt - Thêm ảnh PNG hợp lệ - 201 và xem lại được ảnh",
+    "req": "REQ-RET-16",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Tạo đơn đã giao: POST http://localhost:4000/api/v1/test/orders/delivered, header X-Test-Key: qa-secret-key, body {\"email\":\"customer02@shopqa.test\",\"paymentMethod\":\"COD\",\"items\":[{\"sku\":\"AC-003\",\"quantity\":2}],\"deliveredDaysAgo\":1}; lưu code vào {{code}}",
+      "Đăng nhập customer02@shopqa.test / Customer@123 bằng POST http://localhost:4000/api/v1/auth/login; lưu accessToken vào {{tokenC}}",
+      "Tạo yêu cầu trả AC-003 x1, lý do DEFECTIVE, cho đơn đó bằng {{tokenC}} (POST http://localhost:4000/api/v1/orders/{{code}}/returns); lưu code vào {{rt}}"
+    ],
+    "steps": [
+      "Gửi POST http://localhost:4000/api/v1/returns/{{rt}}/photos, header Authorization: Bearer {{tokenC}}, body form-data field photo = file postman/data/sample.png",
+      "Gửi GET http://localhost:4000<photos[0].url>, header Authorization: Bearer {{tokenC}}"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "HTTP 201; photos có 1 phần tử gồm id, url dạng /api/v1/returns/{{rt}}/photos/<id>, createdAt"
+      },
+      {
+        "step": 2,
+        "text": "HTTP 200, Content-Type image/png, Cache-Control: private, no-store; nội dung giống file đã gửi"
+      }
+    ],
+    "id": "TC-RETP-001"
+  },
+  {
+    "module": "Ảnh kèm yêu cầu trả hàng",
+    "platform": "Web",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Use case",
+    "automation": "Cần tự động hóa",
+    "layer": "UI",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Junior",
+    "skills": "Đối chiếu dữ liệu giữa hai vai trò",
+    "catchesBugs": [],
+    "title": "Yêu cầu có ảnh - Xem trên website bằng khách và staff - Ảnh hiện ở cả hai nơi",
+    "req": "REQ-RET-16, REQ-RET-14",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Tạo đơn đã giao: POST http://localhost:4000/api/v1/test/orders/delivered, header X-Test-Key: qa-secret-key, body {\"email\":\"customer02@shopqa.test\",\"paymentMethod\":\"COD\",\"items\":[{\"sku\":\"AC-003\",\"quantity\":2}],\"deliveredDaysAgo\":1}; lưu code vào {{code}}",
+      "Đăng nhập customer02@shopqa.test / Customer@123 bằng POST http://localhost:4000/api/v1/auth/login; lưu accessToken vào {{tokenC}}",
+      "Tạo yêu cầu trả AC-003 x1, lý do DEFECTIVE, cho đơn đó bằng {{tokenC}} (POST http://localhost:4000/api/v1/orders/{{code}}/returns); lưu code vào {{rt}}",
+      "Thêm ảnh postman/data/sample.png vào {{rt}}: POST http://localhost:4000/api/v1/returns/{{rt}}/photos, header Authorization: Bearer {{tokenC}}, form-data field photo"
+    ],
+    "steps": [
+      "Đăng nhập http://localhost:3000 bằng customer02@shopqa.test / Customer@123, mở /returns/{{rt}}",
+      "Chọn ảnh",
+      "Đăng xuất, đăng nhập staff@shopqa.test / Staff@123, mở /admin/returns, mở chi tiết {{rt}}"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "Dưới lý do có 1 ảnh"
+      },
+      {
+        "step": 2,
+        "text": "Ảnh mở ở tab mới"
+      },
+      {
+        "step": 3,
+        "text": "Cửa sổ chi tiết có cùng ảnh đó"
+      }
+    ],
+    "id": "TC-RETP-002"
+  },
+  {
+    "module": "Ảnh kèm yêu cầu trả hàng",
+    "platform": "API",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Negative",
+    "technique": "Phân vùng tương đương",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Mid",
+    "skills": "Phân biệt đuôi file và nội dung file",
+    "catchesBugs": [],
+    "title": "File không hợp lệ - Thêm ảnh vào yêu cầu - 400 INVALID_FILE, không lưu ảnh",
+    "req": "REQ-RET-16",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Tạo đơn đã giao: POST http://localhost:4000/api/v1/test/orders/delivered, header X-Test-Key: qa-secret-key, body {\"email\":\"customer02@shopqa.test\",\"paymentMethod\":\"COD\",\"items\":[{\"sku\":\"AC-003\",\"quantity\":2}],\"deliveredDaysAgo\":1}; lưu code vào {{code}}",
+      "Đăng nhập customer02@shopqa.test / Customer@123 bằng POST http://localhost:4000/api/v1/auth/login; lưu accessToken vào {{tokenC}}",
+      "Tạo yêu cầu trả AC-003 x1, lý do DEFECTIVE, cho đơn đó bằng {{tokenC}} (POST http://localhost:4000/api/v1/orders/{{code}}/returns); lưu code vào {{rt}}"
+    ],
+    "steps": [
+      "Gửi POST http://localhost:4000/api/v1/returns/{{rt}}/photos, header Authorization: Bearer {{tokenC}}, field photo = postman/data/fake-image.png (nội dung không phải ảnh)",
+      "Đổi tên bản sao của sample.png thành sample.gif rồi gửi field photo",
+      "Gửi sample.png nhưng đặt tên field là image",
+      "Gửi form-data chỉ có field note, không có file",
+      "Gửi GET http://localhost:4000/api/v1/returns/{{rt}} bằng {{tokenC}}"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "HTTP 400, error.code INVALID_FILE, message \"Chỉ chấp nhận ảnh JPG, PNG, WEBP\""
+      },
+      {
+        "step": 2,
+        "text": "HTTP 400, cùng mã và thông báo như bước 1"
+      },
+      {
+        "step": 3,
+        "text": "HTTP 400, error.code INVALID_FILE"
+      },
+      {
+        "step": 4,
+        "text": "HTTP 400, error.code INVALID_FILE, message \"Vui lòng chọn ảnh (field \"photo\")\""
+      },
+      {
+        "step": 5,
+        "text": "photos là mảng rỗng"
+      }
+    ],
+    "id": "TC-RETP-003"
+  },
+  {
+    "module": "Ảnh kèm yêu cầu trả hàng",
+    "platform": "API",
+    "data": "2.097.152 byte và 2.097.153 byte",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Edge case",
+    "technique": "Giá trị biên",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Mid",
+    "skills": "Tạo file đúng kích thước biên",
+    "catchesBugs": [],
+    "title": "Ảnh 2 MB và 2 MB + 1 byte - Thêm vào yêu cầu - Nhận ảnh đúng 2 MB, từ chối ảnh lớn hơn",
+    "req": "REQ-RET-16",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Tạo đơn đã giao: POST http://localhost:4000/api/v1/test/orders/delivered, header X-Test-Key: qa-secret-key, body {\"email\":\"customer02@shopqa.test\",\"paymentMethod\":\"COD\",\"items\":[{\"sku\":\"AC-003\",\"quantity\":2}],\"deliveredDaysAgo\":1}; lưu code vào {{code}}",
+      "Đăng nhập customer02@shopqa.test / Customer@123 bằng POST http://localhost:4000/api/v1/auth/login; lưu accessToken vào {{tokenC}}",
+      "Tạo yêu cầu trả AC-003 x1, lý do DEFECTIVE, cho đơn đó bằng {{tokenC}} (POST http://localhost:4000/api/v1/orders/{{code}}/returns); lưu code vào {{rt}}",
+      "Tạo hai file từ thư mục gốc project: cp postman/data/sample.png a.png && truncate -s 2097152 a.png; cp postman/data/sample.png b.png && truncate -s 2097153 b.png (macOS chưa có truncate: dùng mkfile hoặc Git Bash)"
+    ],
+    "steps": [
+      "Gửi POST http://localhost:4000/api/v1/returns/{{rt}}/photos, header Authorization: Bearer {{tokenC}}, field photo = a.png",
+      "Gửi như bước 1 với b.png"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "HTTP 201, photos có 1 ảnh"
+      },
+      {
+        "step": 2,
+        "text": "HTTP 400, error.code INVALID_FILE, message \"Ảnh tối đa 2MB\""
+      }
+    ],
+    "id": "TC-RETP-004"
+  },
+  {
+    "module": "Ảnh kèm yêu cầu trả hàng",
+    "platform": "API",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Edge case",
+    "technique": "Giá trị biên",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Mid",
+    "skills": "Biên trên của số lượng",
+    "catchesBugs": [],
+    "title": "Yêu cầu đã có 5 ảnh - Thêm ảnh thứ 6 - 422 RETURN_PHOTO_LIMIT",
+    "req": "REQ-RET-16",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Tạo đơn đã giao: POST http://localhost:4000/api/v1/test/orders/delivered, header X-Test-Key: qa-secret-key, body {\"email\":\"customer02@shopqa.test\",\"paymentMethod\":\"COD\",\"items\":[{\"sku\":\"AC-003\",\"quantity\":2}],\"deliveredDaysAgo\":1}; lưu code vào {{code}}",
+      "Đăng nhập customer02@shopqa.test / Customer@123 bằng POST http://localhost:4000/api/v1/auth/login; lưu accessToken vào {{tokenC}}",
+      "Tạo yêu cầu trả AC-003 x1, lý do DEFECTIVE, cho đơn đó bằng {{tokenC}} (POST http://localhost:4000/api/v1/orders/{{code}}/returns); lưu code vào {{rt}}"
+    ],
+    "steps": [
+      "Gửi POST http://localhost:4000/api/v1/returns/{{rt}}/photos, header Authorization: Bearer {{tokenC}}, field photo = postman/data/sample.png, 5 lần",
+      "Gửi thêm lần thứ 6"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "Cả 5 lần HTTP 201; lần thứ 5 photos có 5 ảnh theo thứ tự đã gửi"
+      },
+      {
+        "step": 2,
+        "text": "HTTP 422, error.code RETURN_PHOTO_LIMIT, message \"Mỗi yêu cầu tối đa 5 ảnh\""
+      }
+    ],
+    "id": "TC-RETP-005"
+  },
+  {
+    "module": "Ảnh kèm yêu cầu trả hàng",
+    "platform": "API",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Negative",
+    "technique": "Chuyển trạng thái",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Mid",
+    "skills": "Thao tác theo trạng thái",
+    "catchesBugs": [],
+    "title": "Yêu cầu đã duyệt hoặc đã hủy - Thêm ảnh - 409 INVALID_RETURN_TRANSITION",
+    "req": "REQ-RET-16, REQ-RET-07",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Tạo đơn đã giao: POST http://localhost:4000/api/v1/test/orders/delivered, header X-Test-Key: qa-secret-key, body {\"email\":\"customer02@shopqa.test\",\"paymentMethod\":\"COD\",\"items\":[{\"sku\":\"AC-003\",\"quantity\":2}],\"deliveredDaysAgo\":1}; lưu code vào {{code}}",
+      "Đăng nhập customer02@shopqa.test / Customer@123 bằng POST http://localhost:4000/api/v1/auth/login; lưu accessToken vào {{tokenC}}",
+      "Tạo yêu cầu trả AC-003 x1, lý do DEFECTIVE, cho đơn đó bằng {{tokenC}} (POST http://localhost:4000/api/v1/orders/{{code}}/returns); lưu code vào {{rt}}",
+      "Tạo yêu cầu trả AC-003 x1, lý do DEFECTIVE, cho đơn đó bằng {{tokenC}} (POST http://localhost:4000/api/v1/orders/{{code}}/returns); lưu code vào {{rt2}}",
+      "Đăng nhập staff@shopqa.test / Staff@123 bằng POST http://localhost:4000/api/v1/auth/login; lưu accessToken vào {{tokenS}}"
+    ],
+    "steps": [
+      "Duyệt {{rt}}: POST http://localhost:4000/api/v1/admin/returns/{{rt}}/approve bằng {{tokenS}}; hủy {{rt2}}: POST http://localhost:4000/api/v1/returns/{{rt2}}/cancel bằng {{tokenC}}",
+      "Gửi POST http://localhost:4000/api/v1/returns/{{rt}}/photos, header Authorization: Bearer {{tokenC}}, field photo = postman/data/sample.png",
+      "Gửi như bước 2 cho {{rt2}}"
+    ],
+    "expected": [
+      {
+        "step": 2,
+        "text": "HTTP 409, error.code INVALID_RETURN_TRANSITION, message \"Không thể thêm ảnh cho yêu cầu đang ở trạng thái \"Đã duyệt, chờ nhận hàng\"\""
+      },
+      {
+        "step": 3,
+        "text": "HTTP 409, cùng mã, message có trạng thái \"Khách đã hủy\""
+      }
+    ],
+    "id": "TC-RETP-006"
+  },
+  {
+    "module": "Ảnh kèm yêu cầu trả hàng",
+    "platform": "API",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Bảo mật",
+    "scenarioType": "Negative",
+    "technique": "Bảng quyết định",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Senior",
+    "skills": "IDOR với file; 404 để không lộ tài nguyên",
+    "catchesBugs": [],
+    "title": "Khách khác, staff và người chưa đăng nhập - Xem và thêm ảnh của khách - Chỉ staff xem được, không ai khác thêm được",
+    "req": "REQ-RET-16, REQ-RET-01",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Tạo đơn đã giao: POST http://localhost:4000/api/v1/test/orders/delivered, header X-Test-Key: qa-secret-key, body {\"email\":\"customer02@shopqa.test\",\"paymentMethod\":\"COD\",\"items\":[{\"sku\":\"AC-003\",\"quantity\":2}],\"deliveredDaysAgo\":1}; lưu code vào {{code}}",
+      "Đăng nhập customer02@shopqa.test / Customer@123 bằng POST http://localhost:4000/api/v1/auth/login; lưu accessToken vào {{tokenC}}",
+      "Tạo yêu cầu trả AC-003 x1, lý do DEFECTIVE, cho đơn đó bằng {{tokenC}} (POST http://localhost:4000/api/v1/orders/{{code}}/returns); lưu code vào {{rt}}",
+      "Thêm ảnh postman/data/sample.png vào {{rt}}: POST http://localhost:4000/api/v1/returns/{{rt}}/photos, header Authorization: Bearer {{tokenC}}, form-data field photo; lưu url vào {{url}}",
+      "Đăng nhập customer03@shopqa.test / Customer@123; lưu accessToken vào {{tokenC3}}",
+      "Đăng nhập staff@shopqa.test / Staff@123 bằng POST http://localhost:4000/api/v1/auth/login; lưu accessToken vào {{tokenS}}"
+    ],
+    "steps": [
+      "Gửi GET http://localhost:4000{{url}} lần lượt: {{tokenC3}}, không có header Authorization, {{tokenS}}",
+      "Gửi POST http://localhost:4000/api/v1/returns/{{rt}}/photos (field photo = sample.png) lần lượt: {{tokenC3}}, không có header Authorization, {{tokenS}}"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "Lần lượt HTTP 404, 401, 200"
+      },
+      {
+        "step": 2,
+        "text": "Lần lượt HTTP 404, 401, 404; yêu cầu vẫn có 1 ảnh"
+      }
+    ],
+    "id": "TC-RETP-007"
+  },
+  {
+    "module": "Ảnh kèm yêu cầu trả hàng",
+    "platform": "API",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Bảo mật",
+    "scenarioType": "Negative",
+    "technique": "Đoán lỗi",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Senior",
+    "skills": "Path traversal; tham chiếu chéo tài nguyên",
+    "catchesBugs": [],
+    "title": "Ảnh của yêu cầu khác và đường dẫn công khai - Thử lấy ảnh - 404, ảnh không lộ ra ngoài API",
+    "req": "REQ-RET-16",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Tạo đơn đã giao: POST http://localhost:4000/api/v1/test/orders/delivered, header X-Test-Key: qa-secret-key, body {\"email\":\"customer02@shopqa.test\",\"paymentMethod\":\"COD\",\"items\":[{\"sku\":\"AC-003\",\"quantity\":2}],\"deliveredDaysAgo\":1}; lưu code vào {{code}}",
+      "Đăng nhập customer02@shopqa.test / Customer@123 bằng POST http://localhost:4000/api/v1/auth/login; lưu accessToken vào {{tokenC}}",
+      "Tạo yêu cầu trả AC-003 x1, lý do DEFECTIVE, cho đơn đó bằng {{tokenC}} (POST http://localhost:4000/api/v1/orders/{{code}}/returns); lưu code vào {{rt}}",
+      "Thêm ảnh postman/data/sample.png vào {{rt}}: POST http://localhost:4000/api/v1/returns/{{rt}}/photos, header Authorization: Bearer {{tokenC}}, form-data field photo; lưu url vào {{url}}",
+      "Đăng nhập customer03@shopqa.test / Customer@123; lưu accessToken vào {{tokenC3}}",
+      "Đăng nhập staff@shopqa.test / Staff@123 bằng POST http://localhost:4000/api/v1/auth/login; lưu accessToken vào {{tokenS}}",
+      "Tạo yêu cầu trả AC-003 x1, lý do DEFECTIVE, cho đơn đó bằng {{tokenC}} (POST http://localhost:4000/api/v1/orders/{{code}}/returns); lưu code vào {{rt2}}",
+      "Lấy tên file ảnh: docker exec shopqa-backend ls private; lưu vào {{file}}"
+    ],
+    "steps": [
+      "Gửi GET {{url}} nhưng thay mã {{rt}} bằng {{rt2}}, dùng {{tokenC}}",
+      "Mở http://localhost:4000/uploads/{{file}} và http://localhost:4000/private/{{file}}",
+      "Chạy curl --path-as-is http://localhost:4000/uploads/../private/{{file}}"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "HTTP 404, message \"Không tìm thấy ảnh\""
+      },
+      {
+        "step": 2,
+        "text": "Cả hai HTTP 404"
+      },
+      {
+        "step": 3,
+        "text": "HTTP 404"
+      }
+    ],
+    "id": "TC-RETP-008"
+  },
+  {
+    "module": "Ảnh kèm yêu cầu trả hàng",
+    "platform": "API",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Edge case",
+    "technique": "Đoán lỗi",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Senior",
+    "skills": "Race condition ở giới hạn số lượng",
+    "catchesBugs": [],
+    "title": "Yêu cầu chưa có ảnh - Gửi đồng thời 8 ảnh - Đúng 5 ảnh được lưu",
+    "req": "REQ-RET-16",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Tạo đơn đã giao: POST http://localhost:4000/api/v1/test/orders/delivered, header X-Test-Key: qa-secret-key, body {\"email\":\"customer02@shopqa.test\",\"paymentMethod\":\"COD\",\"items\":[{\"sku\":\"AC-003\",\"quantity\":2}],\"deliveredDaysAgo\":1}; lưu code vào {{code}}",
+      "Đăng nhập customer02@shopqa.test / Customer@123 bằng POST http://localhost:4000/api/v1/auth/login; lưu accessToken vào {{tokenC}}",
+      "Tạo yêu cầu trả AC-003 x1, lý do DEFECTIVE, cho đơn đó bằng {{tokenC}} (POST http://localhost:4000/api/v1/orders/{{code}}/returns); lưu code vào {{rt}}"
+    ],
+    "steps": [
+      "Từ thư mục gốc project chạy: for i in 1 2 3 4 5 6 7 8; do curl -s -o /dev/null -w \"%{http_code}\\n\" -H \"Authorization: Bearer {{tokenC}}\" -F photo=@postman/data/sample.png http://localhost:4000/api/v1/returns/{{rt}}/photos & done; wait",
+      "Gửi GET http://localhost:4000/api/v1/returns/{{rt}} bằng {{tokenC}}",
+      "Chạy docker exec shopqa-backend sh -c \"ls private | grep -c {{rt}}\""
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "5 lần 201 và 3 lần 422"
+      },
+      {
+        "step": 2,
+        "text": "photos có đúng 5 ảnh"
+      },
+      {
+        "step": 3,
+        "text": "Kết quả 5: không có file thừa của lần bị từ chối"
+      }
+    ],
+    "id": "TC-RETP-009"
+  },
+  {
+    "module": "Ảnh kèm yêu cầu trả hàng",
+    "platform": "API",
+    "data": "",
+    "priority": "Trung bình",
+    "testType": "Chức năng",
+    "scenarioType": "Negative",
+    "technique": "Bảng quyết định",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Lead",
+    "skills": "Thiết kế dữ liệu để tách từng điều kiện khi nhiều lỗi cùng lúc",
+    "catchesBugs": [],
+    "title": "File sai, yêu cầu của người khác, đã duyệt và đã đủ ảnh - Gửi kết hợp - Lỗi trả theo đúng thứ tự kiểm tra",
+    "req": "REQ-RET-16",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Tạo đơn đã giao: POST http://localhost:4000/api/v1/test/orders/delivered, header X-Test-Key: qa-secret-key, body {\"email\":\"customer02@shopqa.test\",\"paymentMethod\":\"COD\",\"items\":[{\"sku\":\"AC-003\",\"quantity\":2}],\"deliveredDaysAgo\":1}; lưu code vào {{code}}",
+      "Đăng nhập customer02@shopqa.test / Customer@123 bằng POST http://localhost:4000/api/v1/auth/login; lưu accessToken vào {{tokenC}}",
+      "Tạo yêu cầu trả AC-003 x1, lý do DEFECTIVE, cho đơn đó bằng {{tokenC}} (POST http://localhost:4000/api/v1/orders/{{code}}/returns); lưu code vào {{rt}}",
+      "Thêm ảnh postman/data/sample.png vào {{rt}}: POST http://localhost:4000/api/v1/returns/{{rt}}/photos, header Authorization: Bearer {{tokenC}}, form-data field photo; lưu url vào {{url}}",
+      "Đăng nhập customer03@shopqa.test / Customer@123; lưu accessToken vào {{tokenC3}}",
+      "Đăng nhập staff@shopqa.test / Staff@123 bằng POST http://localhost:4000/api/v1/auth/login; lưu accessToken vào {{tokenS}}",
+      "Thêm 4 ảnh nữa cho {{rt}} để đủ 5 ảnh, rồi duyệt {{rt}} bằng {{tokenS}} (POST http://localhost:4000/api/v1/admin/returns/{{rt}}/approve)"
+    ],
+    "steps": [
+      "Gửi POST /returns/{{rt}}/photos bằng {{tokenC3}}, field photo = fake-image.png",
+      "Gửi bằng {{tokenC3}}, field photo = sample.png",
+      "Gửi bằng {{tokenC}}, field photo = sample.png"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "HTTP 400 INVALID_FILE (file kiểm tra trước chủ yêu cầu)"
+      },
+      {
+        "step": 2,
+        "text": "HTTP 404 NOT_FOUND (chủ yêu cầu kiểm tra trước trạng thái)"
+      },
+      {
+        "step": 3,
+        "text": "HTTP 409 INVALID_RETURN_TRANSITION (trạng thái kiểm tra trước số ảnh)"
+      }
+    ],
+    "id": "TC-RETP-010"
+  }
+]

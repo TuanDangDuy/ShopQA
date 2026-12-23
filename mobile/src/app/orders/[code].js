@@ -1,17 +1,20 @@
-import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useCallback, useEffect, useState } from 'react';
+import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { errorText } from '../../api';
+import { DetailState } from '../../components/DetailState';
 import { Dialog } from '../../components/Dialog';
 import { LinkButton, Message, TextField } from '../../components/form';
 import { LoginPrompt } from '../../components/LoginPrompt';
-import { OrderStatusBadge } from '../../components/OrderStatusBadge';
+import { OrderStatusBadge, ReturnStatusBadge } from '../../components/StatusBadge';
 import { Button, Card, Row, SummaryRow } from '../../components/ui';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
+import { useDetail } from '../../hooks/useDetail';
 import { useSubmit } from '../../hooks/useSubmit';
 import { cancelOrder, DELIVERY_LABELS, fetchOrder, fetchPaymentDeadline, fullAddress, ORDER_STATUS_LABELS, PAYMENT_LABELS } from '../../orders';
+import { fetchReturnInfo } from '../../returns';
 import { colors } from '../../theme';
 import { formatDateTime, formatVnd } from '../../utils/format';
 import { validators } from '../../utils/validators';
@@ -87,65 +90,24 @@ function PaymentDeadline({ order }) {
 function Detail({ code }) {
   const router = useRouter();
   const { bottom } = useSafeAreaInsets();
-  const [order, setOrder] = useState(null);
-  const [error, setError] = useState(null);
-  const [refreshing, setRefreshing] = useState(false);
+  const detail = useDetail(useCallback(() => fetchOrder(code), [code]));
+  const { data: order, error, refreshing, show, load, reload } = detail;
   const [cancelling, setCancelling] = useState(false);
-  const latest = useRef(0); // lần tải cũ về muộn không được ghi đè kết quả mới
-
-  const show = useCallback((next) => {
-    latest.current++;
-    setOrder(next);
-    setError(null);
-  }, []);
-
-  const load = useCallback(async () => {
-    const seq = ++latest.current;
-    try {
-      const next = await fetchOrder(code);
-      if (seq === latest.current) show(next);
-      return next;
-    } catch (err) {
-      if (seq === latest.current) {
-        if (err.status === 404) setOrder(null);
-        setError(err);
-      }
-      return null;
-    }
-  }, [code, show]);
-
-  useFocusEffect(
-    useCallback(() => {
-      load();
-    }, [load])
-  );
-
   const payment = usePaymentResult(load);
-
-  const reload = async () => {
-    setRefreshing(true);
-    await load();
-    setRefreshing(false);
-  };
+  const returns = useReturnInfo(order);
 
   if (!order) {
-    if (!error || refreshing) return <ActivityIndicator testID="order-loading" size="large" color={colors.primary} style={styles.screen} />;
-    const notFound = error.status === 404;
     return (
-      <View testID={notFound ? 'not-found-page' : 'order-error-page'} style={[styles.screen, styles.state]}>
-        {notFound ? <Text style={styles.title}>Không tìm thấy đơn hàng</Text> : <Message testID="order-error">{errorText(error)}</Message>}
-        {notFound ? (
-          <Button testID="not-found-orders" title="Xem đơn hàng của tôi" onPress={() => router.dismissTo('/orders')} />
-        ) : (
-          <Button testID="order-retry" title="Thử lại" onPress={reload} />
-        )}
-      </View>
+      <DetailState name="order" detail={detail} notFoundText="Không tìm thấy đơn hàng">
+        <Button testID="not-found-orders" title="Xem đơn hàng của tôi" onPress={() => router.dismissTo('/orders')} />
+      </DetailState>
     );
   }
 
   const banner = paymentBanner(order, payment);
   const canPay = order.allowedActions.includes('PAY');
   const canCancel = order.allowedActions.includes('CANCEL');
+  const canReturn = !!returns.info?.canReturn;
   const payNow = () => {
     payment.clear();
     router.navigate(`/pay/${code}`);
@@ -167,12 +129,14 @@ function Detail({ code }) {
         <Items items={order.items} onOpen={(id) => router.navigate(`/products/${id}`)} />
         <Delivery order={order} />
         <Amounts order={order} />
+        <Returns {...returns} onOpen={(returnCode) => router.navigate(`/returns/${returnCode}`)} />
         <Timeline timeline={order.timeline} />
       </ScrollView>
-      {(canPay || canCancel) && (
+      {(canPay || canCancel || canReturn) && (
         <View style={[styles.footer, { paddingBottom: 12 + bottom }]}>
           {canPay && <Button testID="pay-now" title="Thanh toán ngay" disabled={payment.waiting} onPress={payNow} />}
           {canCancel && <Button testID="cancel-order" title="Hủy đơn" variant="danger" onPress={() => setCancelling(true)} />}
+          {canReturn && <Button testID="return-request" title="Yêu cầu trả hàng" onPress={() => router.navigate({ pathname: '/return-new', params: { order: code } })} />}
         </View>
       )}
       {cancelling && <CancelDialog code={code} onCancelled={(next) => { payment.clear(); show(next); }} onRejected={load} onClose={() => setCancelling(false)} />}
@@ -223,6 +187,45 @@ function Amounts({ order }) {
         <Text testID="summary-total" style={styles.total}>{formatVnd(total.amount)}</Text>
       </View>
       {vat && <SummaryRow label="Trong đó VAT đã gồm" testID="order-vat-amount" value={formatVnd(vat.amount)} />}
+    </Card>
+  );
+}
+
+/** Thông tin trả hàng của đơn Đã giao, lấy lại mỗi khi đơn được tải lại (REQ-MOB-58) */
+function useReturnInfo(order) {
+  const [result, setResult] = useState({});
+  useEffect(() => {
+    if (order?.status !== 'DELIVERED') return undefined;
+    let stale = false;
+    fetchReturnInfo(order.code)
+      .then((info) => !stale && setResult({ info }))
+      .catch((error) => !stale && setResult((r) => ({ ...r, error })));
+    return () => {
+      stale = true;
+    };
+  }, [order]);
+  return order?.status === 'DELIVERED' ? result : {};
+}
+
+function Returns({ info, error, onOpen }) {
+  if (error) return <Message testID="order-returns-error">{`Không tải được thông tin trả hàng. ${errorText(error)}`}</Message>;
+  if (!info) return null;
+  const { refundedAmount, returns, canReturn, returnDeadline } = info;
+  return (
+    <Card testID="order-returns">
+      <Text accessibilityRole="header" style={styles.heading}>Trả hàng</Text>
+      {refundedAmount > 0 && <SummaryRow label="Đã hoàn tiền" testID="order-refunded" value={formatVnd(refundedAmount)} />}
+      {returns.map((r) => (
+        <Pressable key={r.code} testID="order-return-item" accessibilityRole="button" onPress={() => onOpen(r.code)} style={styles.returnRow}>
+          <Text testID="order-return-code" style={styles.itemName}>{r.code}</Text>
+          <ReturnStatusBadge status={r.status} />
+        </Pressable>
+      ))}
+      {canReturn ? (
+        <Text testID="return-deadline" style={styles.muted}>{`Hạn trả hàng: ${formatDateTime(returnDeadline)}`}</Text>
+      ) : (
+        <Text testID="return-unavailable" style={styles.muted}>{`Không thể yêu cầu trả hàng (đã hết hạn ${formatDateTime(returnDeadline)} hoặc đã trả hết sản phẩm).`}</Text>
+      )}
     </Card>
   );
 }
@@ -297,13 +300,13 @@ function CancelDialog({ code, onCancelled, onRejected, onClose }) {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
-  state: { justifyContent: 'center', padding: 24, gap: 16 },
   content: { padding: 16, gap: 12 },
   head: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   title: { fontSize: 20, fontWeight: '600', color: colors.text },
   heading: { fontSize: 17, fontWeight: '600', color: colors.text },
   item: { gap: 2 },
   itemName: { fontSize: 15, fontWeight: '500', color: colors.primary },
+  returnRow: { minHeight: 44, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   itemRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12 },
   text: { fontSize: 15, color: colors.text },
   bold: { fontSize: 15, fontWeight: '600', color: colors.text },
