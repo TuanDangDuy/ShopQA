@@ -19,6 +19,9 @@ function resolveApiUrl() {
   return `http://${Platform.OS === 'android' ? '10.0.2.2' : 'localhost'}:${API_PORT}`;
 }
 
+/** Địa chỉ trang do máy chủ trả về dùng localhost, điện thoại phải gọi qua địa chỉ của máy tính */
+export const onApiHost = (url) => url.replace(/^https?:\/\/[^/]+/, config.apiUrl);
+
 export const config = {
   apiUrl: resolveApiUrl(),
   requestTimeoutMs: 15000,

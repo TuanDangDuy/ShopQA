@@ -2,6 +2,7 @@ import { useRouter } from 'expo-router';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { apiV1 } from '../api';
+import { onApiHost } from '../config';
 import { getSession, loadSession, onSessionChange, onSessionExpired, setSession, updateUser } from '../session';
 import { colors } from '../theme';
 
@@ -16,6 +17,11 @@ async function finishLogin(data) {
 }
 
 const login = async (email, password) => finishLogin(await apiV1('/auth/login', { method: 'POST', body: { email, password } }));
+
+/** Địa chỉ trang đồng ý của MockGoogle (REQ-MFA-09) */
+const googleUrl = async () => onApiHost((await apiV1('/auth/oauth/google/url')).url);
+
+const loginWithGoogle = async ({ code, state }) => finishLogin(await apiV1('/auth/oauth/google/callback', { method: 'POST', body: { code, state } }));
 
 const verifyTwoFactor = async (challengeToken, input) =>
   finishLogin(await apiV1('/auth/2fa/verify', { method: 'POST', body: { challengeToken, ...input } }));
@@ -50,7 +56,7 @@ export function AuthProvider({ children }) {
     [router]
   );
 
-  const value = useMemo(() => ({ user, notice, setNotice, clearNotice, login, verifyTwoFactor, logout }), [user, notice, clearNotice]);
+  const value = useMemo(() => ({ user, notice, setNotice, clearNotice, login, googleUrl, loginWithGoogle, verifyTwoFactor, logout }), [user, notice, clearNotice]);
 
   if (!ready) {
     return (

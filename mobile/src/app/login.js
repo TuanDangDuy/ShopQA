@@ -2,6 +2,7 @@ import { Stack, useNavigation, useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { BackHandler, StyleSheet, Text } from 'react-native';
 import { DismissTo } from '../components/DismissTo';
+import { GoogleStep } from '../components/GoogleStep';
 import { FormScreen, LinkButton, Message, PasswordField, TextField } from '../components/form';
 import { Button } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
@@ -15,9 +16,10 @@ const CHALLENGE_ENDED = ['TWO_FACTOR_LOCKED', 'INVALID_CHALLENGE', 'ACCOUNT_BLOC
 export default function Login() {
   const router = useRouter();
   const navigation = useNavigation();
-  const { user, notice, clearNotice } = useAuth();
+  const { user, notice, clearNotice, loginWithGoogle } = useAuth();
   const [alreadyLoggedIn] = useState(!!user);
   const [challengeToken, setChallengeToken] = useState(null);
+  const [googleUrl, setGoogleUrl] = useState(null);
   const [error, setError] = useState('');
   const [email, setEmail] = useState('');
 
@@ -32,10 +34,21 @@ export default function Login() {
   };
   const backToPassword = (message = '') => {
     setChallengeToken(null);
+    setGoogleUrl(null);
     setError(message);
+  };
+  const finishGoogle = async (params) => {
+    try {
+      const result = await loginWithGoogle(params);
+      if (result.twoFactorRequired) setChallengeToken(result.challengeToken);
+      else done();
+    } catch (err) {
+      backToPassword(err.message);
+    }
   };
 
   if (challengeToken) return <TwoFactorStep challengeToken={challengeToken} onDone={done} onBack={backToPassword} />;
+  if (googleUrl) return <GoogleStep url={googleUrl} onAllow={finishGoogle} onBack={backToPassword} />;
   return (
     <PasswordStep
       email={email}
@@ -47,14 +60,15 @@ export default function Login() {
       }}
       notice={notice}
       onChallenge={setChallengeToken}
+      onGoogle={setGoogleUrl}
       onDone={done}
     />
   );
 }
 
-function PasswordStep({ email, setEmail, error, setError, notice, onChallenge, onDone }) {
+function PasswordStep({ email, setEmail, error, setError, notice, onChallenge, onGoogle, onDone }) {
   const router = useRouter();
-  const { login } = useAuth();
+  const { login, googleUrl } = useAuth();
   const { busy, submit } = useSubmit();
   const passwordRef = useRef(null);
   const [password, setPassword] = useState('');
@@ -70,6 +84,17 @@ function PasswordStep({ email, setEmail, error, setError, notice, onChallenge, o
         const result = await login(email, typed);
         if (result.twoFactorRequired) onChallenge(result.challengeToken);
         else onDone();
+      } catch (err) {
+        setError(err.message);
+      }
+    });
+
+  const onGooglePress = () =>
+    submit(async () => {
+      setError('');
+      setErrors({});
+      try {
+        onGoogle(await googleUrl());
       } catch (err) {
         setError(err.message);
       }
@@ -104,6 +129,7 @@ function PasswordStep({ email, setEmail, error, setError, notice, onChallenge, o
         onSubmitText={onSubmit}
       />
       <Button testID="login-submit" title={busy ? 'Đang đăng nhập...' : 'Đăng nhập'} onPress={() => onSubmit()} disabled={busy} />
+      <Button testID="login-google" title="Đăng nhập bằng Google" variant="outline" onPress={onGooglePress} disabled={busy} />
       <LinkButton testID="forgot-password-link" title="Quên mật khẩu?" onPress={() => router.navigate('/forgot-password')} />
       <LinkButton testID="register-link" title="Tạo tài khoản mới" onPress={() => router.navigate('/register')} />
     </FormScreen>
