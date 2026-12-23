@@ -274,6 +274,7 @@ Cách luyện: chạy bộ test case khi lỗi tắt (mọi case Đạt) → b�
 | [docs/PRACTICE_GUIDE.md](docs/PRACTICE_GUIDE.md) | Lộ trình luyện test theo từng tính năng: nên làm case nào, case nào đáng thử |
 | [docs/ADVANCED_ANSWERS.md](docs/ADVANCED_ANSWERS.md) | Lời giải 24 case đề mở ở sheet "18. Thử thách nâng cao" (đừng mở sớm) |
 | [docs/API_V2_PRACTICE.md](docs/API_V2_PRACTICE.md) | Lộ trình luyện test API v2 |
+| [docs/WEBSOCKET_PRACTICE.md](docs/WEBSOCKET_PRACTICE.md) | Lộ trình luyện test WebSocket, công cụ và client mẫu |
 | [docs/POSTMAN_GUIDE.md](docs/POSTMAN_GUIDE.md) | Hướng dẫn và bài tập Postman / newman |
 | [docs/sql/](docs/sql/) | Bài tập SQL từ dễ tới khó, đáp án, script kiểm tra sức khỏe dữ liệu |
 | [docs/BUGS_ANSWER_KEY.md](docs/BUGS_ANSWER_KEY.md) | Đáp án 64 lỗi cố ý (đừng mở sớm) |

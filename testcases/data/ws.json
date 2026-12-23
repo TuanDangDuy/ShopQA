@@ -1,0 +1,1439 @@
+[
+  {
+    "id": "TC-WS-001",
+    "title": "Token khách còn hạn - Mở kết nối WebSocket - Nhận tin welcome đúng người, đúng vai trò",
+    "module": "Realtime (WebSocket)",
+    "req": "REQ-NTF-03, REQ-NTF-06",
+    "platform": "API",
+    "preconditions": [
+      "Khách mới đã xác thực email: POST http://localhost:4000/api/v1/test/users, header X-Test-Key: qa-secret-key, body {\"email\":\"ws.{{$timestamp}}@shopqa.test\",\"fullName\":\"Trần Thị Bình\"}; lưu accessToken vào {{token}}",
+      "Công cụ mở WebSocket: Postman (New > WebSocket) hoặc lệnh npx -y wscat -c \"<địa chỉ>\""
+    ],
+    "steps": [
+      "Gọi GET http://localhost:4000/api/v1/users/me, header Authorization: Bearer {{token}}; ghi lại id",
+      "Mở kết nối tới ws://localhost:4000/ws?token={{token}}"
+    ],
+    "data": "",
+    "expected": [
+      {
+        "step": 2,
+        "text": "Kết nối mở; tin đầu tiên là {\"type\":\"welcome\",\"data\":{\"userId\":<id ở bước 1>,\"role\":\"customer\"}}; không có tin nào khác"
+      }
+    ],
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Phân vùng tương đương",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Smoke, Regression",
+    "noAutoReason": "",
+    "notes": "Postman: nhập địa chỉ rồi chọn \"Connect\".",
+    "level": "Junior",
+    "skills": "Mở kết nối đầu tiên bằng Postman hoặc wscat",
+    "catchesBugs": []
+  },
+  {
+    "id": "TC-WS-002",
+    "title": "Kết nối đang mở - Gửi ping 3 lần - Mỗi lần nhận đúng 1 pong có thời gian của máy chủ",
+    "module": "Realtime (WebSocket)",
+    "req": "REQ-NTF-04, REQ-NTF-06",
+    "platform": "API",
+    "preconditions": [
+      "Khách mới đã xác thực email: POST http://localhost:4000/api/v1/test/users, header X-Test-Key: qa-secret-key, body {\"email\":\"ws.{{$timestamp}}@shopqa.test\",\"fullName\":\"Trần Thị Bình\"}; lưu accessToken vào {{token}}",
+      "Công cụ mở WebSocket: Postman (New > WebSocket) hoặc lệnh npx -y wscat -c \"<địa chỉ>\"",
+      "Kết nối A đang mở tới ws://localhost:4000/ws?token={{token}} và đã nhận tin welcome"
+    ],
+    "steps": [
+      "Trên A: gửi {\"type\":\"ping\"}",
+      "Gửi thêm 2 lần nữa, mỗi lần cách nhau khoảng 2 giây"
+    ],
+    "data": "",
+    "expected": [
+      {
+        "step": 1,
+        "text": "A nhận {\"type\":\"pong\",\"data\":{\"time\":\"<thời gian>\"}}; time theo giờ UTC, dạng 2026-12-23T08:30:00.000Z, lệch giờ máy bạn không quá vài giây sau khi đổi sang UTC+7"
+      },
+      {
+        "step": 2,
+        "text": "Nhận thêm đúng 2 pong; time tăng dần; kết nối vẫn mở"
+      }
+    ],
+    "priority": "Trung bình",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Phân vùng tương đương",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Junior",
+    "skills": "Gửi và đọc tin; đổi giờ UTC",
+    "catchesBugs": []
+  },
+  {
+    "id": "TC-WS-003",
+    "title": "Khách đang kết nối - Đặt đơn COD - Nhận 1 tin notification khớp với API danh sách thông báo",
+    "module": "Realtime (WebSocket)",
+    "req": "REQ-NTF-08, REQ-NTF-01",
+    "platform": "API",
+    "preconditions": [
+      "Khách mới đã xác thực email: POST http://localhost:4000/api/v1/test/users, header X-Test-Key: qa-secret-key, body {\"email\":\"ws.{{$timestamp}}@shopqa.test\",\"fullName\":\"Trần Thị Bình\"}; lưu accessToken vào {{token}}",
+      "Khách đó có địa chỉ: POST http://localhost:4000/api/v1/addresses, header Authorization: Bearer {{token}}, body {\"receiverName\":\"Trần Thị Bình\",\"phone\":\"0912345678\",\"street\":\"12 Lê Lợi\",\"ward\":\"Phường Bến Nghé\",\"district\":\"Quận 1\",\"city\":\"TP. Hồ Chí Minh\"}; lưu id vào {{addressId}}",
+      "Công cụ mở WebSocket: Postman (New > WebSocket) hoặc lệnh npx -y wscat -c \"<địa chỉ>\"",
+      "Kết nối A đang mở tới ws://localhost:4000/ws?token={{token}} và đã nhận tin welcome"
+    ],
+    "steps": [
+      "Gọi POST http://localhost:4000/api/v1/cart/items, header Authorization: Bearer {{token}}, body {\"productId\":14,\"quantity\":1} (AC-003, 99.000 ₫)",
+      "Gọi POST http://localhost:4000/api/v1/orders, header Authorization: Bearer {{token}}, body {\"addressId\":{{addressId}},\"paymentMethod\":\"COD\"}; lưu code vào {{code}}",
+      "Gọi GET http://localhost:4000/api/v1/notifications, header Authorization: Bearer {{token}}"
+    ],
+    "data": "",
+    "expected": [
+      {
+        "step": 1,
+        "text": "A không nhận tin nào"
+      },
+      {
+        "step": 2,
+        "text": "A nhận đúng 1 tin type \"notification\"; data.type \"ORDER_PLACED\", title \"Đặt hàng thành công {{code}}\", body \"Tổng thanh toán 129.000 ₫.\", data.data.orderCode là {{code}}, read false"
+      },
+      {
+        "step": 3,
+        "text": "items[0] giống hệt phần data của tin ở bước 2; unreadCount = 1"
+      }
+    ],
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Phân vùng tương đương",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Smoke, Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Junior",
+    "skills": "Đối chiếu tin realtime với REST API",
+    "catchesBugs": []
+  },
+  {
+    "id": "TC-WS-004",
+    "title": "Khách đang kết nối - Shop chuyển đơn sang Đang giao - Nhận order.updated và notification",
+    "module": "Realtime (WebSocket)",
+    "req": "REQ-NTF-04, REQ-NTF-08",
+    "platform": "API",
+    "preconditions": [
+      "Khách mới đã xác thực email: POST http://localhost:4000/api/v1/test/users, header X-Test-Key: qa-secret-key, body {\"email\":\"ws.{{$timestamp}}@shopqa.test\",\"fullName\":\"Trần Thị Bình\"}; lưu accessToken vào {{token}}",
+      "Khách đó có địa chỉ: POST http://localhost:4000/api/v1/addresses, header Authorization: Bearer {{token}}, body {\"receiverName\":\"Trần Thị Bình\",\"phone\":\"0912345678\",\"street\":\"12 Lê Lợi\",\"ward\":\"Phường Bến Nghé\",\"district\":\"Quận 1\",\"city\":\"TP. Hồ Chí Minh\"}; lưu id vào {{addressId}}",
+      "Token admin: POST http://localhost:4000/api/v1/auth/login, body {\"email\":\"admin@shopqa.test\",\"password\":\"Admin@123\"}; lưu accessToken vào {{adminToken}}",
+      "Khách có 1 đơn COD: POST http://localhost:4000/api/v1/cart/items, header Authorization: Bearer {{token}}, body {\"productId\":14,\"quantity\":1} (AC-003, 99.000 ₫); rồi POST http://localhost:4000/api/v1/orders, header Authorization: Bearer {{token}}, body {\"addressId\":{{addressId}},\"paymentMethod\":\"COD\"}; lưu code vào {{code}}",
+      "Công cụ mở WebSocket: Postman (New > WebSocket) hoặc lệnh npx -y wscat -c \"<địa chỉ>\"",
+      "Kết nối A đang mở tới ws://localhost:4000/ws?token={{token}} và đã nhận tin welcome"
+    ],
+    "steps": [
+      "Gọi PATCH http://localhost:4000/api/v1/admin/orders/{{code}}/status, header Authorization: Bearer {{adminToken}}, body {\"status\":\"SHIPPING\"}"
+    ],
+    "data": "",
+    "expected": [
+      {
+        "step": 1,
+        "text": "A nhận đúng 2 tin: {\"type\":\"order.updated\",\"data\":{\"orderCode\":\"{{code}}\",\"status\":\"SHIPPING\",\"statusLabel\":\"Đang giao\"}} và notification có data.type \"ORDER_STATUS\", title \"Đơn hàng {{code}} đang được giao\""
+      }
+    ],
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Chuyển trạng thái",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Smoke, Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Junior",
+    "skills": "Phân biệt hai loại tin của một sự kiện",
+    "catchesBugs": []
+  },
+  {
+    "id": "TC-WS-005",
+    "title": "Khách đăng nhập trên website - Mở DevTools và đặt đơn COD - Xem được tin WebSocket của chính trang web",
+    "module": "Realtime (WebSocket)",
+    "req": "REQ-NTF-03, REQ-NTF-02",
+    "platform": "Web",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Đã đăng nhập customer04@shopqa.test / Customer@123 tại http://localhost:3000/login; giỏ có 1 \"Cáp USB-C bện dù 1m\""
+    ],
+    "steps": [
+      "Mở DevTools > Network, chọn bộ lọc \"WS\" (hoặc \"Socket\"), rồi tải lại trang",
+      "Chọn dòng ws?token=…, mở tab \"Messages\"",
+      "Đặt đơn COD trên website, giữ DevTools đang mở"
+    ],
+    "data": "",
+    "expected": [
+      {
+        "step": 1,
+        "text": "Có 1 kết nối /ws, status 101"
+      },
+      {
+        "step": 2,
+        "text": "Có tin welcome với role \"customer\""
+      },
+      {
+        "step": 3,
+        "text": "Có thêm 1 tin notification \"ORDER_PLACED\"; cùng lúc website hiện toast \"Đặt hàng thành công <mã đơn>\" và số trên chuông tăng 1"
+      }
+    ],
+    "priority": "Trung bình",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Use case",
+    "automation": "Cần tự động hóa",
+    "layer": "E2E",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Junior",
+    "skills": "DevTools Network > WS; nối tin với thay đổi trên giao diện",
+    "catchesBugs": []
+  },
+  {
+    "id": "TC-WS-006",
+    "title": "Kết nối đang mở - Client chủ động đóng rồi mở lại - Đóng được, kết nối mới nhận welcome",
+    "module": "Realtime (WebSocket)",
+    "req": "REQ-NTF-06",
+    "platform": "API",
+    "preconditions": [
+      "Khách mới đã xác thực email: POST http://localhost:4000/api/v1/test/users, header X-Test-Key: qa-secret-key, body {\"email\":\"ws.{{$timestamp}}@shopqa.test\",\"fullName\":\"Trần Thị Bình\"}; lưu accessToken vào {{token}}",
+      "Công cụ mở WebSocket: Postman (New > WebSocket) hoặc lệnh npx -y wscat -c \"<địa chỉ>\"",
+      "Kết nối A đang mở tới ws://localhost:4000/ws?token={{token}} và đã nhận tin welcome"
+    ],
+    "steps": [
+      "Đóng kết nối A (Postman: \"Disconnect\"; wscat: Ctrl+C)",
+      "Mở lại kết nối tới ws://localhost:4000/ws?token={{token}}",
+      "Gửi {\"type\":\"ping\"}"
+    ],
+    "data": "",
+    "expected": [
+      {
+        "step": 2,
+        "text": "Kết nối mới mở được bằng token cũ và nhận welcome"
+      },
+      {
+        "step": 3,
+        "text": "Nhận pong"
+      }
+    ],
+    "priority": "Trung bình",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Chuyển trạng thái",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Junior",
+    "skills": "Vòng đời kết nối",
+    "catchesBugs": []
+  },
+  {
+    "id": "TC-WS-007",
+    "title": "Địa chỉ WebSocket sai đường dẫn - Mở kết nối - Bị từ chối ở bước bắt tay với HTTP 400",
+    "module": "Realtime (WebSocket)",
+    "req": "REQ-NTF-06",
+    "platform": "API",
+    "preconditions": [
+      "Khách mới đã xác thực email: POST http://localhost:4000/api/v1/test/users, header X-Test-Key: qa-secret-key, body {\"email\":\"ws.{{$timestamp}}@shopqa.test\",\"fullName\":\"Trần Thị Bình\"}; lưu accessToken vào {{token}}",
+      "Công cụ mở WebSocket: Postman (New > WebSocket) hoặc lệnh npx -y wscat -c \"<địa chỉ>\""
+    ],
+    "steps": [
+      "Mở kết nối tới địa chỉ ở Bộ 1",
+      "Lặp lại bước 1 với Bộ 2, Bộ 3"
+    ],
+    "data": "Bộ 1: ws://localhost:4000/wsx?token={{token}}; Bộ 2: ws://localhost:4000/ws/?token={{token}}; Bộ 3: ws://localhost:4000/api/v1/ws?token={{token}}",
+    "expected": [
+      {
+        "step": 1,
+        "text": "Không mở được kết nối; công cụ báo máy chủ trả HTTP 400 (wscat: \"Unexpected server response: 400\"); không có close code 44xx, không có welcome"
+      },
+      {
+        "step": 2,
+        "text": "Cả 3 bộ cho cùng kết quả"
+      }
+    ],
+    "priority": "Trung bình",
+    "testType": "Chức năng",
+    "scenarioType": "Negative",
+    "technique": "Phân vùng tương đương",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Mid",
+    "skills": "Phân biệt lỗi bắt tay (HTTP) và lỗi sau khi mở (close code)",
+    "catchesBugs": []
+  },
+  {
+    "id": "TC-WS-008",
+    "title": "Token đúng nhưng gửi sai chỗ hoặc sai loại - Mở kết nối - Bị đóng với mã 4401",
+    "module": "Realtime (WebSocket)",
+    "req": "REQ-NTF-03, REQ-NTF-06, REQ-NTF-07",
+    "platform": "API",
+    "preconditions": [
+      "Khách mới đã xác thực email: POST http://localhost:4000/api/v1/test/users, header X-Test-Key: qa-secret-key, body {\"email\":\"ws.{{$timestamp}}@shopqa.test\",\"fullName\":\"Trần Thị Bình\"}; lưu accessToken vào {{token}}, refreshToken vào {{refreshToken}}",
+      "Công cụ mở WebSocket: Postman (New > WebSocket) hoặc lệnh npx -y wscat -c \"<địa chỉ>\""
+    ],
+    "steps": [
+      "Mở kết nối theo Bộ 1, quan sát tin nhận được và mã đóng",
+      "Lặp lại bước 1 với Bộ 2, 3, 4"
+    ],
+    "data": "Bộ 1: ws://localhost:4000/ws kèm header Authorization: Bearer {{token}}; Bộ 2: ws://localhost:4000/ws?Token={{token}} (chữ T hoa); Bộ 3: ws://localhost:4000/ws?token=Bearer%20{{token}}; Bộ 4: ws://localhost:4000/ws?token={{refreshToken}}",
+    "expected": [
+      {
+        "step": 1,
+        "text": "Kết nối bị đóng với mã 4401, reason \"Unauthorized\"; không có welcome"
+      },
+      {
+        "step": 2,
+        "text": "Cả 4 bộ cho cùng kết quả"
+      }
+    ],
+    "priority": "Cao",
+    "testType": "Bảo mật",
+    "scenarioType": "Negative",
+    "technique": "Phân vùng tương đương",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "Token sai, thiếu, hết hạn: xem TC-NTF-006.",
+    "level": "Mid",
+    "skills": "Xác thực kết nối; phân biệt access token và refresh token",
+    "catchesBugs": []
+  },
+  {
+    "id": "TC-WS-009",
+    "title": "Tin không phải JSON - Gửi lên máy chủ - Nhận error, kết nối vẫn dùng được",
+    "module": "Realtime (WebSocket)",
+    "req": "REQ-NTF-06",
+    "platform": "API",
+    "preconditions": [
+      "Khách mới đã xác thực email: POST http://localhost:4000/api/v1/test/users, header X-Test-Key: qa-secret-key, body {\"email\":\"ws.{{$timestamp}}@shopqa.test\",\"fullName\":\"Trần Thị Bình\"}; lưu accessToken vào {{token}}",
+      "Công cụ mở WebSocket: Postman (New > WebSocket) hoặc lệnh npx -y wscat -c \"<địa chỉ>\"",
+      "Kết nối A đang mở tới ws://localhost:4000/ws?token={{token}} và đã nhận tin welcome"
+    ],
+    "steps": [
+      "Gửi tin ở Bộ 1",
+      "Lặp lại với Bộ 2, 3",
+      "Gửi {\"type\":\"ping\"}"
+    ],
+    "data": "Bộ 1: ping; Bộ 2: {\"type\":\"ping\" (thiếu dấu ngoặc đóng); Bộ 3: {'type':'ping'} (nháy đơn)",
+    "expected": [
+      {
+        "step": 1,
+        "text": "Nhận {\"type\":\"error\",\"data\":{\"message\":\"Tin nhắn phải là JSON\"}}"
+      },
+      {
+        "step": 2,
+        "text": "Mỗi bộ nhận đúng 1 tin error như bước 1"
+      },
+      {
+        "step": 3,
+        "text": "Nhận pong; kết nối chưa từng bị đóng"
+      }
+    ],
+    "priority": "Trung bình",
+    "testType": "Chức năng",
+    "scenarioType": "Negative",
+    "technique": "Phân vùng tương đương",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Mid",
+    "skills": "Dữ liệu sai cú pháp",
+    "catchesBugs": []
+  },
+  {
+    "id": "TC-WS-010",
+    "title": "Tin là JSON nhưng type không được hỗ trợ - Gửi lên máy chủ - Nhận error nêu type đã gửi",
+    "module": "Realtime (WebSocket)",
+    "req": "REQ-NTF-06",
+    "platform": "API",
+    "preconditions": [
+      "Khách mới đã xác thực email: POST http://localhost:4000/api/v1/test/users, header X-Test-Key: qa-secret-key, body {\"email\":\"ws.{{$timestamp}}@shopqa.test\",\"fullName\":\"Trần Thị Bình\"}; lưu accessToken vào {{token}}",
+      "Công cụ mở WebSocket: Postman (New > WebSocket) hoặc lệnh npx -y wscat -c \"<địa chỉ>\"",
+      "Kết nối A đang mở tới ws://localhost:4000/ws?token={{token}} và đã nhận tin welcome"
+    ],
+    "steps": [
+      "Gửi tin ở Bộ 1",
+      "Lặp lại với Bộ 2 đến Bộ 5",
+      "Gửi {\"type\":\"ping\"}"
+    ],
+    "data": "Bộ 1: {\"type\":\"PING\"}; Bộ 2: {\"type\":\" ping \"} (có khoảng trắng hai đầu); Bộ 3: {}; Bộ 4: []; Bộ 5: 123",
+    "expected": [
+      {
+        "step": 1,
+        "text": "Nhận {\"type\":\"error\",\"data\":{\"message\":\"Không hỗ trợ type \\\"PING\\\"\"}}"
+      },
+      {
+        "step": 2,
+        "text": "Bộ 2: Không hỗ trợ type \" ping \"; Bộ 3, 4, 5: Không hỗ trợ type \"undefined\""
+      },
+      {
+        "step": 3,
+        "text": "Nhận pong; kết nối chưa từng bị đóng"
+      }
+    ],
+    "priority": "Trung bình",
+    "testType": "Chức năng",
+    "scenarioType": "Negative",
+    "technique": "Phân vùng tương đương",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Mid",
+    "skills": "JSON hợp lệ khác với tin hợp lệ",
+    "catchesBugs": []
+  },
+  {
+    "id": "TC-WS-011",
+    "title": "Khách gửi JSON null - Quan sát kết nối của mình, của khách khác và API - Chỉ nhận error, máy chủ vẫn chạy",
+    "module": "Realtime (WebSocket)",
+    "req": "REQ-NTF-06",
+    "platform": "API",
+    "preconditions": [
+      "Khách mới đã xác thực email: POST http://localhost:4000/api/v1/test/users, header X-Test-Key: qa-secret-key, body {\"email\":\"ws.{{$timestamp}}@shopqa.test\",\"fullName\":\"Trần Thị Bình\"}; lưu accessToken vào {{token}}",
+      "Khách thứ hai đã xác thực email: POST http://localhost:4000/api/v1/test/users, header X-Test-Key: qa-secret-key, body {\"email\":\"ws2.{{$timestamp}}@shopqa.test\",\"fullName\":\"Trần Thị Bình\"}; lưu accessToken vào {{token2}}",
+      "Công cụ mở WebSocket: Postman (New > WebSocket) hoặc lệnh npx -y wscat -c \"<địa chỉ>\"",
+      "Kết nối A đang mở tới ws://localhost:4000/ws?token={{token}} và đã nhận tin welcome",
+      "Kết nối B đang mở tới ws://localhost:4000/ws?token={{token2}} và đã nhận tin welcome (khách thứ hai)"
+    ],
+    "steps": [
+      "Trên A: gửi null (4 ký tự, không có dấu nháy)",
+      "Trên A và B: gửi {\"type\":\"ping\"}",
+      "Gọi GET http://localhost:4000/api/v1/health"
+    ],
+    "data": "",
+    "expected": [
+      {
+        "step": 1,
+        "text": "A nhận {\"type\":\"error\",\"data\":{\"message\":\"Không hỗ trợ type \\\"undefined\\\"\"}}"
+      },
+      {
+        "step": 2,
+        "text": "A và B đều nhận pong, không kết nối nào bị đóng"
+      },
+      {
+        "step": 3,
+        "text": "HTTP 200"
+      }
+    ],
+    "priority": "Cao",
+    "testType": "Bảo mật",
+    "scenarioType": "Edge case",
+    "technique": "Đoán lỗi",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "Lỗi thật từng có ở bản trước 23/12/2026: tin này làm backend dừng hẳn.",
+    "level": "Mid",
+    "skills": "Một tin lạ có thể làm sập cả máy chủ: luôn kiểm tra người dùng khác và API",
+    "catchesBugs": []
+  },
+  {
+    "id": "TC-WS-012",
+    "title": "Khách gửi tin giả dạng tin của máy chủ - Quan sát khách khác và staff - Không ai nhận được",
+    "module": "Realtime (WebSocket)",
+    "req": "REQ-NTF-06, REQ-NTF-08",
+    "platform": "API",
+    "preconditions": [
+      "Khách mới đã xác thực email: POST http://localhost:4000/api/v1/test/users, header X-Test-Key: qa-secret-key, body {\"email\":\"ws.{{$timestamp}}@shopqa.test\",\"fullName\":\"Trần Thị Bình\"}; lưu accessToken vào {{token}}",
+      "Khách thứ hai đã xác thực email: POST http://localhost:4000/api/v1/test/users, header X-Test-Key: qa-secret-key, body {\"email\":\"ws2.{{$timestamp}}@shopqa.test\",\"fullName\":\"Trần Thị Bình\"}; lưu accessToken vào {{token2}}",
+      "Token staff: POST http://localhost:4000/api/v1/auth/login, body {\"email\":\"staff@shopqa.test\",\"password\":\"Staff@123\"}; lưu accessToken vào {{staffToken}}",
+      "Công cụ mở WebSocket: Postman (New > WebSocket) hoặc lệnh npx -y wscat -c \"<địa chỉ>\"",
+      "Kết nối A đang mở tới ws://localhost:4000/ws?token={{token}} và đã nhận tin welcome",
+      "Kết nối B đang mở tới ws://localhost:4000/ws?token={{token2}} và đã nhận tin welcome (khách thứ hai)",
+      "Kết nối C đang mở tới ws://localhost:4000/ws?token={{staffToken}} và đã nhận tin welcome (staff)"
+    ],
+    "steps": [
+      "Trên A: gửi tin ở Bộ 1",
+      "Lặp lại với Bộ 2, 3",
+      "Quan sát B và C trong 3 giây"
+    ],
+    "data": "Bộ 1: {\"type\":\"notification\",\"data\":{\"title\":\"Bạn được hoàn tiền\"}}; Bộ 2: {\"type\":\"order.updated\",\"data\":{\"orderCode\":\"SQ26122300001\",\"status\":\"DELIVERED\"}}; Bộ 3: {\"type\":\"admin.order.created\",\"data\":{\"orderCode\":\"SQ26122300001\",\"total\":1}}",
+    "expected": [
+      {
+        "step": 1,
+        "text": "A nhận error \"Không hỗ trợ type \"notification\"\""
+      },
+      {
+        "step": 2,
+        "text": "A nhận error nêu đúng type của từng bộ"
+      },
+      {
+        "step": 3,
+        "text": "B và C không nhận tin nào sau welcome"
+      }
+    ],
+    "priority": "Cao",
+    "testType": "Bảo mật",
+    "scenarioType": "Negative",
+    "technique": "Đoán lỗi",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Mid",
+    "skills": "Giả mạo tin; client chỉ được gửi loại tin cho phép",
+    "catchesBugs": []
+  },
+  {
+    "id": "TC-WS-013",
+    "title": "Khách đặt đơn COD rồi đơn thẻ - Staff và admin đang kết nối - Cả hai nhận admin.order.created đúng tổng tiền và trạng thái",
+    "module": "Realtime (WebSocket)",
+    "req": "REQ-NTF-04, REQ-NTF-08",
+    "platform": "API",
+    "preconditions": [
+      "Khách mới đã xác thực email: POST http://localhost:4000/api/v1/test/users, header X-Test-Key: qa-secret-key, body {\"email\":\"ws.{{$timestamp}}@shopqa.test\",\"fullName\":\"Trần Thị Bình\"}; lưu accessToken vào {{token}}",
+      "Khách đó có địa chỉ: POST http://localhost:4000/api/v1/addresses, header Authorization: Bearer {{token}}, body {\"receiverName\":\"Trần Thị Bình\",\"phone\":\"0912345678\",\"street\":\"12 Lê Lợi\",\"ward\":\"Phường Bến Nghé\",\"district\":\"Quận 1\",\"city\":\"TP. Hồ Chí Minh\"}; lưu id vào {{addressId}}",
+      "Token staff: POST http://localhost:4000/api/v1/auth/login, body {\"email\":\"staff@shopqa.test\",\"password\":\"Staff@123\"}; lưu accessToken vào {{staffToken}}",
+      "Token admin: POST http://localhost:4000/api/v1/auth/login, body {\"email\":\"admin@shopqa.test\",\"password\":\"Admin@123\"}; lưu accessToken vào {{adminToken}}",
+      "Công cụ mở WebSocket: Postman (New > WebSocket) hoặc lệnh npx -y wscat -c \"<địa chỉ>\"",
+      "Kết nối C đang mở tới ws://localhost:4000/ws?token={{staffToken}} và đã nhận tin welcome (staff)",
+      "Kết nối D đang mở tới ws://localhost:4000/ws?token={{adminToken}} và đã nhận tin welcome (admin)"
+    ],
+    "steps": [
+      "Gọi POST http://localhost:4000/api/v1/cart/items, header Authorization: Bearer {{token}}, body {\"productId\":14,\"quantity\":1} (AC-003, 99.000 ₫); rồi POST http://localhost:4000/api/v1/orders, header Authorization: Bearer {{token}}, body {\"addressId\":{{addressId}},\"paymentMethod\":\"COD\"}; lưu code vào {{code}}",
+      "Gọi POST http://localhost:4000/api/v1/cart/items, header Authorization: Bearer {{token}}, body {\"productId\":14,\"quantity\":2} (AC-003, 99.000 ₫); rồi POST http://localhost:4000/api/v1/orders, header Authorization: Bearer {{token}}, body {\"addressId\":{{addressId}},\"paymentMethod\":\"CARD\"}; lưu code vào {{code}}"
+    ],
+    "data": "",
+    "expected": [
+      {
+        "step": 1,
+        "text": "C và D cùng nhận {\"type\":\"admin.order.created\",\"data\":{\"orderCode\":\"{{code}}\",\"total\":129000,\"status\":\"CONFIRMED\"}}; không nhận tin notification của khách"
+      },
+      {
+        "step": 2,
+        "text": "C và D cùng nhận admin.order.created với total 228000, status \"PENDING_PAYMENT\""
+      }
+    ],
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Bảng quyết định",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Mid",
+    "skills": "Phân loại người nhận theo vai trò",
+    "catchesBugs": []
+  },
+  {
+    "id": "TC-WS-014",
+    "title": "Thao tác bị API từ chối - Khách và staff đang kết nối - Không ai nhận tin",
+    "module": "Realtime (WebSocket)",
+    "req": "REQ-NTF-08",
+    "platform": "API",
+    "preconditions": [
+      "Khách mới đã xác thực email: POST http://localhost:4000/api/v1/test/users, header X-Test-Key: qa-secret-key, body {\"email\":\"ws.{{$timestamp}}@shopqa.test\",\"fullName\":\"Trần Thị Bình\"}; lưu accessToken vào {{token}}",
+      "Khách đó có địa chỉ: POST http://localhost:4000/api/v1/addresses, header Authorization: Bearer {{token}}, body {\"receiverName\":\"Trần Thị Bình\",\"phone\":\"0912345678\",\"street\":\"12 Lê Lợi\",\"ward\":\"Phường Bến Nghé\",\"district\":\"Quận 1\",\"city\":\"TP. Hồ Chí Minh\"}; lưu id vào {{addressId}}",
+      "Token admin: POST http://localhost:4000/api/v1/auth/login, body {\"email\":\"admin@shopqa.test\",\"password\":\"Admin@123\"}; lưu accessToken vào {{adminToken}}",
+      "Token staff: POST http://localhost:4000/api/v1/auth/login, body {\"email\":\"staff@shopqa.test\",\"password\":\"Staff@123\"}; lưu accessToken vào {{staffToken}}",
+      "Khách có 1 đơn COD: POST http://localhost:4000/api/v1/cart/items, header Authorization: Bearer {{token}}, body {\"productId\":14,\"quantity\":1} (AC-003, 99.000 ₫); rồi POST http://localhost:4000/api/v1/orders, header Authorization: Bearer {{token}}, body {\"addressId\":{{addressId}},\"paymentMethod\":\"COD\"}; lưu code vào {{code}}",
+      "Đơn {{code}} đã ở trạng thái Đang giao: PATCH http://localhost:4000/api/v1/admin/orders/{{code}}/status, header Authorization: Bearer {{adminToken}}, body {\"status\":\"SHIPPING\"}",
+      "Công cụ mở WebSocket: Postman (New > WebSocket) hoặc lệnh npx -y wscat -c \"<địa chỉ>\"",
+      "Kết nối A đang mở tới ws://localhost:4000/ws?token={{token}} và đã nhận tin welcome",
+      "Kết nối C đang mở tới ws://localhost:4000/ws?token={{staffToken}} và đã nhận tin welcome (staff)"
+    ],
+    "steps": [
+      "Giỏ đang trống, gọi POST http://localhost:4000/api/v1/orders, header Authorization: Bearer {{token}}, body {\"addressId\":{{addressId}},\"paymentMethod\":\"COD\"}",
+      "Gọi PATCH http://localhost:4000/api/v1/admin/orders/{{code}}/status, header Authorization: Bearer {{adminToken}}, body {\"status\":\"SHIPPING\"} lần nữa",
+      "Quan sát A và C trong 3 giây"
+    ],
+    "data": "",
+    "expected": [
+      {
+        "step": 1,
+        "text": "HTTP 422 CART_EMPTY"
+      },
+      {
+        "step": 2,
+        "text": "HTTP 409"
+      },
+      {
+        "step": 3,
+        "text": "A và C không nhận tin nào sau welcome"
+      }
+    ],
+    "priority": "Trung bình",
+    "testType": "Chức năng",
+    "scenarioType": "Negative",
+    "technique": "Chuyển trạng thái",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Mid",
+    "skills": "Kiểm tra điều không được xảy ra",
+    "catchesBugs": []
+  },
+  {
+    "id": "TC-WS-015",
+    "title": "Thẻ bị từ chối - Khách đang kết nối - Nhận PAYMENT_FAILED, không có order.updated",
+    "module": "Realtime (WebSocket)",
+    "req": "REQ-NTF-08, REQ-NTF-01",
+    "platform": "API",
+    "preconditions": [
+      "Khách mới đã xác thực email: POST http://localhost:4000/api/v1/test/users, header X-Test-Key: qa-secret-key, body {\"email\":\"ws.{{$timestamp}}@shopqa.test\",\"fullName\":\"Trần Thị Bình\"}; lưu accessToken vào {{token}}",
+      "Khách đó có địa chỉ: POST http://localhost:4000/api/v1/addresses, header Authorization: Bearer {{token}}, body {\"receiverName\":\"Trần Thị Bình\",\"phone\":\"0912345678\",\"street\":\"12 Lê Lợi\",\"ward\":\"Phường Bến Nghé\",\"district\":\"Quận 1\",\"city\":\"TP. Hồ Chí Minh\"}; lưu id vào {{addressId}}",
+      "Khách có 1 đơn CARD: POST http://localhost:4000/api/v1/cart/items, header Authorization: Bearer {{token}}, body {\"productId\":14,\"quantity\":1} (AC-003, 99.000 ₫); rồi POST http://localhost:4000/api/v1/orders, header Authorization: Bearer {{token}}, body {\"addressId\":{{addressId}},\"paymentMethod\":\"CARD\"}; lưu code vào {{code}}",
+      "Tạo giao dịch: POST http://localhost:4000/api/v1/orders/{{code}}/pay, header Authorization: Bearer {{token}}; lưu paymentId vào {{paymentId}}",
+      "Công cụ mở WebSocket: Postman (New > WebSocket) hoặc lệnh npx -y wscat -c \"<địa chỉ>\"",
+      "Kết nối A đang mở tới ws://localhost:4000/ws?token={{token}} và đã nhận tin welcome"
+    ],
+    "steps": [
+      "Gọi POST http://localhost:4000/api/v1/test/payments/{{paymentId}}/simulate, header X-Test-Key: qa-secret-key, body {\"result\":\"failed\"}",
+      "Quan sát A trong 3 giây"
+    ],
+    "data": "",
+    "expected": [
+      {
+        "step": 1,
+        "text": "HTTP 202"
+      },
+      {
+        "step": 2,
+        "text": "A nhận đúng 1 tin: notification \"PAYMENT_FAILED\", title \"Thanh toán thất bại đơn {{code}}\", body \"Lý do: CARD_DECLINED. Bạn có thể thử thanh toán lại.\"; không có order.updated"
+      }
+    ],
+    "priority": "Trung bình",
+    "testType": "Chức năng",
+    "scenarioType": "Negative",
+    "technique": "Chuyển trạng thái",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Mid",
+    "skills": "Giả lập webhook",
+    "catchesBugs": []
+  },
+  {
+    "id": "TC-WS-016",
+    "title": "Thẻ thanh toán xong - Khách đang kết nối - Nhận đủ 3 tin, không phụ thuộc thứ tự",
+    "module": "Realtime (WebSocket)",
+    "req": "REQ-NTF-08, REQ-NTF-01",
+    "platform": "API",
+    "preconditions": [
+      "Khách mới đã xác thực email: POST http://localhost:4000/api/v1/test/users, header X-Test-Key: qa-secret-key, body {\"email\":\"ws.{{$timestamp}}@shopqa.test\",\"fullName\":\"Trần Thị Bình\"}; lưu accessToken vào {{token}}",
+      "Khách đó có địa chỉ: POST http://localhost:4000/api/v1/addresses, header Authorization: Bearer {{token}}, body {\"receiverName\":\"Trần Thị Bình\",\"phone\":\"0912345678\",\"street\":\"12 Lê Lợi\",\"ward\":\"Phường Bến Nghé\",\"district\":\"Quận 1\",\"city\":\"TP. Hồ Chí Minh\"}; lưu id vào {{addressId}}",
+      "Khách có 1 đơn CARD: POST http://localhost:4000/api/v1/cart/items, header Authorization: Bearer {{token}}, body {\"productId\":14,\"quantity\":1} (AC-003, 99.000 ₫); rồi POST http://localhost:4000/api/v1/orders, header Authorization: Bearer {{token}}, body {\"addressId\":{{addressId}},\"paymentMethod\":\"CARD\"}; lưu code vào {{code}}",
+      "Tạo giao dịch: POST http://localhost:4000/api/v1/orders/{{code}}/pay, header Authorization: Bearer {{token}}; lưu paymentId vào {{paymentId}}",
+      "Công cụ mở WebSocket: Postman (New > WebSocket) hoặc lệnh npx -y wscat -c \"<địa chỉ>\"",
+      "Kết nối A đang mở tới ws://localhost:4000/ws?token={{token}} và đã nhận tin welcome"
+    ],
+    "steps": [
+      "Gọi POST http://localhost:4000/api/v1/test/payments/{{paymentId}}/simulate, header X-Test-Key: qa-secret-key, body {\"result\":\"success\"}",
+      "Quan sát A trong 3 giây"
+    ],
+    "data": "",
+    "expected": [
+      {
+        "step": 2,
+        "text": "A nhận đúng 3 tin: order.updated status \"CONFIRMED\", statusLabel \"Đã xác nhận\"; notification \"PAYMENT_SUCCEEDED\", body \"Đã nhận 129.000 ₫.\"; notification \"ORDER_STATUS\", title \"Đơn hàng {{code}} đã được xác nhận\""
+      }
+    ],
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Chuyển trạng thái",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "Chạy vài lần sẽ thấy hai tin notification đổi chỗ cho nhau; test tự động so thứ tự sẽ lúc đạt lúc không.",
+    "level": "Mid",
+    "skills": "So theo tập tin, không so theo thứ tự",
+    "catchesBugs": []
+  },
+  {
+    "id": "TC-WS-017",
+    "title": "Khách hủy đơn đã trả bằng thẻ - Đang kết nối - Nhận tin hủy và tin hoàn tiền",
+    "module": "Realtime (WebSocket)",
+    "req": "REQ-NTF-08, REQ-NTF-01",
+    "platform": "API",
+    "preconditions": [
+      "Khách mới đã xác thực email: POST http://localhost:4000/api/v1/test/users, header X-Test-Key: qa-secret-key, body {\"email\":\"ws.{{$timestamp}}@shopqa.test\",\"fullName\":\"Trần Thị Bình\"}; lưu accessToken vào {{token}}",
+      "Khách đó có địa chỉ: POST http://localhost:4000/api/v1/addresses, header Authorization: Bearer {{token}}, body {\"receiverName\":\"Trần Thị Bình\",\"phone\":\"0912345678\",\"street\":\"12 Lê Lợi\",\"ward\":\"Phường Bến Nghé\",\"district\":\"Quận 1\",\"city\":\"TP. Hồ Chí Minh\"}; lưu id vào {{addressId}}",
+      "Khách có 1 đơn CARD: POST http://localhost:4000/api/v1/cart/items, header Authorization: Bearer {{token}}, body {\"productId\":14,\"quantity\":1} (AC-003, 99.000 ₫); rồi POST http://localhost:4000/api/v1/orders, header Authorization: Bearer {{token}}, body {\"addressId\":{{addressId}},\"paymentMethod\":\"CARD\"}; lưu code vào {{code}}",
+      "Tạo giao dịch: POST http://localhost:4000/api/v1/orders/{{code}}/pay, header Authorization: Bearer {{token}}; lưu paymentId vào {{paymentId}}",
+      "Đơn đã thanh toán: POST http://localhost:4000/api/v1/test/payments/{{paymentId}}/simulate, header X-Test-Key: qa-secret-key, body {\"result\":\"success\"}; chờ đơn thành CONFIRMED",
+      "Công cụ mở WebSocket: Postman (New > WebSocket) hoặc lệnh npx -y wscat -c \"<địa chỉ>\"",
+      "Kết nối A đang mở tới ws://localhost:4000/ws?token={{token}} và đã nhận tin welcome"
+    ],
+    "steps": [
+      "Gọi POST http://localhost:4000/api/v1/orders/{{code}}/cancel, header Authorization: Bearer {{token}}, body {\"reason\":\"Đổi ý không mua nữa\"}"
+    ],
+    "data": "",
+    "expected": [
+      {
+        "step": 1,
+        "text": "A nhận đúng 3 tin: order.updated status \"CANCELLED\", statusLabel \"Đã hủy\"; notification \"ORDER_STATUS\"; notification \"REFUND\", title \"Hoàn tiền đơn {{code}}\", body \"Đã hoàn 129.000 ₫ về thẻ của bạn.\""
+      }
+    ],
+    "priority": "Trung bình",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Chuyển trạng thái",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Mid",
+    "skills": "Một thao tác sinh nhiều tin",
+    "catchesBugs": []
+  },
+  {
+    "id": "TC-WS-018",
+    "title": "Khách trả hàng, shop duyệt rồi nhận hàng - Khách và staff đang kết nối - Mỗi bên nhận đúng loại tin của mình",
+    "module": "Realtime (WebSocket)",
+    "req": "REQ-NTF-04, REQ-NTF-08, REQ-RET-08",
+    "platform": "API",
+    "preconditions": [
+      "Khách mới đã xác thực email: POST http://localhost:4000/api/v1/test/users, header X-Test-Key: qa-secret-key, body {\"email\":\"ws.{{$timestamp}}@shopqa.test\",\"fullName\":\"Trần Thị Bình\"}; lưu accessToken vào {{token}}",
+      "Khách đó có địa chỉ: POST http://localhost:4000/api/v1/addresses, header Authorization: Bearer {{token}}, body {\"receiverName\":\"Trần Thị Bình\",\"phone\":\"0912345678\",\"street\":\"12 Lê Lợi\",\"ward\":\"Phường Bến Nghé\",\"district\":\"Quận 1\",\"city\":\"TP. Hồ Chí Minh\"}; lưu id vào {{addressId}}",
+      "Khách có đơn thẻ đã giao: POST http://localhost:4000/api/v1/test/orders/delivered, header X-Test-Key: qa-secret-key, body {\"email\":\"<email của khách>\",\"paymentMethod\":\"CARD\",\"cardLast4\":\"1111\",\"items\":[{\"sku\":\"AC-003\",\"quantity\":2}],\"deliveredDaysAgo\":1}; lưu code vào {{code}}, items[0].id vào {{itemId}}",
+      "Token staff: POST http://localhost:4000/api/v1/auth/login, body {\"email\":\"staff@shopqa.test\",\"password\":\"Staff@123\"}; lưu accessToken vào {{staffToken}}",
+      "Công cụ mở WebSocket: Postman (New > WebSocket) hoặc lệnh npx -y wscat -c \"<địa chỉ>\"",
+      "Kết nối A đang mở tới ws://localhost:4000/ws?token={{token}} và đã nhận tin welcome",
+      "Kết nối C đang mở tới ws://localhost:4000/ws?token={{staffToken}} và đã nhận tin welcome (staff)"
+    ],
+    "steps": [
+      "Gọi POST http://localhost:4000/api/v1/orders/{{code}}/returns, header Authorization: Bearer {{token}}, body {\"reason\":\"CHANGED_MIND\",\"items\":[{\"orderItemId\":{{itemId}},\"quantity\":1}]}; lưu code vào {{rt}}",
+      "Gọi POST http://localhost:4000/api/v1/admin/returns/{{rt}}/approve, header Authorization: Bearer {{staffToken}}",
+      "Gọi POST http://localhost:4000/api/v1/admin/returns/{{rt}}/receive, header Authorization: Bearer {{staffToken}}, chờ 5 giây"
+    ],
+    "data": "",
+    "expected": [
+      {
+        "step": 1,
+        "text": "C nhận {\"type\":\"admin.return.created\",\"data\":{\"returnCode\":\"{{rt}}\",\"orderCode\":\"{{code}}\",\"refundAmount\":99000}}; A không nhận tin"
+      },
+      {
+        "step": 2,
+        "text": "A nhận return.updated status \"APPROVED\" và notification \"Yêu cầu trả hàng {{rt}} đã được duyệt\"; C không nhận tin"
+      },
+      {
+        "step": 3,
+        "text": "A nhận return.updated status \"REFUNDED\" và notification \"Đã hoàn tiền yêu cầu trả hàng {{rt}}\"; C nhận admin.return.updated status \"REFUNDED\""
+      }
+    ],
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Chuyển trạng thái",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Mid",
+    "skills": "Theo dõi hai vai trò cùng lúc",
+    "catchesBugs": []
+  },
+  {
+    "id": "TC-WS-019",
+    "title": "Hai khách cùng kết nối - Đơn của khách thứ nhất đổi trạng thái - Khách thứ hai không nhận tin",
+    "module": "Realtime (WebSocket)",
+    "req": "REQ-NTF-03, REQ-NTF-08",
+    "platform": "API",
+    "preconditions": [
+      "Khách mới đã xác thực email: POST http://localhost:4000/api/v1/test/users, header X-Test-Key: qa-secret-key, body {\"email\":\"ws.{{$timestamp}}@shopqa.test\",\"fullName\":\"Trần Thị Bình\"}; lưu accessToken vào {{token}}",
+      "Khách đó có địa chỉ: POST http://localhost:4000/api/v1/addresses, header Authorization: Bearer {{token}}, body {\"receiverName\":\"Trần Thị Bình\",\"phone\":\"0912345678\",\"street\":\"12 Lê Lợi\",\"ward\":\"Phường Bến Nghé\",\"district\":\"Quận 1\",\"city\":\"TP. Hồ Chí Minh\"}; lưu id vào {{addressId}}",
+      "Khách thứ hai đã xác thực email: POST http://localhost:4000/api/v1/test/users, header X-Test-Key: qa-secret-key, body {\"email\":\"ws2.{{$timestamp}}@shopqa.test\",\"fullName\":\"Trần Thị Bình\"}; lưu accessToken vào {{token2}}",
+      "Token admin: POST http://localhost:4000/api/v1/auth/login, body {\"email\":\"admin@shopqa.test\",\"password\":\"Admin@123\"}; lưu accessToken vào {{adminToken}}",
+      "Khách có 1 đơn COD: POST http://localhost:4000/api/v1/cart/items, header Authorization: Bearer {{token}}, body {\"productId\":14,\"quantity\":1} (AC-003, 99.000 ₫); rồi POST http://localhost:4000/api/v1/orders, header Authorization: Bearer {{token}}, body {\"addressId\":{{addressId}},\"paymentMethod\":\"COD\"}; lưu code vào {{code}}",
+      "Công cụ mở WebSocket: Postman (New > WebSocket) hoặc lệnh npx -y wscat -c \"<địa chỉ>\"",
+      "Kết nối A đang mở tới ws://localhost:4000/ws?token={{token}} và đã nhận tin welcome",
+      "Kết nối B đang mở tới ws://localhost:4000/ws?token={{token2}} và đã nhận tin welcome (khách thứ hai)"
+    ],
+    "steps": [
+      "Gọi PATCH http://localhost:4000/api/v1/admin/orders/{{code}}/status, header Authorization: Bearer {{adminToken}}, body {\"status\":\"SHIPPING\"}",
+      "Gọi PATCH http://localhost:4000/api/v1/admin/orders/{{code}}/status, header Authorization: Bearer {{adminToken}}, body {\"status\":\"DELIVERED\"}",
+      "Quan sát B trong 3 giây",
+      "Trên B: gửi {\"type\":\"ping\"}"
+    ],
+    "data": "",
+    "expected": [
+      {
+        "step": 2,
+        "text": "A nhận đủ tin của cả SHIPPING và DELIVERED"
+      },
+      {
+        "step": 3,
+        "text": "B không nhận tin nào sau welcome"
+      },
+      {
+        "step": 4,
+        "text": "B nhận pong, tức là kết nối B vẫn sống trong lúc quan sát"
+      }
+    ],
+    "priority": "Cao",
+    "testType": "Bảo mật",
+    "scenarioType": "Negative",
+    "technique": "Đoán lỗi",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Mid",
+    "skills": "Tách dữ liệu giữa khách; chứng minh \"không nhận\" là thật",
+    "catchesBugs": []
+  },
+  {
+    "id": "TC-WS-020",
+    "title": "Kết nối qua cổng website 3000 - Mở kết nối và đổi trạng thái đơn - Kết quả giống cổng API 4000",
+    "module": "Realtime (WebSocket)",
+    "req": "REQ-NTF-03, REQ-NTF-06, REQ-NTF-07",
+    "platform": "API",
+    "preconditions": [
+      "Khách mới đã xác thực email: POST http://localhost:4000/api/v1/test/users, header X-Test-Key: qa-secret-key, body {\"email\":\"ws.{{$timestamp}}@shopqa.test\",\"fullName\":\"Trần Thị Bình\"}; lưu accessToken vào {{token}}",
+      "Khách đó có địa chỉ: POST http://localhost:4000/api/v1/addresses, header Authorization: Bearer {{token}}, body {\"receiverName\":\"Trần Thị Bình\",\"phone\":\"0912345678\",\"street\":\"12 Lê Lợi\",\"ward\":\"Phường Bến Nghé\",\"district\":\"Quận 1\",\"city\":\"TP. Hồ Chí Minh\"}; lưu id vào {{addressId}}",
+      "Token admin: POST http://localhost:4000/api/v1/auth/login, body {\"email\":\"admin@shopqa.test\",\"password\":\"Admin@123\"}; lưu accessToken vào {{adminToken}}",
+      "Khách có 1 đơn COD: POST http://localhost:4000/api/v1/cart/items, header Authorization: Bearer {{token}}, body {\"productId\":14,\"quantity\":1} (AC-003, 99.000 ₫); rồi POST http://localhost:4000/api/v1/orders, header Authorization: Bearer {{token}}, body {\"addressId\":{{addressId}},\"paymentMethod\":\"COD\"}; lưu code vào {{code}}",
+      "Công cụ mở WebSocket: Postman (New > WebSocket) hoặc lệnh npx -y wscat -c \"<địa chỉ>\""
+    ],
+    "steps": [
+      "Mở kết nối tới ws://localhost:3000/ws?token={{token}}",
+      "Gửi {\"type\":\"ping\"}",
+      "Gọi PATCH http://localhost:4000/api/v1/admin/orders/{{code}}/status, header Authorization: Bearer {{adminToken}}, body {\"status\":\"SHIPPING\"}",
+      "Mở kết nối khác tới ws://localhost:3000/ws?token=abc"
+    ],
+    "data": "",
+    "expected": [
+      {
+        "step": 1,
+        "text": "Nhận welcome"
+      },
+      {
+        "step": 2,
+        "text": "Nhận pong"
+      },
+      {
+        "step": 3,
+        "text": "Nhận order.updated status \"SHIPPING\" và notification \"ORDER_STATUS\""
+      },
+      {
+        "step": 4,
+        "text": "Bị đóng với mã 4401, reason \"Unauthorized\""
+      }
+    ],
+    "priority": "Trung bình",
+    "testType": "Tương thích",
+    "scenarioType": "Positive",
+    "technique": "Phân vùng tương đương",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Mid",
+    "skills": "WebSocket đi qua proxy (Nginx)",
+    "catchesBugs": []
+  },
+  {
+    "id": "TC-WS-021",
+    "title": "Một khách mở 2 kết nối - Đóng một kết nối rồi đổi trạng thái đơn - Kết nối còn lại vẫn nhận đủ",
+    "module": "Realtime (WebSocket)",
+    "req": "REQ-NTF-08",
+    "platform": "API",
+    "preconditions": [
+      "Khách mới đã xác thực email: POST http://localhost:4000/api/v1/test/users, header X-Test-Key: qa-secret-key, body {\"email\":\"ws.{{$timestamp}}@shopqa.test\",\"fullName\":\"Trần Thị Bình\"}; lưu accessToken vào {{token}}",
+      "Khách đó có địa chỉ: POST http://localhost:4000/api/v1/addresses, header Authorization: Bearer {{token}}, body {\"receiverName\":\"Trần Thị Bình\",\"phone\":\"0912345678\",\"street\":\"12 Lê Lợi\",\"ward\":\"Phường Bến Nghé\",\"district\":\"Quận 1\",\"city\":\"TP. Hồ Chí Minh\"}; lưu id vào {{addressId}}",
+      "Token admin: POST http://localhost:4000/api/v1/auth/login, body {\"email\":\"admin@shopqa.test\",\"password\":\"Admin@123\"}; lưu accessToken vào {{adminToken}}",
+      "Khách có 1 đơn COD: POST http://localhost:4000/api/v1/cart/items, header Authorization: Bearer {{token}}, body {\"productId\":14,\"quantity\":1} (AC-003, 99.000 ₫); rồi POST http://localhost:4000/api/v1/orders, header Authorization: Bearer {{token}}, body {\"addressId\":{{addressId}},\"paymentMethod\":\"COD\"}; lưu code vào {{code}}",
+      "Công cụ mở WebSocket: Postman (New > WebSocket) hoặc lệnh npx -y wscat -c \"<địa chỉ>\"",
+      "Kết nối A1 đang mở tới ws://localhost:4000/ws?token={{token}} và đã nhận tin welcome",
+      "Kết nối A2 đang mở tới ws://localhost:4000/ws?token={{token}} và đã nhận tin welcome"
+    ],
+    "steps": [
+      "Gọi PATCH http://localhost:4000/api/v1/admin/orders/{{code}}/status, header Authorization: Bearer {{adminToken}}, body {\"status\":\"SHIPPING\"}",
+      "Đóng A1",
+      "Gọi PATCH http://localhost:4000/api/v1/admin/orders/{{code}}/status, header Authorization: Bearer {{adminToken}}, body {\"status\":\"DELIVERED\"}"
+    ],
+    "data": "",
+    "expected": [
+      {
+        "step": 1,
+        "text": "A1 và A2 nhận cùng nội dung, mỗi loại tin đúng 1 lần"
+      },
+      {
+        "step": 3,
+        "text": "A2 nhận order.updated status \"DELIVERED\" và notification \"Đơn hàng {{code}} đã giao thành công\", mỗi tin đúng 1 lần"
+      }
+    ],
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Edge case",
+    "technique": "Chuyển trạng thái",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Senior",
+    "skills": "Nhiều thiết bị cùng tài khoản",
+    "catchesBugs": []
+  },
+  {
+    "id": "TC-WS-022",
+    "title": "Khách không kết nối khi đơn đổi trạng thái - Mở kết nối sau đó - Không nhận lại tin cũ nhưng đọc được qua API",
+    "module": "Realtime (WebSocket)",
+    "req": "REQ-NTF-08, REQ-NTF-01",
+    "platform": "API",
+    "preconditions": [
+      "Khách mới đã xác thực email: POST http://localhost:4000/api/v1/test/users, header X-Test-Key: qa-secret-key, body {\"email\":\"ws.{{$timestamp}}@shopqa.test\",\"fullName\":\"Trần Thị Bình\"}; lưu accessToken vào {{token}}",
+      "Khách đó có địa chỉ: POST http://localhost:4000/api/v1/addresses, header Authorization: Bearer {{token}}, body {\"receiverName\":\"Trần Thị Bình\",\"phone\":\"0912345678\",\"street\":\"12 Lê Lợi\",\"ward\":\"Phường Bến Nghé\",\"district\":\"Quận 1\",\"city\":\"TP. Hồ Chí Minh\"}; lưu id vào {{addressId}}",
+      "Token admin: POST http://localhost:4000/api/v1/auth/login, body {\"email\":\"admin@shopqa.test\",\"password\":\"Admin@123\"}; lưu accessToken vào {{adminToken}}",
+      "Khách có 1 đơn COD: POST http://localhost:4000/api/v1/cart/items, header Authorization: Bearer {{token}}, body {\"productId\":14,\"quantity\":1} (AC-003, 99.000 ₫); rồi POST http://localhost:4000/api/v1/orders, header Authorization: Bearer {{token}}, body {\"addressId\":{{addressId}},\"paymentMethod\":\"COD\"}; lưu code vào {{code}}",
+      "Công cụ mở WebSocket: Postman (New > WebSocket) hoặc lệnh npx -y wscat -c \"<địa chỉ>\"",
+      "Khách không có kết nối WebSocket nào đang mở"
+    ],
+    "steps": [
+      "Gọi PATCH http://localhost:4000/api/v1/admin/orders/{{code}}/status, header Authorization: Bearer {{adminToken}}, body {\"status\":\"SHIPPING\"}",
+      "Mở kết nối tới ws://localhost:4000/ws?token={{token}}, quan sát 3 giây",
+      "Gọi GET http://localhost:4000/api/v1/notifications, header Authorization: Bearer {{token}}",
+      "Gọi GET http://localhost:4000/api/v1/orders/{{code}}, header Authorization: Bearer {{token}}"
+    ],
+    "data": "",
+    "expected": [
+      {
+        "step": 2,
+        "text": "Chỉ có welcome"
+      },
+      {
+        "step": 3,
+        "text": "unreadCount = 2; items gồm \"Đơn hàng {{code}} đang được giao\" và \"Đặt hàng thành công {{code}}\""
+      },
+      {
+        "step": 4,
+        "text": "status \"SHIPPING\""
+      }
+    ],
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Edge case",
+    "technique": "Đoán lỗi",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Senior",
+    "skills": "Realtime có thể lỡ tin; nguồn đúng là REST API",
+    "catchesBugs": []
+  },
+  {
+    "id": "TC-WS-023",
+    "title": "Cổng thanh toán gửi cùng một webhook 2 lần - Khách đang kết nối - Mỗi tin chỉ đến 1 lần",
+    "module": "Realtime (WebSocket)",
+    "req": "REQ-NTF-08, REQ-NTF-01",
+    "platform": "API",
+    "preconditions": [
+      "Khách mới đã xác thực email: POST http://localhost:4000/api/v1/test/users, header X-Test-Key: qa-secret-key, body {\"email\":\"ws.{{$timestamp}}@shopqa.test\",\"fullName\":\"Trần Thị Bình\"}; lưu accessToken vào {{token}}",
+      "Khách đó có địa chỉ: POST http://localhost:4000/api/v1/addresses, header Authorization: Bearer {{token}}, body {\"receiverName\":\"Trần Thị Bình\",\"phone\":\"0912345678\",\"street\":\"12 Lê Lợi\",\"ward\":\"Phường Bến Nghé\",\"district\":\"Quận 1\",\"city\":\"TP. Hồ Chí Minh\"}; lưu id vào {{addressId}}",
+      "Khách có 1 đơn CARD: POST http://localhost:4000/api/v1/cart/items, header Authorization: Bearer {{token}}, body {\"productId\":14,\"quantity\":1} (AC-003, 99.000 ₫); rồi POST http://localhost:4000/api/v1/orders, header Authorization: Bearer {{token}}, body {\"addressId\":{{addressId}},\"paymentMethod\":\"CARD\"}; lưu code vào {{code}}",
+      "Tạo giao dịch: POST http://localhost:4000/api/v1/orders/{{code}}/pay, header Authorization: Bearer {{token}}; lưu paymentId vào {{paymentId}}",
+      "Công cụ mở WebSocket: Postman (New > WebSocket) hoặc lệnh npx -y wscat -c \"<địa chỉ>\"",
+      "Kết nối A đang mở tới ws://localhost:4000/ws?token={{token}} và đã nhận tin welcome"
+    ],
+    "steps": [
+      "Gọi POST http://localhost:4000/api/v1/test/payments/{{paymentId}}/simulate, header X-Test-Key: qa-secret-key, body {\"result\":\"success\",\"duplicate\":true}",
+      "Quan sát A trong 5 giây"
+    ],
+    "data": "",
+    "expected": [
+      {
+        "step": 2,
+        "text": "A nhận đúng 3 tin (order.updated \"CONFIRMED\", PAYMENT_SUCCEEDED, ORDER_STATUS), không tin nào lặp lại"
+      }
+    ],
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Edge case",
+    "technique": "Đoán lỗi",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Senior",
+    "skills": "Xử lý trùng (idempotency) nhìn từ phía realtime",
+    "catchesBugs": []
+  },
+  {
+    "id": "TC-WS-024",
+    "title": "Đơn thẻ quá hạn thanh toán bị hủy tự động - Khách đang kết nối - Nhận tin hủy dù không ai thao tác",
+    "module": "Realtime (WebSocket)",
+    "req": "REQ-NTF-08, REQ-NTF-01",
+    "platform": "API",
+    "preconditions": [
+      "Khách mới đã xác thực email: POST http://localhost:4000/api/v1/test/users, header X-Test-Key: qa-secret-key, body {\"email\":\"ws.{{$timestamp}}@shopqa.test\",\"fullName\":\"Trần Thị Bình\"}; lưu accessToken vào {{token}}",
+      "Khách đó có địa chỉ: POST http://localhost:4000/api/v1/addresses, header Authorization: Bearer {{token}}, body {\"receiverName\":\"Trần Thị Bình\",\"phone\":\"0912345678\",\"street\":\"12 Lê Lợi\",\"ward\":\"Phường Bến Nghé\",\"district\":\"Quận 1\",\"city\":\"TP. Hồ Chí Minh\"}; lưu id vào {{addressId}}",
+      "Khách có 1 đơn CARD: POST http://localhost:4000/api/v1/cart/items, header Authorization: Bearer {{token}}, body {\"productId\":14,\"quantity\":1} (AC-003, 99.000 ₫); rồi POST http://localhost:4000/api/v1/orders, header Authorization: Bearer {{token}}, body {\"addressId\":{{addressId}},\"paymentMethod\":\"CARD\"}; lưu code vào {{code}}",
+      "Công cụ mở WebSocket: Postman (New > WebSocket) hoặc lệnh npx -y wscat -c \"<địa chỉ>\"",
+      "Kết nối A đang mở tới ws://localhost:4000/ws?token={{token}} và đã nhận tin welcome"
+    ],
+    "steps": [
+      "Chạy tác vụ hủy đơn quá hạn: POST http://localhost:4000/api/v1/test/jobs/expire-orders, header X-Test-Key: qa-secret-key, body {\"olderThanMinutes\":0}"
+    ],
+    "data": "",
+    "expected": [
+      {
+        "step": 1,
+        "text": "Response có {{code}} trong cancelled; A nhận order.updated status \"CANCELLED\" và notification \"Đơn hàng {{code}} đã bị hủy\"; không có tin REFUND"
+      }
+    ],
+    "priority": "Trung bình",
+    "testType": "Chức năng",
+    "scenarioType": "Edge case",
+    "technique": "Chuyển trạng thái",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "Lệnh này hủy mọi đơn đang chờ thanh toán trong hệ thống, không riêng đơn của case.",
+    "level": "Senior",
+    "skills": "Sự kiện do tác vụ nền sinh ra",
+    "catchesBugs": []
+  },
+  {
+    "id": "TC-WS-025",
+    "title": "Ngân hàng từ chối hoàn tiền - Khách và staff đang kết nối - Khách nhận REFUND_FAILED, staff nhận admin.refund.failed",
+    "module": "Realtime (WebSocket)",
+    "req": "REQ-NTF-08, REQ-RET-11",
+    "platform": "API",
+    "preconditions": [
+      "Khách mới đã xác thực email: POST http://localhost:4000/api/v1/test/users, header X-Test-Key: qa-secret-key, body {\"email\":\"ws.{{$timestamp}}@shopqa.test\",\"fullName\":\"Trần Thị Bình\"}; lưu accessToken vào {{token}}",
+      "Khách đó có địa chỉ: POST http://localhost:4000/api/v1/addresses, header Authorization: Bearer {{token}}, body {\"receiverName\":\"Trần Thị Bình\",\"phone\":\"0912345678\",\"street\":\"12 Lê Lợi\",\"ward\":\"Phường Bến Nghé\",\"district\":\"Quận 1\",\"city\":\"TP. Hồ Chí Minh\"}; lưu id vào {{addressId}}",
+      "Khách có đơn thẻ đã giao: POST http://localhost:4000/api/v1/test/orders/delivered, header X-Test-Key: qa-secret-key, body {\"email\":\"<email của khách>\",\"paymentMethod\":\"CARD\",\"cardLast4\":\"0259\",\"items\":[{\"sku\":\"AC-003\",\"quantity\":2}],\"deliveredDaysAgo\":1}; lưu code vào {{code}}, items[0].id vào {{itemId}}",
+      "Token staff: POST http://localhost:4000/api/v1/auth/login, body {\"email\":\"staff@shopqa.test\",\"password\":\"Staff@123\"}; lưu accessToken vào {{staffToken}}",
+      "Yêu cầu trả hàng đã được duyệt: POST http://localhost:4000/api/v1/orders/{{code}}/returns, header Authorization: Bearer {{token}}, body {\"reason\":\"CHANGED_MIND\",\"items\":[{\"orderItemId\":{{itemId}},\"quantity\":1}]}; lưu code vào {{rt}}; rồi POST http://localhost:4000/api/v1/admin/returns/{{rt}}/approve, header Authorization: Bearer {{staffToken}}",
+      "Công cụ mở WebSocket: Postman (New > WebSocket) hoặc lệnh npx -y wscat -c \"<địa chỉ>\"",
+      "Kết nối A đang mở tới ws://localhost:4000/ws?token={{token}} và đã nhận tin welcome",
+      "Kết nối C đang mở tới ws://localhost:4000/ws?token={{staffToken}} và đã nhận tin welcome (staff)"
+    ],
+    "steps": [
+      "Gọi POST http://localhost:4000/api/v1/admin/returns/{{rt}}/receive, header Authorization: Bearer {{staffToken}}, chờ 5 giây"
+    ],
+    "data": "",
+    "expected": [
+      {
+        "step": 1,
+        "text": "A nhận return.updated status \"REFUND_FAILED\" và notification \"Hoàn tiền yêu cầu {{rt}} chưa thành công\"; C nhận {\"type\":\"admin.refund.failed\",\"data\":{\"returnCode\":\"{{rt}}\",\"reason\":\"REFUND_REJECTED\"}}; tin của A không có reason"
+      }
+    ],
+    "priority": "Trung bình",
+    "testType": "Chức năng",
+    "scenarioType": "Negative",
+    "technique": "Bảng quyết định",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Senior",
+    "skills": "Chi tiết nội bộ chỉ gửi cho nhân viên",
+    "catchesBugs": []
+  },
+  {
+    "id": "TC-WS-026",
+    "title": "Admin khóa khách đang có 2 kết nối - Thử kết nối lại, rồi mở khóa - Mã đóng 4403, sau đó 4401, cuối cùng vào được",
+    "module": "Realtime (WebSocket)",
+    "req": "REQ-NTF-07",
+    "platform": "API",
+    "preconditions": [
+      "Khách mới đã xác thực email: POST http://localhost:4000/api/v1/test/users, header X-Test-Key: qa-secret-key, body {\"email\":\"ws.{{$timestamp}}@shopqa.test\",\"fullName\":\"Trần Thị Bình\"}; lưu accessToken vào {{token}}, user.id vào {{userId}}",
+      "Token admin: POST http://localhost:4000/api/v1/auth/login, body {\"email\":\"admin@shopqa.test\",\"password\":\"Admin@123\"}; lưu accessToken vào {{adminToken}}",
+      "Công cụ mở WebSocket: Postman (New > WebSocket) hoặc lệnh npx -y wscat -c \"<địa chỉ>\"",
+      "Kết nối A1 đang mở tới ws://localhost:4000/ws?token={{token}} và đã nhận tin welcome",
+      "Kết nối A2 đang mở tới ws://localhost:4000/ws?token={{token}} và đã nhận tin welcome"
+    ],
+    "steps": [
+      "Gọi PATCH http://localhost:4000/api/v1/admin/users/{{userId}}/status, header Authorization: Bearer {{adminToken}}, body {\"status\":\"blocked\"}",
+      "Mở kết nối mới bằng {{token}}",
+      "Mở khóa: gọi lại API ở bước 1 với body {\"status\":\"active\"}",
+      "Mở kết nối mới bằng {{token}}"
+    ],
+    "data": "",
+    "expected": [
+      {
+        "step": 1,
+        "text": "A1 và A2 bị đóng ngay với mã 4403, reason \"Blocked\""
+      },
+      {
+        "step": 2,
+        "text": "Bị đóng với mã 4401, reason \"Unauthorized\"; không có welcome"
+      },
+      {
+        "step": 4,
+        "text": "Nhận welcome"
+      }
+    ],
+    "priority": "Cao",
+    "testType": "Bảo mật",
+    "scenarioType": "Negative",
+    "technique": "Chuyển trạng thái",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Senior",
+    "skills": "Ý nghĩa từng close code",
+    "catchesBugs": []
+  },
+  {
+    "id": "TC-WS-027",
+    "title": "Giao một giỏ hàng tới 2 địa chỉ - Khách và staff đang kết nối - Mỗi đơn con có tin riêng",
+    "module": "Realtime (WebSocket)",
+    "req": "REQ-NTF-08, REQ-NTF-01",
+    "platform": "API",
+    "preconditions": [
+      "Khách mới đã xác thực email: POST http://localhost:4000/api/v1/test/users, header X-Test-Key: qa-secret-key, body {\"email\":\"ws.{{$timestamp}}@shopqa.test\",\"fullName\":\"Trần Thị Bình\"}; lưu accessToken vào {{token}}",
+      "Khách đó có địa chỉ: POST http://localhost:4000/api/v1/addresses, header Authorization: Bearer {{token}}, body {\"receiverName\":\"Trần Thị Bình\",\"phone\":\"0912345678\",\"street\":\"12 Lê Lợi\",\"ward\":\"Phường Bến Nghé\",\"district\":\"Quận 1\",\"city\":\"TP. Hồ Chí Minh\"}; lưu id vào {{addressId}}",
+      "Khách đó có địa chỉ thứ hai: POST http://localhost:4000/api/v1/addresses, header Authorization: Bearer {{token}}, body {\"receiverName\":\"Trần Thị Bình\",\"phone\":\"0912345678\",\"street\":\"5 Trần Phú\",\"ward\":\"Phường Bến Nghé\",\"district\":\"Quận 1\",\"city\":\"TP. Hồ Chí Minh\"}; lưu id vào {{addressId2}}",
+      "Token staff: POST http://localhost:4000/api/v1/auth/login, body {\"email\":\"staff@shopqa.test\",\"password\":\"Staff@123\"}; lưu accessToken vào {{staffToken}}",
+      "Công cụ mở WebSocket: Postman (New > WebSocket) hoặc lệnh npx -y wscat -c \"<địa chỉ>\"",
+      "Kết nối A đang mở tới ws://localhost:4000/ws?token={{token}} và đã nhận tin welcome",
+      "Kết nối C đang mở tới ws://localhost:4000/ws?token={{staffToken}} và đã nhận tin welcome (staff)",
+      "Giỏ có 2 AC-003: POST http://localhost:4000/api/v1/cart/items, header Authorization: Bearer {{token}}, body {\"productId\":14,\"quantity\":2} (AC-003, 99.000 ₫)"
+    ],
+    "steps": [
+      "Gọi POST http://localhost:4000/api/v1/checkout/split, header Authorization: Bearer {{token}}, body {\"paymentMethod\":\"COD\",\"shipments\":[{\"addressId\":{{addressId}},\"items\":[{\"productId\":14,\"quantity\":1}]},{\"addressId\":{{addressId2}},\"items\":[{\"productId\":14,\"quantity\":1}]}]}"
+    ],
+    "data": "",
+    "expected": [
+      {
+        "step": 1,
+        "text": "HTTP 201, orders có 2 đơn; A nhận 2 notification \"ORDER_PLACED\", mỗi mã đơn 1 tin; C nhận 2 admin.order.created, total của từng tin khớp total của đơn đó trong response"
+      }
+    ],
+    "priority": "Trung bình",
+    "testType": "Chức năng",
+    "scenarioType": "Edge case",
+    "technique": "Use case",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Senior",
+    "skills": "Một request sinh nhiều sự kiện",
+    "catchesBugs": []
+  },
+  {
+    "id": "TC-WS-028",
+    "title": "Kết nối mở 70 giây không gửi gì - Theo dõi ping của máy chủ - Có ping mỗi 30 giây, kết nối không bị đóng",
+    "module": "Realtime (WebSocket)",
+    "req": "REQ-NTF-07",
+    "platform": "API",
+    "preconditions": [
+      "Khách mới đã xác thực email: POST http://localhost:4000/api/v1/test/users, header X-Test-Key: qa-secret-key, body {\"email\":\"ws.{{$timestamp}}@shopqa.test\",\"fullName\":\"Trần Thị Bình\"}; lưu accessToken vào {{token}}",
+      "Công cụ wscat (Postman không hiện ping, pong mức giao thức)"
+    ],
+    "steps": [
+      "Chạy npx -y wscat -P -c \"ws://localhost:4000/ws?token={{token}}\", để yên 70 giây",
+      "Gửi {\"type\":\"ping\"}"
+    ],
+    "data": "",
+    "expected": [
+      {
+        "step": 1,
+        "text": "Có ít nhất 2 dòng \"Received ping\", cách nhau khoảng 30 giây; kết nối vẫn mở"
+      },
+      {
+        "step": 2,
+        "text": "Nhận pong"
+      }
+    ],
+    "priority": "Thấp",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Kinh nghiệm",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Senior",
+    "skills": "Ping của giao thức khác tin {\"type\":\"ping\"} của ứng dụng",
+    "catchesBugs": []
+  },
+  {
+    "id": "TC-WS-029",
+    "title": "Mở 50 kết nối - Chờ welcome rồi mới gửi ping - Cả 50 nhận pong; gửi sớm hơn thì không chắc",
+    "module": "Realtime (WebSocket)",
+    "req": "REQ-NTF-06",
+    "platform": "API",
+    "preconditions": [
+      "Khách mới đã xác thực email: POST http://localhost:4000/api/v1/test/users, header X-Test-Key: qa-secret-key, body {\"email\":\"ws.{{$timestamp}}@shopqa.test\",\"fullName\":\"Trần Thị Bình\"}; lưu accessToken vào {{token}}",
+      "Máy có Node.js 22 trở lên và file ws-client.mjs theo docs/WEBSOCKET_PRACTICE.md (mục \"Client mẫu\")"
+    ],
+    "steps": [
+      "Viết vòng lặp mở 50 kết nối cùng token; mỗi kết nối gửi {\"type\":\"ping\"} ngay khi nhận welcome",
+      "Chờ 2 giây, đếm số kết nối có pong",
+      "Đổi script: gửi ping ngay trong sự kiện \"open\", không chờ welcome; chạy lại và ghi số pong"
+    ],
+    "data": "",
+    "expected": [
+      {
+        "step": 2,
+        "text": "50/50 kết nối nhận pong"
+      },
+      {
+        "step": 3,
+        "text": "Có số liệu để so sánh; số này có thể nhỏ hơn 50 và không tính là Không đạt"
+      }
+    ],
+    "priority": "Trung bình",
+    "testType": "Chức năng",
+    "scenarioType": "Edge case",
+    "technique": "Đoán lỗi",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "Máy chủ còn đang kiểm tra token khi sự kiện \"open\" xảy ra.",
+    "level": "Senior",
+    "skills": "Nguyên nhân thường gặp của test realtime lúc đạt lúc không",
+    "catchesBugs": []
+  },
+  {
+    "id": "TC-WS-030",
+    "title": "Website đang mở - Khởi động lại backend rồi đổi trạng thái đơn - Website tự nối lại và nhận tin mới",
+    "module": "Realtime (WebSocket)",
+    "req": "REQ-NTF-03, REQ-NTF-02",
+    "platform": "Web, API",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Đã đăng nhập customer04@shopqa.test / Customer@123 tại http://localhost:3000 và có 1 đơn COD \"Đã xác nhận\", mã {{code}}",
+      "Token admin: POST http://localhost:4000/api/v1/auth/login, body {\"email\":\"admin@shopqa.test\",\"password\":\"Admin@123\"}; lưu accessToken vào {{adminToken}}",
+      "Trang http://localhost:3000/orders/{{code}} đang mở, DevTools > Network > WS đang ghi"
+    ],
+    "steps": [
+      "Chạy docker restart shopqa-backend (mất khoảng 10 giây)",
+      "Chờ tới khi GET http://localhost:4000/api/v1/health trả 200, rồi chờ thêm 10 giây; không tải lại trang",
+      "Gọi PATCH http://localhost:4000/api/v1/admin/orders/{{code}}/status, header Authorization: Bearer {{adminToken}}, body {\"status\":\"SHIPPING\"}"
+    ],
+    "data": "",
+    "expected": [
+      {
+        "step": 1,
+        "text": "Kết nối /ws cũ bị đóng"
+      },
+      {
+        "step": 2,
+        "text": "Có kết nối /ws mới với tin welcome"
+      },
+      {
+        "step": 3,
+        "text": "Có toast \"Đơn hàng {{code}} đang được giao\", trạng thái trên trang đổi sang \"Đang giao\""
+      }
+    ],
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Edge case",
+    "technique": "Đoán lỗi",
+    "automation": "Manual",
+    "layer": "",
+    "suite": "Regression",
+    "noAutoReason": "Cần khởi động lại backend giữa các bước, ảnh hưởng case đang chạy song song",
+    "notes": "",
+    "level": "Senior",
+    "skills": "Khả năng phục hồi của client",
+    "catchesBugs": []
+  },
+  {
+    "id": "TC-WS-031",
+    "title": "Client không trả lời ping của máy chủ - Theo dõi trong 65 giây - Bị cắt, client khác cùng lúc vẫn sống",
+    "module": "Realtime (WebSocket)",
+    "req": "REQ-NTF-07",
+    "platform": "API",
+    "preconditions": [
+      "Khách mới đã xác thực email: POST http://localhost:4000/api/v1/test/users, header X-Test-Key: qa-secret-key, body {\"email\":\"ws.{{$timestamp}}@shopqa.test\",\"fullName\":\"Trần Thị Bình\"}; lưu accessToken vào {{token}}",
+      "Máy có Node.js 22 trở lên và file ws-client.mjs theo docs/WEBSOCKET_PRACTICE.md (mục \"Client mẫu\")"
+    ],
+    "steps": [
+      "Viết script mở kết nối A bình thường và kết nối B với tùy chọn autoPong: false của thư viện ws",
+      "Chạy 65 giây, ghi số ping nhận được, thời điểm và mã đóng của từng kết nối"
+    ],
+    "data": "",
+    "expected": [
+      {
+        "step": 2,
+        "text": "B bị cắt trong vòng 60 giây, client thấy mã 1006 (không có close frame); A vẫn mở và đã nhận ít nhất 2 ping"
+      }
+    ],
+    "priority": "Trung bình",
+    "testType": "Chức năng",
+    "scenarioType": "Negative",
+    "technique": "Đoán lỗi",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Lead",
+    "skills": "Heartbeat, kết nối chết ngầm (mất Wi-Fi, máy ngủ)",
+    "catchesBugs": []
+  },
+  {
+    "id": "TC-WS-032",
+    "title": "Một khách có 10 đơn - Chuyển cả 10 đơn sang Đang giao cùng lúc - Đủ 20 tin, không thiếu, không trùng",
+    "module": "Realtime (WebSocket)",
+    "req": "REQ-NTF-08",
+    "platform": "API",
+    "preconditions": [
+      "Khách mới đã xác thực email: POST http://localhost:4000/api/v1/test/users, header X-Test-Key: qa-secret-key, body {\"email\":\"ws.{{$timestamp}}@shopqa.test\",\"fullName\":\"Trần Thị Bình\"}; lưu accessToken vào {{token}}",
+      "Khách đó có địa chỉ: POST http://localhost:4000/api/v1/addresses, header Authorization: Bearer {{token}}, body {\"receiverName\":\"Trần Thị Bình\",\"phone\":\"0912345678\",\"street\":\"12 Lê Lợi\",\"ward\":\"Phường Bến Nghé\",\"district\":\"Quận 1\",\"city\":\"TP. Hồ Chí Minh\"}; lưu id vào {{addressId}}",
+      "Token admin: POST http://localhost:4000/api/v1/auth/login, body {\"email\":\"admin@shopqa.test\",\"password\":\"Admin@123\"}; lưu accessToken vào {{adminToken}}",
+      "Máy có Node.js 22 trở lên và file ws-client.mjs theo docs/WEBSOCKET_PRACTICE.md (mục \"Client mẫu\")",
+      "Khách có 10 đơn COD \"Đã xác nhận\" (gọi 10 lần POST http://localhost:4000/api/v1/cart/items, header Authorization: Bearer {{token}}, body {\"productId\":14,\"quantity\":1} (AC-003, 99.000 ₫) rồi POST /orders), mã lưu trong mảng"
+    ],
+    "steps": [
+      "Mở 1 kết nối của khách, chờ welcome",
+      "Dùng Promise.all gọi 10 request PATCH /admin/orders/<mã>/status, body {\"status\":\"SHIPPING\"}",
+      "Chờ 3 giây, nhóm tin theo mã đơn",
+      "So với GET http://localhost:4000/api/v1/notifications?limit=50"
+    ],
+    "data": "",
+    "expected": [
+      {
+        "step": 2,
+        "text": "10 request đều HTTP 200"
+      },
+      {
+        "step": 3,
+        "text": "Đúng 10 order.updated và 10 notification \"ORDER_STATUS\"; mỗi mã đơn có đúng 1 tin mỗi loại"
+      },
+      {
+        "step": 4,
+        "text": "Id của 10 thông báo trong tin và trong API trùng nhau hoàn toàn"
+      }
+    ],
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Edge case",
+    "technique": "Đoán lỗi",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Lead",
+    "skills": "Sự kiện đồng thời; đối soát hai nguồn",
+    "catchesBugs": []
+  },
+  {
+    "id": "TC-WS-033",
+    "title": "100 kết nối cùng một khách - Đổi trạng thái 1 đơn - Cả 100 nhận đúng 1 lần, có số đo độ trễ",
+    "module": "Realtime (WebSocket)",
+    "req": "REQ-NTF-08",
+    "platform": "API",
+    "preconditions": [
+      "Khách mới đã xác thực email: POST http://localhost:4000/api/v1/test/users, header X-Test-Key: qa-secret-key, body {\"email\":\"ws.{{$timestamp}}@shopqa.test\",\"fullName\":\"Trần Thị Bình\"}; lưu accessToken vào {{token}}",
+      "Khách đó có địa chỉ: POST http://localhost:4000/api/v1/addresses, header Authorization: Bearer {{token}}, body {\"receiverName\":\"Trần Thị Bình\",\"phone\":\"0912345678\",\"street\":\"12 Lê Lợi\",\"ward\":\"Phường Bến Nghé\",\"district\":\"Quận 1\",\"city\":\"TP. Hồ Chí Minh\"}; lưu id vào {{addressId}}",
+      "Token admin: POST http://localhost:4000/api/v1/auth/login, body {\"email\":\"admin@shopqa.test\",\"password\":\"Admin@123\"}; lưu accessToken vào {{adminToken}}",
+      "Khách có 1 đơn COD: POST http://localhost:4000/api/v1/cart/items, header Authorization: Bearer {{token}}, body {\"productId\":14,\"quantity\":1} (AC-003, 99.000 ₫); rồi POST http://localhost:4000/api/v1/orders, header Authorization: Bearer {{token}}, body {\"addressId\":{{addressId}},\"paymentMethod\":\"COD\"}; lưu code vào {{code}}",
+      "Máy có Node.js 22 trở lên và file ws-client.mjs theo docs/WEBSOCKET_PRACTICE.md (mục \"Client mẫu\")"
+    ],
+    "steps": [
+      "Mở 100 kết nối, chờ đủ 100 welcome",
+      "Ghi thời điểm rồi gọi PATCH http://localhost:4000/api/v1/admin/orders/{{code}}/status, header Authorization: Bearer {{adminToken}}, body {\"status\":\"SHIPPING\"}",
+      "Chờ 3 giây; đếm tin và tính p50, p95, lớn nhất của thời gian từ lúc gửi request tới lúc nhận order.updated"
+    ],
+    "data": "",
+    "expected": [
+      {
+        "step": 1,
+        "text": "100/100 kết nối có welcome"
+      },
+      {
+        "step": 3,
+        "text": "Mỗi kết nối nhận đúng 1 order.updated và 1 notification; báo cáo có p50, p95, lớn nhất"
+      }
+    ],
+    "priority": "Trung bình",
+    "testType": "Hiệu năng",
+    "scenarioType": "Edge case",
+    "technique": "Kinh nghiệm",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "SPEC chưa đặt ngưỡng độ trễ: chỉ ghi số đo và đề xuất ngưỡng cho PO, không tự kết luận Không đạt.",
+    "level": "Lead",
+    "skills": "Đo độ trễ phát tin; phân vị",
+    "catchesBugs": []
+  },
+  {
+    "id": "TC-WS-034",
+    "title": "Chạy luồng COD, thẻ, trả hàng - Thu mọi tin của khách và staff - Mọi tin đúng cấu trúc trong Swagger, không lộ dữ liệu thừa",
+    "module": "Realtime (WebSocket)",
+    "req": "REQ-NTF-04, REQ-NTF-06, REQ-NTF-08",
+    "platform": "API",
+    "preconditions": [
+      "Khách mới đã xác thực email: POST http://localhost:4000/api/v1/test/users, header X-Test-Key: qa-secret-key, body {\"email\":\"ws.{{$timestamp}}@shopqa.test\",\"fullName\":\"Trần Thị Bình\"}; lưu accessToken vào {{token}}",
+      "Khách đó có địa chỉ: POST http://localhost:4000/api/v1/addresses, header Authorization: Bearer {{token}}, body {\"receiverName\":\"Trần Thị Bình\",\"phone\":\"0912345678\",\"street\":\"12 Lê Lợi\",\"ward\":\"Phường Bến Nghé\",\"district\":\"Quận 1\",\"city\":\"TP. Hồ Chí Minh\"}; lưu id vào {{addressId}}",
+      "Token staff: POST http://localhost:4000/api/v1/auth/login, body {\"email\":\"staff@shopqa.test\",\"password\":\"Staff@123\"}; lưu accessToken vào {{staffToken}}",
+      "Token admin: POST http://localhost:4000/api/v1/auth/login, body {\"email\":\"admin@shopqa.test\",\"password\":\"Admin@123\"}; lưu accessToken vào {{adminToken}}",
+      "Máy có Node.js 22 trở lên và file ws-client.mjs theo docs/WEBSOCKET_PRACTICE.md (mục \"Client mẫu\")",
+      "Bảng sự kiện: mục \"WebSocket realtime\" ở đầu http://localhost:4000/api-docs"
+    ],
+    "steps": [
+      "Viết JSON Schema cho từng type trong bảng, đặt additionalProperties: false",
+      "Mở 1 kết nối của khách, 1 của staff và ghi mọi tin",
+      "Chạy: đặt COD, giao, nhận; đặt thẻ, thanh toán lỗi rồi thành công, hủy; trả hàng, duyệt, nhận hàng",
+      "Kiểm mọi tin đã ghi bằng schema",
+      "Lập bảng type đã gặp và type trong Swagger"
+    ],
+    "data": "",
+    "expected": [
+      {
+        "step": 4,
+        "text": "Mọi tin khớp schema; tin của staff không chứa email, số điện thoại, địa chỉ của khách"
+      },
+      {
+        "step": 5,
+        "text": "Mọi type gặp được đều có trong Swagger; type nào trong Swagger chưa gặp được nêu rõ lý do"
+      }
+    ],
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Use case",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Lead",
+    "skills": "Contract test cho giao thức không có OpenAPI",
+    "catchesBugs": []
+  }
+]

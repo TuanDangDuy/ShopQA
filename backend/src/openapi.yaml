@@ -97,7 +97,7 @@ info:
 
     OpenAPI 3.0 không mô tả được WebSocket nên ghi ở đây.
 
-    - Kết nối: `ws://localhost:4000/ws?token=<accessToken>`. Token sai/hết hạn hoặc user bị khóa → server đóng kết nối mã **4401** (`Unauthorized`). Khi admin khóa user đang kết nối → đóng mã **4403** (`Blocked`). Server gửi ping mỗi 30 giây.
+    - Kết nối: `ws://localhost:4000/ws?token=<accessToken>`. Sai đường dẫn → HTTP 400 ở bước bắt tay. Token sai/hết hạn hoặc user bị khóa → server đóng kết nối mã **4401** (`Unauthorized`). Khi admin khóa user đang kết nối → đóng mã **4403** (`Blocked`). Server gửi ping của giao thức mỗi 30 giây, client không trả lời thì bị cắt. Chờ tin `welcome` rồi mới gửi tin. Server không gửi lại tin đã lỡ (REQ-NTF-06..08).
     - Mọi tin nhắn là JSON `{ "type": "...", "data": {...} }`:
 
     | Chiều | type | data | Khi nào |
@@ -107,6 +107,9 @@ info:
     | Server → Client | `order.updated` | `{ orderCode, status, statusLabel }` | Đơn của user đổi trạng thái |
     | Server → Client | `return.updated` | `{ returnCode, status }` | Yêu cầu trả hàng của user đổi trạng thái (REQ-RET-08) |
     | Server → Client | `admin.order.created` | `{ orderCode, total, status }` | Chỉ staff/admin – khi có đơn mới |
+    | Server → Client | `admin.return.created` | `{ returnCode, orderCode, refundAmount }` | Chỉ staff/admin – khách gửi yêu cầu trả hàng |
+    | Server → Client | `admin.return.updated` | `{ returnCode, status }` | Chỉ staff/admin – hoàn tiền xong |
+    | Server → Client | `admin.refund.failed` | `{ returnCode, reason }` | Chỉ staff/admin – hoàn tiền thất bại |
     | Client → Server | `ping` | – | Server trả `{ "type": "pong", "data": { "time": "<ISO>" } }` |
     | Server → Client | `error` | `{ message }` | Tin không phải JSON (`Tin nhắn phải là JSON`) hoặc type không hỗ trợ (`Không hỗ trợ type "<type>"`) |
 

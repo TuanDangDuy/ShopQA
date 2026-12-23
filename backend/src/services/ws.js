@@ -35,8 +35,9 @@ export function attachWebSocket(server) {
       } catch {
         return ws.send(JSON.stringify({ type: 'error', data: { message: 'Tin nhắn phải là JSON' } }));
       }
-      if (msg.type === 'ping') ws.send(JSON.stringify({ type: 'pong', data: { time: new Date().toISOString() } }));
-      else ws.send(JSON.stringify({ type: 'error', data: { message: `Không hỗ trợ type "${msg.type}"` } }));
+      // `null` là JSON hợp lệ: không có `?.` thì một tin như vậy làm sập cả máy chủ
+      if (msg?.type === 'ping') ws.send(JSON.stringify({ type: 'pong', data: { time: new Date().toISOString() } }));
+      else ws.send(JSON.stringify({ type: 'error', data: { message: `Không hỗ trợ type "${msg?.type}"` } }));
     });
     ws.on('close', () => {
       sockets.get(user.id)?.delete(ws);

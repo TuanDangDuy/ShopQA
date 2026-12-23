@@ -259,6 +259,7 @@ Bài tập không kèm lời giải. Mỗi bài có gợi ý và tiêu chí hoà
     - Token sai thì kết nối bị đóng với mã 4401.
     - Đặt một đơn hàng ở tab khác thì nhận được tin `notification` trong vòng 2 giây.
     - Kết nối bằng token staff thì nhận `admin.order.created`.
+    - Làm tiếp 34 case ở sheet "21. WebSocket", xem [WEBSOCKET_PRACTICE.md](WEBSOCKET_PRACTICE.md).
 27. **Mailpit API.** Không dùng thư mục mẫu, tự viết luồng "quên mật khẩu" hoàn chỉnh: gọi `/auth/forgot-password`, polling `GET {{mailpitUrl}}/api/v1/messages` tới khi có email, trích token bằng regex, đặt lại mật khẩu, rồi kiểm tra token chỉ dùng được một lần. Kiểm tra thêm: gửi forgot-password 4 lần trong 1 giờ thì lần thứ 4 có tạo email không (REQ-AUTH-20)?
 28. **Contract test với OpenAPI.**
     - Tải `http://localhost:4000/api-docs.json` bằng `pm.sendRequest`.
