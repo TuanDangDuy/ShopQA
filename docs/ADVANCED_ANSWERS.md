@@ -205,9 +205,9 @@ FROM coupons c WHERE c.code = 'MA_CUA_BAN';
 | Sự kiện | SPEC | Kết quả đo |
 |---|---|---|
 | Đơn đổi trạng thái | REQ-NTF-03, 04 | Cả 3 kết nối nhận đủ `order.updated` SHIPPING, DELIVERED, mỗi tin 1 lần, đúng thứ tự; khách B chỉ có tin `welcome` |
-| Tài khoản bị khóa | Chưa nêu mã đóng | Cả 3 kết nối đóng ngay với mã 4403 |
+| Tài khoản bị khóa | REQ-NTF-07 | Cả 3 kết nối đóng ngay với mã 4403 |
 | Đăng xuất | Chưa quy định | Kết nối mở sẵn (ngoài trình duyệt) **vẫn nhận tin** sau khi đăng xuất |
-| Token hết hạn | Chưa quy định | Token chỉ được kiểm khi mở kết nối (đọc từ code, chưa đo) |
+| Token hết hạn | Chưa quy định | Kết nối mở sẵn **vẫn nhận tin**; mở kết nối mới bằng token đó thì bị đóng 4401 |
 | Máy chủ khởi động lại | Chưa quy định | Tự đo; đối chiếu với ADV-003 |
 
 - **Câu hỏi cho PO:** đăng xuất có phải cắt các kết nối đang mở của phiên đó không?

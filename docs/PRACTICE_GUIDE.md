@@ -2,7 +2,7 @@
 
 Mỗi tính năng có bảng "nên làm case nào" và một case đáng thử. Mã đầy đủ là `TC-<MÃ>-<số>`, ví dụ `TC-CART-016`, nằm trong [ShopQA_TestCases.xlsx](../testcases/ShopQA_TestCases.xlsx). Yêu cầu tương ứng nằm trong [SPEC](SPEC.md), mã `REQ-<MÃ>-NN`.
 
-Riêng API v2 có ghi chú riêng: [API_V2_PRACTICE.md](API_V2_PRACTICE.md).
+Hai phần có ghi chú riêng: API v2 ở [API_V2_PRACTICE.md](API_V2_PRACTICE.md), WebSocket ở [WEBSOCKET_PRACTICE.md](WEBSOCKET_PRACTICE.md).
 
 ## Cách luyện chung
 
@@ -245,7 +245,7 @@ Script tham khảo (tự làm trước khi chạy): `node scripts/race/pairwise-
 | Chủ đề | Case nên làm |
 |---|---|
 | Chuông và đánh dấu đã đọc | 001–004, 010 |
-| WebSocket | 005, 006, 009 |
+| WebSocket | 005, 006, 009; luyện sâu hơn: [WEBSOCKET_PRACTICE.md](WEBSOCKET_PRACTICE.md) |
 | Email trong Mailpit | 007, 008, 011 |
 
 Đáng thử nhất: **009**, mở hai trình duyệt, một của khách và một của admin.
