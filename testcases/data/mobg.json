@@ -1,0 +1,462 @@
+[
+ {
+  "module": "App mobile – Đăng nhập Google",
+  "platform": "iOS, Android",
+  "data": "",
+  "priority": "Cao",
+  "testType": "Chức năng",
+  "scenarioType": "Positive",
+  "technique": "Use case",
+  "automation": "Cần tự động hóa",
+  "layer": "UI",
+  "suite": "Smoke, Regression",
+  "noAutoReason": "",
+  "notes": "",
+  "level": "Junior",
+  "skills": "WebView trong app",
+  "catchesBugs": [],
+  "title": "Khách chưa có tài khoản - Đăng nhập bằng Google với email mới - Tạo tài khoản và vào app",
+  "req": "REQ-MOB-51, REQ-MOB-52, REQ-MFA-12, REQ-MFA-13",
+  "preconditions": [
+   "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+   "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+   "App đang ở trạng thái chưa đăng nhập"
+  ],
+  "steps": [
+   "Tab \"Tài khoản\", chọn \"Đăng nhập\", chọn \"Đăng nhập bằng Google\"",
+   "Nhập Email Google tc.mobg001@shopqa.test, giữ ô \"Email này đã được Google xác minh\", chọn \"Cho phép\"",
+   "Xem tab \"Tài khoản\""
+  ],
+  "expected": [
+   {
+    "step": 1,
+    "text": "Trang MockGoogle mở ngay trong app, tiêu đề \"Đăng nhập bằng Google\""
+   },
+   {
+    "step": 2,
+    "text": "Trở về tab \"Tài khoản\", không mở trình duyệt hay website"
+   },
+   {
+    "step": 3,
+    "text": "Họ tên \"Người Dùng Google\", Email tc.mobg001@shopqa.test, Số điện thoại \"Chưa có\", không có \"Email của bạn chưa được xác thực.\""
+   }
+  ],
+  "id": "TC-MOBG-001"
+ },
+ {
+  "module": "App mobile – Đăng nhập Google",
+  "platform": "iOS, Android",
+  "data": "",
+  "priority": "Cao",
+  "testType": "Chức năng",
+  "scenarioType": "Positive",
+  "technique": "Use case",
+  "automation": "Cần tự động hóa",
+  "layer": "UI",
+  "suite": "Smoke, Regression",
+  "noAutoReason": "",
+  "notes": "",
+  "level": "Junior",
+  "skills": "Liên kết tài khoản",
+  "catchesBugs": [],
+  "title": "Khách có sẵn tài khoản mật khẩu - Đăng nhập bằng Google trùng email - Vào đúng tài khoản cũ",
+  "req": "REQ-MOB-52, REQ-MFA-12",
+  "preconditions": [
+   "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+   "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+   "App đang ở trạng thái chưa đăng nhập"
+  ],
+  "steps": [
+   "Tab \"Tài khoản\", chọn \"Đăng nhập\", chọn \"Đăng nhập bằng Google\"",
+   "Nhập Email Google customer01@shopqa.test, giữ ô \"Email này đã được Google xác minh\", chọn \"Cho phép\"",
+   "Đăng xuất, đăng nhập lại bằng customer01@shopqa.test / Customer@123"
+  ],
+  "expected": [
+   {
+    "step": 2,
+    "text": "Tab \"Tài khoản\" có Họ tên \"Nguyễn Văn An\", Email customer01@shopqa.test"
+   },
+   {
+    "step": 3,
+    "text": "Đăng nhập được, vẫn là tài khoản \"Nguyễn Văn An\""
+   }
+  ],
+  "id": "TC-MOBG-002"
+ },
+ {
+  "module": "App mobile – Đăng nhập Google",
+  "platform": "iOS, Android",
+  "data": "",
+  "priority": "Cao",
+  "testType": "Chức năng",
+  "scenarioType": "Negative",
+  "technique": "Use case",
+  "automation": "Cần tự động hóa",
+  "layer": "UI",
+  "suite": "Regression",
+  "noAutoReason": "",
+  "notes": "",
+  "level": "Junior",
+  "skills": "Luồng hủy OAuth",
+  "catchesBugs": [],
+  "title": "Khách ở trang đồng ý - Chọn \"Từ chối\" - Về màn hình Đăng nhập, chưa đăng nhập",
+  "req": "REQ-MOB-53",
+  "preconditions": [
+   "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+   "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+   "App đang ở trạng thái chưa đăng nhập"
+  ],
+  "steps": [
+   "Tab \"Tài khoản\", chọn \"Đăng nhập\", nhập Email abc@shopqa.test",
+   "Chọn \"Đăng nhập bằng Google\", chọn \"Từ chối\"",
+   "Bấm quay lại, xem tab \"Tài khoản\""
+  ],
+  "expected": [
+   {
+    "step": 2,
+    "text": "Màn hình Đăng nhập có \"Bạn đã từ chối đăng nhập bằng Google\", ô Email còn abc@shopqa.test"
+   },
+   {
+    "step": 3,
+    "text": "Có \"Bạn chưa đăng nhập\""
+   }
+  ],
+  "id": "TC-MOBG-003"
+ },
+ {
+  "module": "App mobile – Đăng nhập Google",
+  "platform": "iOS, Android",
+  "data": "",
+  "priority": "Cao",
+  "testType": "Chức năng",
+  "scenarioType": "Edge case",
+  "technique": "Chuyển trạng thái",
+  "automation": "Cần tự động hóa",
+  "layer": "UI",
+  "suite": "Regression",
+  "noAutoReason": "",
+  "notes": "",
+  "level": "Junior",
+  "skills": "Nút Back trên Android",
+  "catchesBugs": [],
+  "title": "Khách ở trang đồng ý - Chọn \"Quay lại\" hoặc nút Back - Về màn hình Đăng nhập, không có thông báo",
+  "req": "REQ-MOB-53",
+  "preconditions": [
+   "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+   "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+   "App đang ở trạng thái chưa đăng nhập"
+  ],
+  "steps": [
+   "Tab \"Tài khoản\", chọn \"Đăng nhập\", nhập Email abc@shopqa.test",
+   "Chọn \"Đăng nhập bằng Google\", chọn \"Quay lại\" ở cuối màn hình",
+   "Chọn \"Đăng nhập bằng Google\"; Android: bấm nút Back của máy, iOS: chọn \"Quay lại\""
+  ],
+  "expected": [
+   {
+    "step": 2,
+    "text": "Màn hình Đăng nhập không có thông báo lỗi, ô Email còn abc@shopqa.test"
+   },
+   {
+    "step": 3,
+    "text": "Kết quả như bước 2, không rời khỏi màn hình Đăng nhập"
+   }
+  ],
+  "id": "TC-MOBG-004"
+ },
+ {
+  "module": "App mobile – Đăng nhập Google",
+  "platform": "iOS, Android",
+  "data": "",
+  "priority": "Cao",
+  "testType": "Chức năng",
+  "scenarioType": "Negative",
+  "technique": "Phân vùng tương đương",
+  "automation": "Cần tự động hóa",
+  "layer": "UI",
+  "suite": "Regression",
+  "noAutoReason": "",
+  "notes": "",
+  "level": "Mid",
+  "skills": "Chống chiếm tài khoản, đối chiếu DB",
+  "catchesBugs": [],
+  "title": "Google báo email chưa xác minh - Đăng nhập bằng Google - Bị từ chối, không tạo và không liên kết tài khoản",
+  "req": "REQ-MOB-52, REQ-MFA-12",
+  "preconditions": [
+   "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+   "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+   "App đang ở trạng thái chưa đăng nhập"
+  ],
+  "steps": [
+   "Tab \"Tài khoản\", chọn \"Đăng nhập\", chọn \"Đăng nhập bằng Google\"",
+   "Nhập Email Google tc.mobg005@shopqa.test, bỏ chọn \"Email này đã được Google xác minh\", chọn \"Cho phép\"",
+   "Làm lại bước 1 và 2 với customer02@shopqa.test",
+   "Chạy SQL: SELECT email FROM users WHERE email='tc.mobg005@shopqa.test'; SELECT email FROM oauth_identities WHERE email IN ('tc.mobg005@shopqa.test','customer02@shopqa.test')"
+  ],
+  "expected": [
+   {
+    "step": 2,
+    "text": "Màn hình Đăng nhập có \"Email Google chưa được xác minh nên không thể đăng nhập bằng Google\""
+   },
+   {
+    "step": 3,
+    "text": "Cùng thông báo như bước 2, vẫn chưa đăng nhập"
+   },
+   {
+    "step": 4,
+    "text": "Cả hai câu trả về 0 dòng"
+   }
+  ],
+  "id": "TC-MOBG-005"
+ },
+ {
+  "module": "App mobile – Đăng nhập Google",
+  "platform": "iOS, Android",
+  "data": "",
+  "priority": "Cao",
+  "testType": "Chức năng",
+  "scenarioType": "Positive",
+  "technique": "Bảng quyết định",
+  "automation": "Cần tự động hóa",
+  "layer": "UI",
+  "suite": "Regression",
+  "noAutoReason": "",
+  "notes": "",
+  "level": "Mid",
+  "skills": "2FA kết hợp OAuth",
+  "catchesBugs": [],
+  "title": "Tài khoản đã bật 2FA - Đăng nhập bằng Google - Vẫn phải nhập mã xác thực",
+  "req": "REQ-MOB-52, REQ-MOB-08, REQ-MFA-12",
+  "preconditions": [
+   "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+   "Tạo tài khoản bật 2FA: POST http://localhost:4000/api/v1/test/users (header X-Test-Key: qa-secret-key) body {\"email\":\"tc.mobg006@shopqa.test\",\"fullName\":\"Khách Hai Bước\",\"twoFactor\":true}",
+   "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+   "App đang ở trạng thái chưa đăng nhập"
+  ],
+  "steps": [
+   "Tab \"Tài khoản\", chọn \"Đăng nhập\", chọn \"Đăng nhập bằng Google\"",
+   "Nhập Email Google tc.mobg006@shopqa.test, giữ ô \"Email này đã được Google xác minh\", chọn \"Cho phép\"",
+   "Chọn \"Quay lại\"",
+   "Đăng nhập bằng Google lại như trên; lấy mã bằng GET http://localhost:4000/api/v1/test/users/tc.mobg006@shopqa.test/totp (header X-Test-Key: qa-secret-key), nhập mã, chọn \"Xác nhận\""
+  ],
+  "expected": [
+   {
+    "step": 2,
+    "text": "Hiện \"Xác thực hai bước\" và ô \"Mã xác thực (6 chữ số)\", chưa đăng nhập"
+   },
+   {
+    "step": 3,
+    "text": "Về màn hình Đăng nhập, ô Mật khẩu trống"
+   },
+   {
+    "step": 4,
+    "text": "Trở về tab \"Tài khoản\", Email tc.mobg006@shopqa.test"
+   }
+  ],
+  "id": "TC-MOBG-006"
+ },
+ {
+  "module": "App mobile – Đăng nhập Google",
+  "platform": "iOS, Android",
+  "data": "",
+  "priority": "Cao",
+  "testType": "Chức năng",
+  "scenarioType": "Negative",
+  "technique": "Use case",
+  "automation": "Cần tự động hóa",
+  "layer": "UI",
+  "suite": "Regression",
+  "noAutoReason": "",
+  "notes": "",
+  "level": "Mid",
+  "skills": "Quyền truy cập",
+  "catchesBugs": [],
+  "title": "Tài khoản bị khóa - Đăng nhập bằng Google - Không vào được app",
+  "req": "REQ-MOB-52, REQ-MFA-12",
+  "preconditions": [
+   "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+   "Tạo user: POST http://localhost:4000/api/v1/test/users (header X-Test-Key: qa-secret-key) body {\"email\":\"tc.mobg007@shopqa.test\",\"fullName\":\"Khách Di Động\"}; mật khẩu Customer@123; lưu accessToken trong phản hồi vào {{token}}",
+   "Đăng nhập admin@shopqa.test trên website, vào Quản trị > Người dùng, khóa tc.mobg007@shopqa.test",
+   "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+   "App đang ở trạng thái chưa đăng nhập"
+  ],
+  "steps": [
+   "Tab \"Tài khoản\", chọn \"Đăng nhập\", chọn \"Đăng nhập bằng Google\"",
+   "Nhập Email Google tc.mobg007@shopqa.test, giữ ô \"Email này đã được Google xác minh\", chọn \"Cho phép\""
+  ],
+  "expected": [
+   {
+    "step": 2,
+    "text": "Màn hình Đăng nhập có \"Tài khoản đã bị khóa. Vui lòng liên hệ hỗ trợ\""
+   }
+  ],
+  "id": "TC-MOBG-007"
+ },
+ {
+  "module": "App mobile – Đăng nhập Google",
+  "platform": "iOS, Android",
+  "data": "",
+  "priority": "Cao",
+  "testType": "Chức năng",
+  "scenarioType": "Positive",
+  "technique": "Use case",
+  "automation": "Cần tự động hóa",
+  "layer": "UI",
+  "suite": "Regression",
+  "noAutoReason": "",
+  "notes": "",
+  "level": "Mid",
+  "skills": "Giữ ngữ cảnh sau đăng nhập",
+  "catchesBugs": [],
+  "title": "Khách bấm \"Thêm vào giỏ\" khi chưa đăng nhập - Đăng nhập bằng Google - Quay lại đúng sản phẩm",
+  "req": "REQ-MOB-52, REQ-MOB-22",
+  "preconditions": [
+   "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+   "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+   "App đang ở trạng thái chưa đăng nhập"
+  ],
+  "steps": [
+   "Mở chi tiết \"Cáp USB-C bện dù 1m\", chọn \"Thêm vào giỏ\"",
+   "Chọn \"Đăng nhập bằng Google\"; nhập Email Google customer01@shopqa.test, giữ ô \"Email này đã được Google xác minh\", chọn \"Cho phép\""
+  ],
+  "expected": [
+   {
+    "step": 1,
+    "text": "Mở màn hình Đăng nhập"
+   },
+   {
+    "step": 2,
+    "text": "Trở về chi tiết \"Cáp USB-C bện dù 1m\", chưa tự thêm vào giỏ"
+   }
+  ],
+  "id": "TC-MOBG-008"
+ },
+ {
+  "module": "App mobile – Đăng nhập Google",
+  "platform": "iOS, Android",
+  "data": "",
+  "priority": "Cao",
+  "testType": "Chức năng",
+  "scenarioType": "Edge case",
+  "technique": "Đoán lỗi",
+  "automation": "Manual",
+  "layer": "",
+  "suite": "Regression",
+  "noAutoReason": "Cần quan sát bố cục khi có bàn phím và xoay máy",
+  "notes": "",
+  "level": "Mid",
+  "skills": "WebView, bàn phím, xoay",
+  "catchesBugs": [],
+  "title": "Trang đồng ý trên điện thoại - Mở bàn phím, xoay ngang - Vẫn nhập và bấm được các nút",
+  "req": "REQ-MOB-51, REQ-MOB-21",
+  "preconditions": [
+   "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+   "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+   "App đang ở trạng thái chưa đăng nhập"
+  ],
+  "steps": [
+   "Tab \"Tài khoản\", chọn \"Đăng nhập\", chọn \"Đăng nhập bằng Google\"",
+   "Chạm ô \"Họ tên\", sửa thành \"Khách Xoay\"",
+   "Đóng bàn phím, xoay ngang máy, cuộn trang"
+  ],
+  "expected": [
+   {
+    "step": 2,
+    "text": "Bàn phím không che ô \"Họ tên\""
+   },
+   {
+    "step": 3,
+    "text": "Cuộn thấy đủ \"Cho phép\", \"Từ chối\"; nút \"Quay lại\" ở cuối màn hình; ô \"Họ tên\" còn \"Khách Xoay\""
+   }
+  ],
+  "id": "TC-MOBG-009"
+ },
+ {
+  "module": "App mobile – Đăng nhập Google",
+  "platform": "iOS, Android",
+  "data": "",
+  "priority": "Cao",
+  "testType": "Chức năng",
+  "scenarioType": "Edge case",
+  "technique": "Đoán lỗi",
+  "automation": "Cần tự động hóa",
+  "layer": "UI",
+  "suite": "Regression",
+  "noAutoReason": "",
+  "notes": "",
+  "level": "Senior",
+  "skills": "Đọc log backend, mã dùng một lần",
+  "catchesBugs": [],
+  "title": "Khách bấm nút Google nhiều lần thật nhanh - Đếm yêu cầu tới máy chủ - Chỉ một lượt đăng nhập",
+  "req": "REQ-MOB-51, REQ-MOB-52",
+  "preconditions": [
+   "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+   "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+   "App đang ở trạng thái chưa đăng nhập"
+  ],
+  "steps": [
+   "Tab \"Tài khoản\", chọn \"Đăng nhập\", chạm \"Đăng nhập bằng Google\" 3 lần liên tiếp",
+   "Nhập Email Google tc.mobg010@shopqa.test, giữ ô \"Email này đã được Google xác minh\", chọn \"Cho phép\"",
+   "Chạy: docker logs shopqa-backend --since 2m | grep oauth/google"
+  ],
+  "expected": [
+   {
+    "step": 1,
+    "text": "Chỉ mở một trang MockGoogle"
+   },
+   {
+    "step": 3,
+    "text": "Có đúng 1 dòng GET .../oauth/google/url và 1 dòng POST .../oauth/google/callback 200"
+   }
+  ],
+  "id": "TC-MOBG-010"
+ },
+ {
+  "module": "App mobile – Đăng nhập Google",
+  "platform": "iOS, Android",
+  "data": "",
+  "priority": "Cao",
+  "testType": "Chức năng",
+  "scenarioType": "Edge case",
+  "technique": "Đoán lỗi",
+  "automation": "Manual",
+  "layer": "",
+  "suite": "Regression",
+  "noAutoReason": "Cần tắt và bật backend giữa chừng",
+  "notes": "",
+  "level": "Senior",
+  "skills": "Lỗi mạng trong WebView",
+  "catchesBugs": [],
+  "title": "Backend tắt ở từng bước - Đăng nhập bằng Google - Báo lỗi mạng, bật lại thì đăng nhập được",
+  "req": "REQ-MOB-51, REQ-MOB-52, REQ-MOB-04",
+  "preconditions": [
+   "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+   "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+   "App đang ở trạng thái chưa đăng nhập"
+  ],
+  "steps": [
+   "Chạy docker stop shopqa-backend; tab \"Tài khoản\", chọn \"Đăng nhập\", chọn \"Đăng nhập bằng Google\"",
+   "Chạy docker start shopqa-backend, chờ 10 giây, chọn \"Đăng nhập bằng Google\"",
+   "Chạy docker stop shopqa-backend; nhập Email Google tc.mobg011@shopqa.test, giữ ô \"Email này đã được Google xác minh\", chọn \"Cho phép\"",
+   "Chạy docker start shopqa-backend, chờ 10 giây, đăng nhập bằng Google lại với tc.mobg011@shopqa.test"
+  ],
+  "expected": [
+   {
+    "step": 1,
+    "text": "Màn hình Đăng nhập có \"Không kết nối được máy chủ. Vui lòng kiểm tra mạng và thử lại\""
+   },
+   {
+    "step": 2,
+    "text": "Mở trang MockGoogle"
+   },
+   {
+    "step": 3,
+    "text": "Màn hình Đăng nhập có thông báo bắt đầu bằng \"Không tải được trang đăng nhập Google\""
+   },
+   {
+    "step": 4,
+    "text": "Trở về tab \"Tài khoản\", Email tc.mobg011@shopqa.test"
+   }
+  ],
+  "id": "TC-MOBG-011"
+ }
+]

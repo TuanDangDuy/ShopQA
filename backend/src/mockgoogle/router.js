@@ -17,9 +17,9 @@ const page = (title, body, status = 200) => ({
 <title>${esc(title)} - MockGoogle</title>
 <style>
  body{font-family:system-ui,Arial,sans-serif;background:#f1f5f9;margin:0;display:flex;min-height:100vh;align-items:center;justify-content:center}
- .card{background:#fff;border-radius:12px;padding:28px;width:400px;box-shadow:0 6px 24px rgba(0,0,0,.12)}
+ .card{background:#fff;border-radius:12px;padding:28px;box-sizing:border-box;width:min(456px,100%);box-shadow:0 6px 24px rgba(0,0,0,.12)}
  h1{font-size:20px;margin:0 0 4px;color:#1a73e8} .muted{color:#64748b;font-size:13px}
- label{display:block;font-size:13px;margin:12px 0 4px;color:#334155} input[type=text],input[type=email]{width:100%;box-sizing:border-box;padding:10px;border:1px solid #cbd5e1;border-radius:6px;font-size:15px}
+ label{display:block;font-size:13px;margin:12px 0 4px;color:#334155} input[type=text],input[type=email]{width:100%;box-sizing:border-box;padding:10px;border:1px solid #cbd5e1;border-radius:6px;font-size:16px}
  button{width:100%;padding:12px;border:0;border-radius:6px;font-size:15px;cursor:pointer;margin-top:14px}
  .allow{background:#1a73e8;color:#fff}.deny{background:#e2e8f0;color:#334155;margin-top:8px}
  .error{background:#fee2e2;color:#b91c1c;padding:10px;border-radius:6px;font-size:13px}

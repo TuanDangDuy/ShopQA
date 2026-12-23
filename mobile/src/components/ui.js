@@ -34,7 +34,7 @@ export function Button({ title, onPress, disabled = false, variant = 'primary', 
       onPress={onPress}
       style={({ pressed }) => [styles.button, styles[variant], small && styles.buttonSmall, pressed && styles.buttonPressed, disabled && styles.buttonDisabled]}
     >
-      <Text style={[styles.buttonText, small && styles.buttonTextSmall]}>{title}</Text>
+      <Text style={[styles.buttonText, variant === 'outline' && styles.outlineText, small && styles.buttonTextSmall]}>{title}</Text>
     </Pressable>
   );
 }
@@ -45,9 +45,11 @@ const styles = StyleSheet.create({
   buttonSmall: { minHeight: 44, paddingHorizontal: 8 },
   primary: { backgroundColor: colors.primary },
   danger: { backgroundColor: colors.danger },
+  outline: { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border },
   buttonPressed: { opacity: 0.8 },
   buttonDisabled: { opacity: 0.5 },
   buttonText: { color: '#fff', fontSize: 16, fontWeight: '600' },
+  outlineText: { color: colors.text },
   buttonTextSmall: { fontSize: 15, textAlign: 'center' },
   row: { gap: 2 },
   label: { fontSize: 13, color: colors.muted },

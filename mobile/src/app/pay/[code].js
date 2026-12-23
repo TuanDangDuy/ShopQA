@@ -1,13 +1,11 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useHeaderHeight } from 'expo-router/react-navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, KeyboardAvoidingView, Platform, StyleSheet, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { WebView } from 'react-native-webview';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { errorText } from '../../api';
 import { Message } from '../../components/form';
 import { LoginPrompt } from '../../components/LoginPrompt';
 import { Button } from '../../components/ui';
+import { WebPage } from '../../components/WebPage';
 import { config } from '../../config';
 import { useAuth } from '../../context/AuthContext';
 import { createPayment } from '../../orders';
@@ -25,8 +23,6 @@ export default function Pay() {
 
 function MockPay({ code }) {
   const router = useRouter();
-  const headerHeight = useHeaderHeight();
-  const { bottom } = useSafeAreaInsets();
   const [url, setUrl] = useState(null);
   const [error, setError] = useState(null); // { text, notPayable }
   const latest = useRef(0);
@@ -76,26 +72,14 @@ function MockPay({ code }) {
   }
   if (!url) return <ActivityIndicator testID="payment-loading" size="large" color={colors.primary} style={styles.center} />;
   return (
-    // iOS tự cuộn trang web tới ô đang nhập, Android thì không
-    <KeyboardAvoidingView testID="payment-screen" behavior={Platform.OS === 'android' ? 'padding' : undefined} keyboardVerticalOffset={headerHeight} style={[styles.flex, { paddingBottom: bottom }]}>
-      <WebView
-        testID="payment-webview"
-        source={{ uri: url }}
-        onShouldStartLoadWithRequest={allow}
-        onError={({ nativeEvent }) => !finished.current && setError({ text: `Không tải được trang thanh toán (${nativeEvent.description}). Vui lòng kiểm tra mạng và thử lại` })}
-        startInLoadingState
-        renderLoading={() => <ActivityIndicator testID="payment-loading" size="large" color={colors.primary} style={styles.cover} />}
-        incognito // không lưu dữ liệu thẻ trên máy
-        webviewDebuggingEnabled // để Appium và trình duyệt trên máy tính đọc được phần tử trong trang
-        setSupportMultipleWindows={false}
-        style={styles.flex}
-      />
-    </KeyboardAvoidingView>
+    <WebPage
+      testID="payment-screen"
+      name="payment"
+      url={url}
+      allow={allow}
+      onError={(reason) => !finished.current && setError({ text: `Không tải được trang thanh toán (${reason}). Vui lòng kiểm tra mạng và thử lại` })}
+    />
   );
 }
 
-const styles = StyleSheet.create({
-  flex: { flex: 1, backgroundColor: colors.bg },
-  center: { flex: 1, justifyContent: 'center', padding: 24, gap: 16, backgroundColor: colors.bg },
-  cover: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: colors.bg },
-});
+const styles = StyleSheet.create({ center: { flex: 1, justifyContent: 'center', padding: 24, gap: 16, backgroundColor: colors.bg } });
