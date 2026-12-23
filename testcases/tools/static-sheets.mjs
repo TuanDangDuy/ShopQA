@@ -23,6 +23,7 @@ export const GUIDE = [
   ['Các cột', ''],
   ['Cột 1–32', 'Bộ cột chuẩn của team, giữ nguyên thứ tự. Cột Công cụ, Mã script, Kết quả auto, Người viết script, Kết quả thực tế, Mã bug, Môi trường, Người thực hiện, Ngày chạy, Người review để trống cho người chạy/viết script điền.'],
   ['Cột 33–34 (màu tím)', 'Cột mở rộng cho dự án luyện tập: "Cấp độ (luyện tập)" để lọc bài theo trình độ, "Kiến thức / kỹ năng luyện" cho biết case này luyện kỹ năng gì.'],
+  ['Cột 35–36 (chỉ sheet 18)', 'Sheet "18. Thử thách nâng cao" có thêm "Loại case" (đồng thời, mất mạng, bảo mật, hiệu năng…) và "Nhóm QA phụ trách". Case ở sheet này là đề mở: chỉ có mục tiêu và ràng buộc; lời giải ở docs/ADVANCED_ANSWERS.md, chỉ mở sau khi tự làm.'],
   ['Trạng thái', 'Chọn từ danh sách: Chưa test / Đạt / Không đạt / Bị chặn / Bỏ qua (ô tự đổi màu).'],
   ['Bộ test', 'Smoke: 1–3 case chính mỗi tính năng, chạy mỗi build. Regression: chạy lại khi hệ thống thay đổi. Case Smoke cũng thuộc Regression.'],
   ['Cấp độ', ''],

@@ -26,6 +26,9 @@ const COLUMNS = [
   ['Người tạo', 12], ['Ngày tạo', 12], ['Người review', 12], ['Ghi chú', 34],
   ['Cấp độ (luyện tập)', 12], ['Kiến thức / kỹ năng luyện', 30],
 ];
+// Hai cột chỉ có ở sheet "Thử thách nâng cao": case thuộc loại gì, nhóm QA nào thường làm
+const CHALLENGE_COLUMNS = [['Loại case', 24], ['Nhóm QA phụ trách', 22]];
+const CHALLENGE_MODULE = 'ADV';
 
 const ALLOWED = {
   priority: ['Cao', 'Trung bình', 'Thấp'],
@@ -59,12 +62,14 @@ const GROUPS = [
   { sheet: '15. Mobile - Mở app từ link', modules: ['MOBL'] },
   { sheet: '16. Mobile - Đăng nhập Google', modules: ['MOBG'] },
   { sheet: '17. Mobile - Flash sale', modules: ['MOBF'] },
+  // Đề mở nhiều chủ đề, lời giải ở docs/ADVANCED_ANSWERS.md
+  { sheet: '18. Thử thách nâng cao', modules: [CHALLENGE_MODULE] },
 ];
 const MODULE_NAMES = {
   AUTH: 'Đăng ký, đăng nhập, phiên', ACC: 'Tài khoản & địa chỉ', MFA: 'Xác thực nâng cao (2FA, Google, phiên)', CAT: 'Danh mục & sản phẩm', CART: 'Giỏ hàng', CPN: 'Mã giảm giá',
   PRC: 'Tính tiền', ORD: 'Đặt hàng & đơn hàng', PAY: 'Thanh toán & webhook', RET: 'Trả hàng & hoàn tiền', FLS: 'Flash sale & tồn kho giới hạn', SHP: 'Phí ship, VAT, giao nhiều địa chỉ', APV: 'API v2 & tương thích ngược', REV: 'Đánh giá', NTF: 'Thông báo & realtime',
   ADM: 'Trang quản trị', RBAC: 'Phân quyền', SEC: 'Bảo mật', DATA: 'Toàn vẹn dữ liệu', TST: 'API hỗ trợ test',
-  PG: 'UI Playground', NFR: 'Phi chức năng', E2E: 'Luồng đầu-cuối', MOB: 'App mobile', MOBP: 'App mobile – Sản phẩm', MOBC: 'App mobile – Giỏ hàng', MOBO: 'App mobile – Đặt hàng', MOBD: 'App mobile – Đơn hàng', MOBT: 'App mobile – Thanh toán thẻ', MOBL: 'App mobile – Mở app từ link', MOBG: 'App mobile – Đăng nhập Google', MOBF: 'App mobile – Flash sale',
+  PG: 'UI Playground', NFR: 'Phi chức năng', E2E: 'Luồng đầu-cuối', MOB: 'App mobile', MOBP: 'App mobile – Sản phẩm', MOBC: 'App mobile – Giỏ hàng', MOBO: 'App mobile – Đặt hàng', MOBD: 'App mobile – Đơn hàng', MOBT: 'App mobile – Thanh toán thẻ', MOBL: 'App mobile – Mở app từ link', MOBG: 'App mobile – Đăng nhập Google', MOBF: 'App mobile – Flash sale', ADV: 'Thử thách nâng cao (đề mở)',
 };
 const moduleOf = (id) => id.split('-')[1];
 
@@ -87,6 +92,7 @@ for (const tc of cases) {
   if (tc.automation === 'Cần tự động hóa' && !tc.layer) warnings.push(`${tc.id}: thiếu Tầng test`);
   if (tc.automation !== 'Cần tự động hóa' && tc.layer) warnings.push(`${tc.id}: có Tầng test nhưng không Cần tự động hóa`);
   if (['Manual', 'Không thể tự động hóa'].includes(tc.automation) && !tc.noAutoReason) warnings.push(`${tc.id}: thiếu Lý do không tự động hóa`);
+  if (moduleOf(tc.id) === CHALLENGE_MODULE && (!tc.category || !tc.role)) warnings.push(`${tc.id}: thiếu Loại case hoặc Nhóm QA phụ trách`);
   if (!tc.steps?.length) warnings.push(`${tc.id}: không có bước`);
   for (const e of tc.expected ?? []) if (e.step < 1 || e.step > tc.steps.length) warnings.push(`${tc.id}: kết quả tham chiếu bước ${e.step} không tồn tại`);
   const text = [tc.title, ...tc.steps, ...(tc.expected ?? []).map((e) => e.text), tc.notes].join(' ').toLowerCase();
@@ -250,6 +256,7 @@ wb.created = new Date();
     ['Tầng test (case cần tự động hóa)', 'layer'],
     ['Nền tảng', 'platform'],
     ['Độ ưu tiên', 'priority'],
+    ['Loại case (sheet Thử thách nâng cao)', 'category'],
   ];
   for (const [label, key] of dims) {
     const h = ws.addRow([label, 'Số case']);
@@ -276,10 +283,12 @@ for (const g of GROUPS) {
   const list = cases.filter((c) => g.modules.includes(moduleOf(c.id)));
   if (!list.length) continue;
   const ws = wb.addWorksheet(g.sheet, { views: [{ state: 'frozen', xSplit: 2, ySplit: 1 }] });
-  ws.columns = COLUMNS.map(([h, w]) => ({ header: h, width: w }));
+  const challenge = g.modules.includes(CHALLENGE_MODULE);
+  const columns = challenge ? [...COLUMNS, ...CHALLENGE_COLUMNS] : COLUMNS;
+  ws.columns = columns.map(([h, w]) => ({ header: h, width: w }));
   styleHeader(ws.getRow(1), 33);
   for (const tc of list) {
-    const row = ws.addRow(toRow(tc));
+    const row = ws.addRow(challenge ? [...toRow(tc), tc.category, tc.role] : toRow(tc));
     row.eachCell({ includeEmpty: true }, (c, col) => {
       c.alignment = { vertical: 'top', wrapText: true };
       c.border = BORDER;
@@ -289,7 +298,7 @@ for (const g of GROUPS) {
     for (const [col, vals] of allValidations) row.getCell(col).dataValidation = { type: 'list', allowBlank: true, formulae: listFormula(vals) };
   }
   const last = list.length + 1;
-  ws.autoFilter = { from: { row: 1, column: 1 }, to: { row: last, column: COLUMNS.length } };
+  ws.autoFilter = { from: { row: 1, column: 1 }, to: { row: last, column: columns.length } };
   ws.addConditionalFormatting({
     ref: `X2:X${last}`,
     rules: [

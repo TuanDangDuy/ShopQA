@@ -1,0 +1,1186 @@
+[
+  {
+    "module": "Thử thách nâng cao / Đồng thời (race condition)",
+    "platform": "API, Database",
+    "data": "Mã giảm giá tự tạo: tổng 1 lượt, mỗi khách 1 lượt; ít nhất 10 khách",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Edge case",
+    "technique": "Đoán lỗi",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "Đề mở: chỉ có mục tiêu và ràng buộc, người làm tự chọn công cụ, dữ liệu và số lần lặp. Làm xong mới đối chiếu docs/ADVANCED_ANSWERS.md.",
+    "level": "Senior",
+    "skills": "Tạo tranh chấp thật, chọn số lần lặp, đối soát API với DB",
+    "catchesBugs": [],
+    "category": "Đồng thời (race condition)",
+    "role": "QA chung",
+    "title": "Mã giảm giá chỉ còn 1 lượt - Ít nhất 10 khách cùng đặt hàng có áp mã đó - Đúng 1 đơn được giảm giá, số lượt không vượt giới hạn",
+    "req": "REQ-CPN-03, REQ-CPN-05, REQ-DATA-03",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Chế độ lỗi đang tắt: GET http://localhost:4000/api/v1/config trả bugMode = false",
+      "Có công cụ gửi yêu cầu đồng thời (k6, JMeter, script Node…)",
+      "Đọc được DB shopqa (localhost:5432) bằng qa_readonly / Readonly@123"
+    ],
+    "steps": [
+      "Thiết kế dữ liệu để mọi khách đều áp được mã vào giỏ trước khi ai đó đặt hàng; ghi lại lý do chọn sản phẩm và tồn kho như vậy",
+      "Cho tất cả khách đặt hàng cùng lúc; lưu mã HTTP và error.code của từng yêu cầu",
+      "Tự viết truy vấn đối chiếu số lượt đã dùng, số bản ghi sử dụng và số đơn mang mã",
+      "Lặp lại với mã mới đủ số lần để tin kết quả không phải do may mắn; giải thích vì sao chọn số lần đó"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "Mọi khách đều thấy mã hợp lệ trong giỏ trước khi đặt; tồn kho lớn hơn số khách nên không thể là lý do từ chối"
+      },
+      {
+        "step": 2,
+        "text": "Đúng 1 yêu cầu trả 201; các yêu cầu còn lại trả 422 COUPON_USAGE_LIMIT; không yêu cầu nào trả 500"
+      },
+      {
+        "step": 3,
+        "text": "usage_limit = used_count = số dòng coupon_usages = số đơn mang mã = 1; tồn kho chỉ giảm theo 1 đơn thành công"
+      },
+      {
+        "step": 4,
+        "text": "Mọi lượt lặp cho cùng kết quả; có bằng chứng các yêu cầu thật sự chồng thời gian lên nhau"
+      }
+    ],
+    "id": "TC-ADV-001"
+  },
+  {
+    "module": "Thử thách nâng cao / Khả năng phục hồi (mất mạng)",
+    "platform": "Web",
+    "data": "Khách riêng có 1 địa chỉ và 1 sản phẩm trong giỏ; thanh toán COD",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Edge case",
+    "technique": "Đoán lỗi",
+    "automation": "Cần tự động hóa",
+    "layer": "E2E",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "Đề mở: chỉ có mục tiêu và ràng buộc, người làm tự chọn công cụ, dữ liệu và số lần lặp. Làm xong mới đối chiếu docs/ADVANCED_ANSWERS.md.",
+    "level": "Senior",
+    "skills": "Giả lập mất mạng, tách lỗi giao diện khỏi lỗi dữ liệu, viết câu hỏi cho PO",
+    "catchesBugs": [],
+    "category": "Khả năng phục hồi (mất mạng)",
+    "role": "QA chung",
+    "title": "Khách đang ở trang Thanh toán - Mất mạng ngay trước khi bấm \"Đặt hàng\" rồi có mạng lại - Không phát sinh đơn khi mất mạng, sau đó đặt được đúng 1 đơn",
+    "req": "REQ-ORD-05, REQ-ORD-08",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Chế độ lỗi đang tắt: GET http://localhost:4000/api/v1/config trả bugMode = false"
+    ],
+    "steps": [
+      "Tạo tình huống mất mạng trước khi yêu cầu đặt hàng rời trình duyệt, bấm \"Đặt hàng\" và quan sát màn hình ít nhất 5 giây",
+      "Kiểm tra phía máy chủ xem có đơn nào được tạo và giỏ hàng còn nguyên không",
+      "Bật mạng lại. Thử tiếp tục mua theo cách một khách bình thường sẽ làm, kể cả tải lại trang nếu cần",
+      "Ghi lại trải nghiệm của khách ở từng thời điểm: thông báo, trạng thái nút, việc khách phải tự làm. Đánh giá mức ảnh hưởng"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "Có ảnh hoặc video thể hiện thông báo (nếu có) và trạng thái nút \"Đặt hàng\" sau khi mất mạng"
+      },
+      {
+        "step": 2,
+        "text": "0 đơn mới; giỏ hàng và tồn kho giữ nguyên"
+      },
+      {
+        "step": 3,
+        "text": "Sau khi có mạng và tải lại trang, đặt hàng thành công; tổng cộng đúng 1 đơn"
+      },
+      {
+        "step": 4,
+        "text": "Mọi hành vi khó hiểu với khách được viết thành bug report hoặc câu hỏi cho PO; nêu rõ SPEC đã quy định hay chưa"
+      }
+    ],
+    "id": "TC-ADV-002"
+  },
+  {
+    "module": "Thử thách nâng cao / Realtime (WebSocket)",
+    "platform": "Web, API",
+    "data": "1 khách riêng có 1 đơn COD Đã xác nhận; admin@shopqa.test / Admin@123 để đổi trạng thái đơn",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Edge case",
+    "technique": "Chuyển trạng thái",
+    "automation": "Cần tự động hóa",
+    "layer": "E2E",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "Đề mở: chỉ có mục tiêu và ràng buộc, người làm tự chọn công cụ, dữ liệu và số lần lặp. Làm xong mới đối chiếu docs/ADVANCED_ANSWERS.md.",
+    "level": "Senior",
+    "skills": "Điều khiển kết nối WebSocket, đối chiếu giao diện với API",
+    "catchesBugs": [],
+    "category": "Realtime (WebSocket)",
+    "role": "QA chung",
+    "title": "Khách đang mở web nhận thông báo realtime - Kết nối WebSocket đứt đúng lúc đơn đổi trạng thái rồi nối lại - Nhận tiếp tin mới, số chuông khớp máy chủ sau khi tải lại trang",
+    "req": "REQ-NTF-02, REQ-NTF-03",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Chế độ lỗi đang tắt: GET http://localhost:4000/api/v1/config trả bugMode = false"
+    ],
+    "steps": [
+      "Tìm cách làm đứt riêng kết nối WebSocket mà không tải lại trang; ghi lại số trên chuông trước khi đứt",
+      "Trong lúc đứt, để admin chuyển đơn sang Đang giao",
+      "Cho kết nối trở lại, đo thời gian web tự nối lại và so số trên chuông với unreadCount của GET /notifications",
+      "Để admin chuyển đơn sang Đã giao và quan sát web",
+      "Tải lại trang và so lại lần cuối. Kết luận: có khoảng thời gian nào khách không biết đơn đã đổi trạng thái không?"
+    ],
+    "expected": [
+      {
+        "step": 2,
+        "text": "Máy chủ đã lưu thông báo mới: unreadCount của API tăng 1"
+      },
+      {
+        "step": 3,
+        "text": "Web tự nối lại trong 10 giây mà không cần thao tác; có số liệu so sánh chuông và API tại thời điểm này"
+      },
+      {
+        "step": 4,
+        "text": "Tin mới sau khi nối lại hiện bằng toast và số trên chuông tăng thêm 1, không cần tải lại trang"
+      },
+      {
+        "step": 5,
+        "text": "Sau khi tải lại, số trên chuông bằng unreadCount; phần chênh lệch ở bước 3 (nếu có) được ghi thành bug hoặc câu hỏi cho PO kèm bằng chứng"
+      }
+    ],
+    "id": "TC-ADV-003"
+  },
+  {
+    "module": "Thử thách nâng cao / Nhiều tab & phiên đăng nhập",
+    "platform": "Web",
+    "data": "1 khách, 1 trình duyệt, 2 tab; sản phẩm còn nhiều hàng",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Edge case",
+    "technique": "Đoán lỗi",
+    "automation": "Cần tự động hóa",
+    "layer": "E2E",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "Đề mở: chỉ có mục tiêu và ràng buộc, người làm tự chọn công cụ, dữ liệu và số lần lặp. Làm xong mới đối chiếu docs/ADVANCED_ANSWERS.md.",
+    "level": "Senior",
+    "skills": "Kiểm thử nhiều tab, phân biệt dữ liệu cũ trên màn hình và dữ liệu thật",
+    "catchesBugs": [],
+    "category": "Nhiều tab & phiên đăng nhập",
+    "role": "QA chung",
+    "title": "Cùng một khách mở trang Thanh toán ở 2 tab - Đặt hàng ở cả hai tab, sau đó thử lại với giỏ đã đổi ở tab kia - Mỗi giỏ chỉ sinh 1 đơn, số tiền đơn theo giỏ trên máy chủ",
+    "req": "REQ-ORD-05, REQ-ORD-08, REQ-CART-07",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Chế độ lỗi đang tắt: GET http://localhost:4000/api/v1/config trả bugMode = false"
+    ],
+    "steps": [
+      "Mở trang Thanh toán ở 2 tab với cùng giỏ hàng, bấm \"Đặt hàng\" ở cả hai gần như cùng lúc",
+      "Kiểm tra số đơn, tồn kho và nội dung mỗi tab hiển thị sau đó",
+      "Với giỏ mới: để tab A đứng yên ở trang Thanh toán, tăng số lượng ở tab B, rồi đặt hàng từ tab A mà không tải lại",
+      "So ba con số: tổng tiền tab A đang hiện trước khi bấm, tổng tiền trong giỏ trên máy chủ, tổng tiền của đơn vừa tạo"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "Một tab nhận 201, tab còn lại nhận 422 CART_EMPTY"
+      },
+      {
+        "step": 2,
+        "text": "Đúng 1 đơn; tồn kho chỉ giảm một lần"
+      },
+      {
+        "step": 4,
+        "text": "Tổng tiền của đơn bằng tổng tính từ giỏ trên máy chủ. Nếu khác số tab A đang hiện, chênh lệch được ghi lại kèm ảnh, đánh giá rủi ro với khách và câu hỏi cho PO"
+      }
+    ],
+    "id": "TC-ADV-004"
+  },
+  {
+    "module": "Thử thách nâng cao / Toàn vẹn dữ liệu (SQL)",
+    "platform": "Database, API",
+    "data": "1 sản phẩm tự tạo; chuỗi thao tác: đặt hàng, hủy đơn, admin điều chỉnh kho",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Edge case",
+    "technique": "Chuyển trạng thái",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "Đề mở: chỉ có mục tiêu và ràng buộc, người làm tự chọn công cụ, dữ liệu và số lần lặp. Làm xong mới đối chiếu docs/ADVANCED_ANSWERS.md.",
+    "level": "Senior",
+    "skills": "Tự viết SQL dựng lại dữ liệu theo thời điểm, chọn mốc so sánh độc lập",
+    "catchesBugs": [],
+    "category": "Toàn vẹn dữ liệu (SQL)",
+    "role": "QA chung",
+    "title": "Sản phẩm trải qua đặt hàng, hủy đơn và điều chỉnh kho - Dựng lại tồn kho tại từng thời điểm trong quá khứ bằng SQL - Khớp tồn kho API đã ghi lại ở mỗi mốc",
+    "req": "REQ-DATA-02, REQ-ORD-05, REQ-ORD-11",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Chế độ lỗi đang tắt: GET http://localhost:4000/api/v1/config trả bugMode = false",
+      "Đọc được DB shopqa (localhost:5432) bằng qa_readonly / Readonly@123"
+    ],
+    "steps": [
+      "Ghi mốc thời gian T0 và tồn kho từ API. Thực hiện từng thao tác, sau mỗi thao tác ghi thêm mốc T1, T2, T3 và tồn kho từ API",
+      "Chỉ dùng bảng lịch sử kho, tự viết truy vấn trả lời: \"Tại thời điểm T, sản phẩm này còn bao nhiêu?\"",
+      "Viết truy vấn thứ hai kiểm tra trên toàn bộ dữ liệu: đơn đã hủy phải có tổng thay đổi kho bằng 0 cho từng sản phẩm",
+      "Chứng minh truy vấn ở bước 3 có khả năng bắt lỗi: nêu một trường hợp dữ liệu sai và kết quả truy vấn sẽ trả về"
+    ],
+    "expected": [
+      {
+        "step": 2,
+        "text": "Kết quả truy vấn bằng tồn kho API ở cả 4 mốc"
+      },
+      {
+        "step": 3,
+        "text": "0 dòng vi phạm trên dữ liệu mẫu và trên đơn vừa hủy"
+      },
+      {
+        "step": 4,
+        "text": "Có ví dụ dữ liệu sai cụ thể mà truy vấn trả về đúng đơn và sản phẩm bị lệch; không ghi dữ liệu sai vào DB dùng chung"
+      }
+    ],
+    "id": "TC-ADV-005"
+  },
+  {
+    "module": "Thử thách nâng cao / Nâng cấp dữ liệu (migration)",
+    "platform": "Database, API",
+    "data": "DB đang có dữ liệu mẫu và ít nhất 3 đơn mới, gồm 1 đơn CARD Chờ thanh toán",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Edge case",
+    "technique": "Kinh nghiệm",
+    "automation": "Manual",
+    "layer": "",
+    "suite": "Regression",
+    "noAutoReason": "Chỉ chạy khi nâng cấp phiên bản và phải khởi động lại máy chủ",
+    "notes": "Đề mở: chỉ có mục tiêu và ràng buộc, người làm tự chọn công cụ, dữ liệu và số lần lặp. Làm xong mới đối chiếu docs/ADVANCED_ANSWERS.md.",
+    "level": "Senior",
+    "skills": "Chụp dấu vân tay dữ liệu, tách thay đổi do nâng cấp và do job nền",
+    "catchesBugs": [],
+    "category": "Nâng cấp dữ liệu (migration)",
+    "role": "QA phối hợp dev",
+    "title": "DB đang có dữ liệu - Khởi động lại backend 2 lần để các script nâng cấp chạy lại - Cấu trúc bảng và dữ liệu nghiệp vụ không đổi ngoài thay đổi có lý do",
+    "req": "REQ-DATA-01, REQ-DATA-02, REQ-ORD-12",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Chế độ lỗi đang tắt: GET http://localhost:4000/api/v1/config trả bugMode = false",
+      "Được phép khởi động lại backend (docker compose restart backend)"
+    ],
+    "steps": [
+      "Tự chọn các chỉ số cần chụp trước khi khởi động lại (số dòng, mã băm các cột quan trọng, cấu trúc bảng); giải thích vì sao đếm số dòng thôi là chưa đủ",
+      "Khởi động lại backend lần 1, đợi GET /health trả ok, chụp lại và so sánh",
+      "Khởi động lại lần 2 và so sánh tiếp",
+      "Giải thích từng khác biệt tìm được: do script nâng cấp, do job nền hay do người khác thao tác"
+    ],
+    "expected": [
+      {
+        "step": 2,
+        "text": "Cấu trúc bảng, đơn hàng, thanh toán và tồn kho giống trước; nếu có đơn đổi trạng thái thì chỉ là đơn quá hạn thanh toán theo REQ-ORD-12"
+      },
+      {
+        "step": 3,
+        "text": "Kết quả giống lần 1: chạy lại script nâng cấp không tạo thêm cột, ràng buộc hay dữ liệu trùng"
+      },
+      {
+        "step": 4,
+        "text": "Mọi khác biệt đều có nguyên nhân kèm bằng chứng (lịch sử trạng thái hoặc log)"
+      }
+    ],
+    "id": "TC-ADV-006"
+  },
+  {
+    "module": "Thử thách nâng cao / Giao diện (so ảnh)",
+    "platform": "Web",
+    "data": "5 trang tự chọn, 2 độ rộng 375 px và 1280 px",
+    "priority": "Trung bình",
+    "testType": "Khả dụng",
+    "scenarioType": "Edge case",
+    "technique": "Kinh nghiệm",
+    "automation": "Cần tự động hóa",
+    "layer": "UI",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "Đề mở: chỉ có mục tiêu và ràng buộc, người làm tự chọn công cụ, dữ liệu và số lần lặp. Làm xong mới đối chiếu docs/ADVANCED_ANSWERS.md.",
+    "level": "Senior",
+    "skills": "Ổn định ảnh chụp, chọn ngưỡng, chứng minh test bắt được lỗi",
+    "catchesBugs": [],
+    "category": "Giao diện (so ảnh)",
+    "role": "QA Automation",
+    "title": "Cùng một bản build - Chụp và so ảnh 5 trang ở 2 độ rộng nhiều lần - Không báo khác biệt giả, vẫn bắt được thay đổi giao diện nhỏ được tạo ra có chủ ý",
+    "req": "REQ-NFR-03",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Chế độ lỗi đang tắt: GET http://localhost:4000/api/v1/config trả bugMode = false"
+    ],
+    "steps": [
+      "Chọn 5 trang và liệt kê phần nội dung thay đổi theo thời gian hoặc dữ liệu trên từng trang",
+      "Viết kiểm tra so ảnh; tự quyết định cách ổn định ảnh, vùng cần che và ngưỡng khác biệt",
+      "Chạy 5 lần liên tiếp trên cùng bản build",
+      "Thêm một thay đổi nhỏ bằng CSS chèn lúc chạy (ví dụ đổi lề nút) rồi chạy lại",
+      "Nêu rõ vùng đã che và loại lỗi mà kiểm tra này không thể phát hiện"
+    ],
+    "expected": [
+      {
+        "step": 3,
+        "text": "Cả 5 lần đều không báo khác biệt"
+      },
+      {
+        "step": 4,
+        "text": "Kiểm tra báo khác biệt và ảnh so sánh chỉ đúng vùng bị đổi"
+      },
+      {
+        "step": 5,
+        "text": "Danh sách vùng che có lý do; không che cả khối chứa nội dung chính của trang"
+      }
+    ],
+    "id": "TC-ADV-007"
+  },
+  {
+    "module": "Thử thách nâng cao / Automation (chạy song song)",
+    "platform": "API",
+    "data": "Ít nhất 8 test đặt và hủy đơn; 4 luồng chạy song song",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Edge case",
+    "technique": "Kinh nghiệm",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "Đề mở: chỉ có mục tiêu và ràng buộc, người làm tự chọn công cụ, dữ liệu và số lần lặp. Làm xong mới đối chiếu docs/ADVANCED_ANSWERS.md.",
+    "level": "Senior",
+    "skills": "Thiết kế test độc lập, dữ liệu riêng cho từng luồng chạy",
+    "catchesBugs": [],
+    "category": "Automation (chạy song song)",
+    "role": "QA Automation",
+    "title": "Bộ ít nhất 8 test đặt và hủy đơn - Chạy 4 luồng song song với thứ tự xáo trộn, 3 lượt liền - Kết quả giống khi chạy tuần tự, không cần reset giữa chừng",
+    "req": "REQ-ORD-05, REQ-ORD-11",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Chế độ lỗi đang tắt: GET http://localhost:4000/api/v1/config trả bugMode = false"
+    ],
+    "steps": [
+      "Viết hoặc chọn ít nhất 8 test đặt và hủy đơn có kiểm tra tồn kho; mỗi test tự tạo dữ liệu mình cần",
+      "Chạy tuần tự một lượt để có kết quả gốc",
+      "Chạy 4 luồng song song, xáo trộn thứ tự, 3 lượt liền, không gọi /test/reset giữa chừng",
+      "Chọn 1 test, chạy riêng một mình trên dữ liệu đã bẩn sau 3 lượt trên"
+    ],
+    "expected": [
+      {
+        "step": 2,
+        "text": "Tất cả test đạt; ghi lại thời gian chạy"
+      },
+      {
+        "step": 3,
+        "text": "3 lượt đều đạt toàn bộ; thời gian ngắn hơn chạy tuần tự"
+      },
+      {
+        "step": 4,
+        "text": "Test vẫn đạt khi chạy một mình: không phụ thuộc test khác hay dữ liệu mẫu dùng chung"
+      }
+    ],
+    "id": "TC-ADV-008"
+  },
+  {
+    "module": "Thử thách nâng cao / Automation (test chập chờn)",
+    "platform": "Web, API",
+    "data": "Khu 15 của http://localhost:3000/playground, nút \"Gọi API chập chờn\"",
+    "priority": "Trung bình",
+    "testType": "Chức năng",
+    "scenarioType": "Edge case",
+    "technique": "Kinh nghiệm",
+    "automation": "Cần tự động hóa",
+    "layer": "UI",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "Đề mở: chỉ có mục tiêu và ràng buộc, người làm tự chọn công cụ, dữ liệu và số lần lặp. Làm xong mới đối chiếu docs/ADVANCED_ANSWERS.md.",
+    "level": "Senior",
+    "skills": "Điều tra test chập chờn bằng số liệu, viết test tất định",
+    "catchesBugs": [],
+    "category": "Automation (test chập chờn)",
+    "role": "QA Automation",
+    "title": "Test bấm nút \"Gọi API chập chờn\" lúc đạt lúc trượt - Đo tỉ lệ, tìm nguyên nhân và viết lại test không dùng retry - Test mới đạt 20/20 lần mà vẫn kiểm được cả nhánh lỗi",
+    "req": "SPEC mục 16 (Playground)",
+    "preconditions": [
+      "Chế độ lỗi đang tắt: GET http://localhost:4000/api/v1/config trả bugMode = false"
+    ],
+    "steps": [
+      "Viết test ngây thơ: bấm nút và mong luôn thấy dòng ✔. Chạy 20 lần, ghi số lần trượt",
+      "Thu bằng chứng để kết luận nguyên nhân nằm ở test, môi trường hay sản phẩm; đo tỉ lệ lỗi trên ít nhất 200 lần gọi",
+      "Viết lại thành các test tất định, kiểm cả nhánh thành công và nhánh lỗi 503; không dùng retry và không chờ cố định",
+      "Chạy bộ test mới 20 lần liên tiếp",
+      "Nêu phần rủi ro mà cách viết mới không còn kiểm tra và cách bù lại"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "Có ít nhất 1 lần trượt trong 20 lần và log cho biết lần nào nhận 503"
+      },
+      {
+        "step": 2,
+        "text": "Tỉ lệ 503 nằm trong khoảng 20–40%; kết luận nguyên nhân có số liệu đi kèm"
+      },
+      {
+        "step": 4,
+        "text": "20/20 lần đạt; nhánh lỗi kiểm được dòng ✘ 503 trên giao diện"
+      },
+      {
+        "step": 5,
+        "text": "Có nêu cách theo dõi API thật tách khỏi test giao diện"
+      }
+    ],
+    "id": "TC-ADV-009"
+  },
+  {
+    "module": "Thử thách nâng cao / Hiệu năng",
+    "platform": "API",
+    "data": "GET /products; 20 → 200 → 20 người dùng ảo",
+    "priority": "Cao",
+    "testType": "Hiệu năng",
+    "scenarioType": "Edge case",
+    "technique": "Kinh nghiệm",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "",
+    "noAutoReason": "",
+    "notes": "Đề mở: chỉ có mục tiêu và ràng buộc, người làm tự chọn công cụ, dữ liệu và số lần lặp. Làm xong mới đối chiếu docs/ADVANCED_ANSWERS.md.",
+    "level": "Senior",
+    "skills": "Thiết kế tải tăng vọt, đọc P95/P99, đánh giá hồi phục",
+    "catchesBugs": [],
+    "category": "Hiệu năng",
+    "role": "QA hiệu năng",
+    "title": "API danh sách sản phẩm đang có 20 người dùng - Tải tăng vọt lên 200 rồi trở về 20 - Không trả lỗi 5xx và P95 trở lại dưới 500 ms sau khi hết đợt tăng",
+    "req": "REQ-NFR-01, REQ-SEC-03",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Chế độ lỗi đang tắt: GET http://localhost:4000/api/v1/config trả bugMode = false",
+      "Có công cụ tạo tải (k6, JMeter, script Node…); máy tạo tải không chạy việc nặng khác"
+    ],
+    "steps": [
+      "Thiết kế 3 giai đoạn 20, 200 và 20 người dùng; tự chọn thời lượng và thời gian nghỉ giữa các lần gọi, giải thích lựa chọn",
+      "Quyết định cách xử lý giới hạn tần suất để số đo phản ánh đúng máy chủ; chạy một lượt ngắn không có X-Test-Key để thấy tác động của giới hạn",
+      "Chạy bài tải, ghi riêng P50, P95, P99, số yêu cầu mỗi giây và tỉ lệ lỗi của từng giai đoạn",
+      "Kết luận về khả năng chịu tải và hồi phục; nêu giới hạn của kết quả đo trên máy cá nhân"
+    ],
+    "expected": [
+      {
+        "step": 2,
+        "text": "Không có X-Test-Key và vượt 600 yêu cầu/phút: nhận 429 RATE_LIMITED kèm header Retry-After; các yêu cầu này không tính vào số đo hiệu năng"
+      },
+      {
+        "step": 3,
+        "text": "Không có yêu cầu 5xx hay mất kết nối ở cả 3 giai đoạn; giai đoạn cuối P95 dưới 500 ms"
+      },
+      {
+        "step": 4,
+        "text": "Kết luận tách riêng mục tiêu có trong SPEC (20 người dùng) và số liệu tham khảo ở 200 người dùng mà SPEC không đặt ngưỡng"
+      }
+    ],
+    "id": "TC-ADV-010"
+  },
+  {
+    "module": "Thử thách nâng cao / Bảo mật",
+    "platform": "API, Web",
+    "data": "Email đăng ký bắt đầu bằng từng ký tự =, +, -, @; đuôi @shopqa.test",
+    "priority": "Cao",
+    "testType": "Bảo mật",
+    "scenarioType": "Negative",
+    "technique": "Phân vùng tương đương",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "Đề mở: chỉ có mục tiêu và ràng buộc, người làm tự chọn công cụ, dữ liệu và số lần lặp. Làm xong mới đối chiếu docs/ADVANCED_ANSWERS.md.",
+    "level": "Senior",
+    "skills": "CSV injection, đánh giá mức khai thác thực tế, không thổi phồng lỗi",
+    "catchesBugs": [],
+    "category": "Bảo mật",
+    "role": "QA bảo mật (mức cơ bản)",
+    "title": "Khách đăng ký email bắt đầu bằng ký tự công thức rồi đặt hàng - Admin xuất CSV và mở bằng phần mềm bảng tính - Xác định được email nào lọt vào file và mức rủi ro thực tế",
+    "req": "REQ-ADM-07, REQ-AUTH-01",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Chế độ lỗi đang tắt: GET http://localhost:4000/api/v1/config trả bugMode = false"
+    ],
+    "steps": [
+      "Xác định cột nào của file CSV chứa dữ liệu do khách tự nhập",
+      "Thử đăng ký với từng ký tự đầu =, +, -, @; ghi lại ký tự nào bị chặn",
+      "Dùng tài khoản đăng ký được để đặt 1 đơn COD, rồi admin xuất CSV của ngày hôm nay",
+      "Đọc file ở dạng văn bản, sau đó mở bằng phần mềm bảng tính; ghi lại ô email hiển thị thế nào",
+      "Đánh giá: có dựng được công thức gây hại không khi email chỉ cho một số ký tự? Viết bug report hoặc ghi nhận rủi ro với mức độ phù hợp"
+    ],
+    "expected": [
+      {
+        "step": 2,
+        "text": "Email bắt đầu bằng = và @ trả 400 \"Email không đúng định dạng\"; bắt đầu bằng + và - trả 201"
+      },
+      {
+        "step": 3,
+        "text": "File có BOM UTF-8, đủ 9 cột; mỗi đơn đúng 1 dòng, email không làm lệch cột"
+      },
+      {
+        "step": 4,
+        "text": "Có ảnh chụp hoặc mô tả ô email trong phần mềm bảng tính, ghi rõ tên và phiên bản phần mềm"
+      },
+      {
+        "step": 5,
+        "text": "Kết luận nêu điều kiện khai thác, người bị ảnh hưởng và Severity có lập luận; nêu rõ SPEC chưa quy định cách xử lý ký tự công thức"
+      }
+    ],
+    "id": "TC-ADV-011"
+  },
+  {
+    "module": "Thử thách nâng cao / Đồng thời (deadlock)",
+    "platform": "API, Database",
+    "data": "2 sản phẩm A, B còn nhiều hàng; ít nhất 10 khách",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Edge case",
+    "technique": "Đoán lỗi",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "Đề mở: chỉ có mục tiêu và ràng buộc, người làm tự chọn công cụ, dữ liệu và số lần lặp. Làm xong mới đối chiếu docs/ADVANCED_ANSWERS.md.",
+    "level": "Senior",
+    "skills": "Tạo tình huống dễ deadlock, đọc chỉ số DB, loại trừ kết quả may mắn",
+    "catchesBugs": [],
+    "category": "Đồng thời (deadlock)",
+    "role": "QA chung",
+    "title": "Nửa số khách thêm A rồi B, nửa còn lại thêm B rồi A - Tất cả đặt hàng cùng lúc, lặp nhiều vòng - Mọi đơn thành công, DB không ghi nhận deadlock mới",
+    "req": "REQ-ORD-05, REQ-SEC-02, REQ-DATA-02",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Chế độ lỗi đang tắt: GET http://localhost:4000/api/v1/config trả bugMode = false",
+      "Đọc được DB shopqa (localhost:5432) bằng qa_readonly / Readonly@123"
+    ],
+    "steps": [
+      "Giải thích bằng lời hoặc hình vẽ: vì sao hai khách mua cùng 2 sản phẩm theo thứ tự ngược nhau có thể chờ nhau mãi",
+      "Tìm chỉ số trong DB cho biết số deadlock đã xảy ra; ghi giá trị trước khi chạy",
+      "Cho tất cả khách đặt hàng cùng lúc; ghi mã HTTP và thời gian phản hồi lâu nhất. Lặp ít nhất 5 vòng",
+      "Đọc lại chỉ số deadlock và đối chiếu tồn kho với lịch sử kho của A và B"
+    ],
+    "expected": [
+      {
+        "step": 3,
+        "text": "Mọi yêu cầu trả 201; không yêu cầu nào trả 500"
+      },
+      {
+        "step": 4,
+        "text": "Số deadlock không tăng; stock của A và B bằng tổng inventory_movements.change và giảm đúng số đã bán"
+      }
+    ],
+    "id": "TC-ADV-012"
+  },
+  {
+    "module": "Thử thách nâng cao / Đồng thời (race condition)",
+    "platform": "API, Database",
+    "data": "Mã tự tạo: tổng 5 lượt, mỗi khách 2 lượt; ít nhất 20 khách; admin đổi giới hạn trong lúc chạy và kết thúc ở 5",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Edge case",
+    "technique": "Bảng quyết định",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "Đề mở: chỉ có mục tiêu và ràng buộc, người làm tự chọn công cụ, dữ liệu và số lần lặp. Làm xong mới đối chiếu docs/ADVANCED_ANSWERS.md.",
+    "level": "Lead",
+    "skills": "Mô hình hóa trạng thái đồng thời, chọn bất biến, lập báo cáo rủi ro",
+    "catchesBugs": [],
+    "category": "Đồng thời (race condition)",
+    "role": "QA chung",
+    "title": "Đợt khuyến mãi đông khách - Đặt hàng, hủy đơn, đặt lại và admin đổi giới hạn lượt cùng diễn ra - Số lượt, số đơn và tồn kho luôn khớp nhau khi mọi việc dừng lại",
+    "req": "REQ-CPN-03, REQ-CPN-04, REQ-CPN-05, REQ-DATA-02, REQ-DATA-03, REQ-DATA-05",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Chế độ lỗi đang tắt: GET http://localhost:4000/api/v1/config trả bugMode = false",
+      "Có công cụ gửi yêu cầu đồng thời",
+      "Đọc được DB shopqa (localhost:5432) bằng qa_readonly / Readonly@123"
+    ],
+    "steps": [
+      "Liệt kê các cặp thao tác có thể tranh nhau (đặt–đặt, đặt–hủy, hủy–đặt lại, đặt–đổi giới hạn) và rủi ro của từng cặp",
+      "Viết trước danh sách điều luôn phải đúng khi hệ thống dừng lại, cùng truy vấn kiểm chứng cho từng điều",
+      "Dựng kịch bản trộn các thao tác; admin tăng giảm giới hạn trong lúc chạy, giá trị cuối là 5",
+      "Khi mọi yêu cầu đã xong, chạy các truy vấn ở bước 2; lặp ít nhất 3 lượt với mã mới",
+      "Viết báo cáo 1 trang: đã phủ cặp nào, chưa phủ cặp nào, mức tin cậy, có nên mở đợt khuyến mãi không"
+    ],
+    "expected": [
+      {
+        "step": 2,
+        "text": "Danh sách có ít nhất: used_count = số dòng coupon_usages = số đơn chưa hủy mang mã; không khách nào vượt 2 lượt; tồn kho bằng tổng lịch sử kho; đơn mang mã luôn có giảm giá"
+      },
+      {
+        "step": 3,
+        "text": "Chỉ gặp 200, 201 và các mã từ chối đúng quy tắc (ví dụ 422 COUPON_USAGE_LIMIT); không có 500"
+      },
+      {
+        "step": 4,
+        "text": "Mọi điều ở bước 2 đều đúng ở cả 3 lượt"
+      },
+      {
+        "step": 5,
+        "text": "Báo cáo nêu rõ trường hợp giới hạn bị hạ thấp hơn số lượt đã dùng và SPEC có quy định cho trường hợp này không"
+      }
+    ],
+    "id": "TC-ADV-013"
+  },
+  {
+    "module": "Thử thách nâng cao / Khả năng phục hồi (mất mạng)",
+    "platform": "Web, API",
+    "data": "Khách riêng; thanh toán CARD bằng thẻ 4111 1111 1111 1111",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Edge case",
+    "technique": "Chuyển trạng thái",
+    "automation": "Cần tự động hóa",
+    "layer": "E2E",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "Đề mở: chỉ có mục tiêu và ràng buộc, người làm tự chọn công cụ, dữ liệu và số lần lặp. Làm xong mới đối chiếu docs/ADVANCED_ANSWERS.md.",
+    "level": "Lead",
+    "skills": "Phân tích điểm đứt trong luồng nhiều bước, ưu tiên theo rủi ro tiền",
+    "catchesBugs": [],
+    "category": "Khả năng phục hồi (mất mạng)",
+    "role": "QA chung",
+    "title": "Đặt hàng trả bằng thẻ gồm nhiều yêu cầu nối tiếp - Phản hồi bị mất sau khi máy chủ đã xử lý, ở từng điểm của luồng - Không tạo đơn trùng, khách vẫn thanh toán được đơn đã tạo",
+    "req": "REQ-ORD-05, REQ-ORD-08, REQ-PAY-01",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Chế độ lỗi đang tắt: GET http://localhost:4000/api/v1/config trả bugMode = false"
+    ],
+    "steps": [
+      "Vẽ chuỗi yêu cầu từ lúc bấm \"Đặt hàng\" đến khi đơn được xác nhận; đánh dấu các điểm có thể mất phản hồi và trạng thái đơn, tiền, kho tại mỗi điểm",
+      "Tạo tình huống mất phản hồi của yêu cầu tạo đơn (máy chủ đã xử lý, trình duyệt không nhận được) và kiểm tra dữ liệu",
+      "Tạo tình huống mất phản hồi của yêu cầu tạo giao dịch thanh toán và kiểm tra dữ liệu",
+      "Gọi trực tiếp API: gửi lại yêu cầu tạo đơn với cùng Idempotency-Key và cùng nội dung",
+      "Từ trạng thái dở dang ở bước 3, tìm đường để khách thanh toán xong đơn mà không đặt lại",
+      "Xếp hạng các điểm đứt theo rủi ro và đề xuất điểm nào phải có trong regression"
+    ],
+    "expected": [
+      {
+        "step": 2,
+        "text": "Đúng 1 đơn; giỏ đã trống; tồn kho giảm một lần"
+      },
+      {
+        "step": 3,
+        "text": "Đúng 1 đơn ở Chờ thanh toán và 1 giao dịch PENDING; chưa thu tiền"
+      },
+      {
+        "step": 4,
+        "text": "Nhận lại đúng mã đơn cũ kèm header Idempotent-Replayed: true; không có đơn thứ hai"
+      },
+      {
+        "step": 5,
+        "text": "Khách thanh toán được từ chi tiết đơn; đơn chuyển Đã xác nhận với đúng 1 giao dịch SUCCEEDED"
+      },
+      {
+        "step": 6,
+        "text": "Bảng xếp hạng có lý do; chỗ giao diện khiến khách không biết đơn đã tạo hay chưa được ghi thành bug hoặc câu hỏi cho PO"
+      }
+    ],
+    "id": "TC-ADV-014"
+  },
+  {
+    "module": "Thử thách nâng cao / Realtime (WebSocket)",
+    "platform": "API, Web",
+    "data": "Khách A mở 3 kết nối, khách B mở 1 kết nối; admin đổi trạng thái đơn của A",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Edge case",
+    "technique": "Bảng quyết định",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "Đề mở: chỉ có mục tiêu và ràng buộc, người làm tự chọn công cụ, dữ liệu và số lần lặp. Làm xong mới đối chiếu docs/ADVANCED_ANSWERS.md.",
+    "level": "Lead",
+    "skills": "Kiểm thử phát tin tới nhiều kết nối, thứ tự tin, vòng đời kết nối và quyền",
+    "catchesBugs": [],
+    "category": "Realtime (WebSocket)",
+    "role": "QA chung",
+    "title": "Một khách mở 3 kết nối WebSocket, khách khác mở 1 kết nối - Đơn đổi trạng thái liên tiếp rồi tài khoản bị khóa - Mỗi kết nối nhận đủ, đúng thứ tự, không lộ sang người khác",
+    "req": "REQ-NTF-03, REQ-NTF-04",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Chế độ lỗi đang tắt: GET http://localhost:4000/api/v1/config trả bugMode = false"
+    ],
+    "steps": [
+      "Lập bảng các sự kiện ảnh hưởng tới kết nối đang mở: đơn đổi trạng thái, đăng xuất, token hết hạn, tài khoản bị khóa, máy chủ khởi động lại. Ghi SPEC nói gì về từng sự kiện",
+      "Mở 3 kết nối cho A và 1 kết nối cho B; đặt 1 đơn cho A rồi chuyển đơn sang Đang giao, Đã giao",
+      "So danh sách tin của 3 kết nối A với nhau và với lịch sử trạng thái đơn; kiểm tra tin mà B nhận",
+      "Admin khóa tài khoản A trong lúc cả 3 kết nối đang mở",
+      "Thử các sự kiện còn lại trong bảng ở bước 1 và ghi kết quả thực tế"
+    ],
+    "expected": [
+      {
+        "step": 3,
+        "text": "3 kết nối của A nhận cùng nội dung, mỗi sự kiện đúng 1 lần, theo thứ tự SHIPPING rồi DELIVERED; B không nhận tin nào về đơn của A"
+      },
+      {
+        "step": 4,
+        "text": "Cả 3 kết nối bị máy chủ đóng"
+      },
+      {
+        "step": 5,
+        "text": "Bảng có kết quả thực tế cho mọi sự kiện; ô nào SPEC chưa quy định được ghi thành câu hỏi cho PO kèm rủi ro, không tự kết luận Không đạt"
+      }
+    ],
+    "id": "TC-ADV-015"
+  },
+  {
+    "module": "Thử thách nâng cao / Nhiều tab & phiên đăng nhập",
+    "platform": "Web, API",
+    "data": "1 khách, 2 tab cùng trình duyệt; access token hết hạn hoặc không hợp lệ",
+    "priority": "Cao",
+    "testType": "Bảo mật",
+    "scenarioType": "Edge case",
+    "technique": "Bảng quyết định",
+    "automation": "Cần tự động hóa",
+    "layer": "E2E",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "Đề mở: chỉ có mục tiêu và ràng buộc, người làm tự chọn công cụ, dữ liệu và số lần lặp. Làm xong mới đối chiếu docs/ADVANCED_ANSWERS.md.",
+    "level": "Lead",
+    "skills": "Phân tích phiên dùng chung giữa các tab, cân bằng bảo mật và trải nghiệm",
+    "catchesBugs": [],
+    "category": "Nhiều tab & phiên đăng nhập",
+    "role": "QA chung, QA bảo mật (mức cơ bản)",
+    "title": "Hai tab dùng chung một phiên đăng nhập - Token hết hạn ở cả hai tab cùng lúc, hoặc một tab đăng xuất - Phiên xử lý đúng quy tắc thu hồi, có đánh giá ảnh hưởng tới khách",
+    "req": "REQ-AUTH-16, REQ-AUTH-17, REQ-AUTH-18, REQ-AUTH-19",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Chế độ lỗi đang tắt: GET http://localhost:4000/api/v1/config trả bugMode = false"
+    ],
+    "steps": [
+      "Tìm cách làm access token hết hiệu lực ngay mà không chờ 15 phút",
+      "Cho 2 tab cùng gọi API cần đăng nhập ngay sau khi token hết hiệu lực; ghi mọi lần gọi /auth/refresh và kết quả",
+      "Kiểm tra số phiên còn hiệu lực trong DB hoặc bằng cách thử lại refresh token",
+      "Với phiên mới: đăng xuất ở tab A. Ở tab B, ghi lại những gì còn hiển thị và những gì còn làm được",
+      "Đánh giá: hành vi nào đúng SPEC nhưng gây phiền cho khách thật? Nêu phương án để PO chọn, không tự quyết"
+    ],
+    "expected": [
+      {
+        "step": 2,
+        "text": "Một lần refresh trả 200, lần dùng lại refresh token cũ trả 401 INVALID_REFRESH_TOKEN"
+      },
+      {
+        "step": 3,
+        "text": "Toàn bộ phiên của khách bị thu hồi theo REQ-AUTH-17; tab nhận 401 chuyển về trang Đăng nhập"
+      },
+      {
+        "step": 4,
+        "text": "Refresh token của phiên đã đăng xuất trả 401 khi dùng lại; tab A không còn token trong localStorage; có bảng ghi tab B còn làm được gì và trong bao lâu"
+      },
+      {
+        "step": 5,
+        "text": "Báo cáo tách rõ phần đúng SPEC, phần SPEC chưa nói và phương án đề xuất kèm đánh đổi"
+      }
+    ],
+    "id": "TC-ADV-016"
+  },
+  {
+    "module": "Thử thách nâng cao / Toàn vẹn dữ liệu (SQL)",
+    "platform": "Database, API",
+    "data": "5 đơn tự tạo: trả toàn bộ, trả một phần, hoàn tiền bị từ chối (thẻ đuôi 0259), hủy sau khi đã trả bằng thẻ, COD chưa giao",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Edge case",
+    "technique": "Bảng quyết định",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "Đề mở: chỉ có mục tiêu và ràng buộc, người làm tự chọn công cụ, dữ liệu và số lần lặp. Làm xong mới đối chiếu docs/ADVANCED_ANSWERS.md.",
+    "level": "Lead",
+    "skills": "Đối soát tiền nhiều bảng, phân loại chênh lệch, thiết kế báo cáo cho kế toán",
+    "catchesBugs": [],
+    "category": "Toàn vẹn dữ liệu (SQL)",
+    "role": "QA chung",
+    "title": "Đơn hàng có nhiều kiểu thu và hoàn tiền - Tự viết SQL đối soát tiền đã thu, đã hoàn và còn giữ cho từng đơn - Khớp nghiệp vụ, chỉ lộ sai lệch của dữ liệu cũ",
+    "req": "REQ-DATA-01, REQ-PAY-01, REQ-ORD-11, REQ-RET-11, REQ-RET-12",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Chế độ lỗi đang tắt: GET http://localhost:4000/api/v1/config trả bugMode = false",
+      "Đọc được DB shopqa (localhost:5432) bằng qa_readonly / Readonly@123"
+    ],
+    "steps": [
+      "Đọc SPEC và cấu trúc bảng, xác định mỗi kiểu hoàn tiền được ghi ở bảng nào, cột nào; đừng giả định mọi khoản hoàn nằm cùng một chỗ",
+      "Tạo 5 đơn như phần dữ liệu test; tính trước bằng tay số đã thu, đã hoàn, còn giữ của từng đơn",
+      "Viết một truy vấn trả về mỗi đơn 1 dòng: đã thu, đã hoàn, còn giữ và loại sai lệch (nếu có)",
+      "So kết quả với bảng tính tay, sau đó chạy trên toàn bộ dữ liệu",
+      "Thiết kế báo cáo chạy hằng ngày: cột nào, ai nhận, ngưỡng nào phải báo động, sai lệch đã biết xử lý ra sao"
+    ],
+    "expected": [
+      {
+        "step": 3,
+        "text": "Không có đơn bị nhân dòng: số dòng trả về bằng số đơn trong bảng orders"
+      },
+      {
+        "step": 4,
+        "text": "5 đơn khớp bảng tính tay; trên toàn bộ dữ liệu chỉ đơn cũ LEG0002 bị gắn sai lệch"
+      },
+      {
+        "step": 5,
+        "text": "Báo cáo phân biệt sai lệch mới với sai lệch đã biết, có người chịu trách nhiệm và cách xử lý"
+      }
+    ],
+    "id": "TC-ADV-017"
+  },
+  {
+    "module": "Thử thách nâng cao / Nâng cấp dữ liệu (migration)",
+    "platform": "Database, API",
+    "data": "DB riêng tạo từ backend/src/db/schema.sql (chưa có cột của phần trả hàng, flash sale, phí ship) với ít nhất 3 đơn cũ ở 3 trạng thái",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Edge case",
+    "technique": "Kinh nghiệm",
+    "automation": "Manual",
+    "layer": "",
+    "suite": "Regression",
+    "noAutoReason": "Mỗi lần nâng cấp có thay đổi khác nhau, cần thiết kế dữ liệu cũ riêng",
+    "notes": "Đề mở: chỉ có mục tiêu và ràng buộc, người làm tự chọn công cụ, dữ liệu và số lần lặp. Làm xong mới đối chiếu docs/ADVANCED_ANSWERS.md.",
+    "level": "Lead",
+    "skills": "Dựng DB phiên bản cũ, kiểm thử nâng cấp, tiêu chí dừng và quay lui",
+    "catchesBugs": [],
+    "category": "Nâng cấp dữ liệu (migration)",
+    "role": "QA phối hợp dev",
+    "title": "DB phiên bản cũ có sẵn đơn hàng - Nâng cấp bằng cách cho backend hiện tại khởi động trên DB đó - Dữ liệu cũ còn nguyên, cột mới có giá trị hợp lý, có kế hoạch quay lui",
+    "req": "REQ-DATA-01, REQ-DATA-02, REQ-ORD-12, REQ-SHP-01",
+    "preconditions": [
+      "Chế độ lỗi đang tắt: GET http://localhost:4000/api/v1/config trả bugMode = false",
+      "Dùng DB riêng, không dùng DB shopqa đang chạy; chạy một backend tạm trỏ tới DB riêng đó"
+    ],
+    "steps": [
+      "Dựng DB phiên bản cũ và chèn dữ liệu đại diện; giải thích vì sao chọn các đơn đó (gồm đơn CARD Chờ thanh toán đã lâu)",
+      "Chụp dấu vân tay các cột cũ, khởi động backend tạm trên DB này, chụp lại ngay và sau 60 giây",
+      "Kiểm tra giá trị của từng cột mới trên đơn cũ: giá trị nào là \"chưa biết\", giá trị nào là mặc định và có thể gây hiểu nhầm",
+      "Khởi động lại backend tạm lần nữa để chứng minh nâng cấp chạy lại được",
+      "Viết checklist nâng cấp: kiểm tra trước, kiểm tra sau, tiêu chí dừng, cách quay lui"
+    ],
+    "expected": [
+      {
+        "step": 2,
+        "text": "Các cột cũ của đơn hàng, dòng đơn và thanh toán giữ nguyên ngay sau nâng cấp; thay đổi xuất hiện sau đó đều có nguyên nhân (ví dụ job hủy đơn quá hạn)"
+      },
+      {
+        "step": 3,
+        "text": "vat_amount của đơn cũ là NULL, không phải 0; có nhận xét về shipping_zone và delivery_method mặc định của đơn cũ"
+      },
+      {
+        "step": 4,
+        "text": "Số cột và ràng buộc không tăng thêm ở lần khởi động thứ hai"
+      },
+      {
+        "step": 5,
+        "text": "Checklist có bước sao lưu, người quyết định dừng và cách xử lý job nền trong lúc nâng cấp"
+      }
+    ],
+    "id": "TC-ADV-018"
+  },
+  {
+    "module": "Thử thách nâng cao / Giao diện (so ảnh)",
+    "platform": "Web",
+    "data": "2 trình duyệt, ít nhất 2 độ rộng; 3 thay đổi giao diện tự tạo: màu giá, lề nút, một dòng chữ",
+    "priority": "Trung bình",
+    "testType": "Tương thích",
+    "scenarioType": "Edge case",
+    "technique": "Pairwise",
+    "automation": "Cần tự động hóa",
+    "layer": "UI",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "Đề mở: chỉ có mục tiêu và ràng buộc, người làm tự chọn công cụ, dữ liệu và số lần lặp. Làm xong mới đối chiếu docs/ADVANCED_ANSWERS.md.",
+    "level": "Lead",
+    "skills": "Chính sách ảnh gốc, chọn tổ hợp trình duyệt, cân bằng nhiễu và độ nhạy",
+    "catchesBugs": [],
+    "category": "Giao diện (so ảnh)",
+    "role": "QA Automation",
+    "title": "Cần đưa so ảnh vào CI cho nhiều trình duyệt và độ rộng - Thiết kế chính sách rồi thử bằng 3 thay đổi có chủ ý - Bắt đủ 3 thay đổi, không báo khác biệt giả trên cùng bản build",
+    "req": "REQ-NFR-03",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Chế độ lỗi đang tắt: GET http://localhost:4000/api/v1/config trả bugMode = false"
+    ],
+    "steps": [
+      "Chọn tổ hợp trang, trình duyệt, độ rộng theo rủi ro; giải thích phần đã bỏ",
+      "Chứng minh có cần ảnh gốc riêng cho từng trình duyệt hay không bằng số liệu so ảnh chéo",
+      "Chạy 5 lần trên cùng bản build để đo tỉ lệ báo sai",
+      "Tạo lần lượt 3 thay đổi bằng CSS hoặc JS chèn lúc chạy và ghi thay đổi nào bị bắt ở tổ hợp nào",
+      "Viết chính sách: ai duyệt ảnh gốc mới, khi nào được cập nhật, ngưỡng khác biệt, có chặn merge không"
+    ],
+    "expected": [
+      {
+        "step": 2,
+        "text": "Có số điểm ảnh khác nhau giữa 2 trình duyệt trên cùng trang và kết luận dựa trên số đó"
+      },
+      {
+        "step": 3,
+        "text": "0 báo sai trong 5 lần ở mọi tổ hợp đã chọn"
+      },
+      {
+        "step": 4,
+        "text": "Cả 3 thay đổi bị bắt ở ít nhất 1 tổ hợp; thay đổi bị bỏ sót ở tổ hợp nào có giải thích"
+      },
+      {
+        "step": 5,
+        "text": "Chính sách không cho phép tự động ghi đè ảnh gốc khi test trượt"
+      }
+    ],
+    "id": "TC-ADV-019"
+  },
+  {
+    "module": "Thử thách nâng cao / Automation (chạy song song)",
+    "platform": "API",
+    "data": "Tài nguyên dùng chung: /test/reset, chế độ lỗi, sản phẩm PH-006 (tồn 1), mã HETLUOT, tài khoản admin",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Edge case",
+    "technique": "Bảng quyết định",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "Đề mở: chỉ có mục tiêu và ràng buộc, người làm tự chọn công cụ, dữ liệu và số lần lặp. Làm xong mới đối chiếu docs/ADVANCED_ANSWERS.md.",
+    "level": "Lead",
+    "skills": "Phân loại tài nguyên dùng chung, chiến lược chạy song song trong CI",
+    "catchesBugs": [],
+    "category": "Automation (chạy song song)",
+    "role": "QA Automation",
+    "title": "Bộ test chạy song song có vài test cần đổi trạng thái toàn hệ thống - Tạo xung đột có kiểm soát rồi sắp xếp lại cách chạy - Chỉ ra được xung đột và chạy 3 lượt liền không trượt",
+    "req": "REQ-DATA-05, SPEC mục 15 (API hỗ trợ kiểm thử)",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Chế độ lỗi đang tắt: GET http://localhost:4000/api/v1/config trả bugMode = false"
+    ],
+    "steps": [
+      "Lập bảng tài nguyên dùng chung: ai đọc, ai ghi, phạm vi ảnh hưởng, cách cô lập",
+      "Dựng xung đột: cho một luồng gọi /test/reset trong lúc các luồng khác đang đặt hàng; ghi lại kiểu trượt",
+      "Chia bộ test thành nhóm chạy song song được và nhóm phải chạy một mình; áp dụng cách chia đó",
+      "Chạy lại 3 lượt với 4 luồng, xáo trộn thứ tự",
+      "So thời gian trước và sau, nêu điểm nghẽn còn lại và quy tắc cho người viết test mới"
+    ],
+    "expected": [
+      {
+        "step": 2,
+        "text": "Ít nhất 1 test trượt vì mất dữ liệu; log đủ để phân biệt với lỗi của sản phẩm"
+      },
+      {
+        "step": 4,
+        "text": "3 lượt liền không trượt; số test chạy mỗi lượt không giảm so với ban đầu"
+      },
+      {
+        "step": 5,
+        "text": "Quy tắc nêu rõ test nào được gọi /test/reset hoặc đổi chế độ lỗi và khi nào"
+      }
+    ],
+    "id": "TC-ADV-020"
+  },
+  {
+    "module": "Thử thách nâng cao / Automation (test chập chờn)",
+    "platform": "API",
+    "data": "GET /playground/flaky (khoảng 30% trả 503); retry 0, 1 và 2 lần",
+    "priority": "Trung bình",
+    "testType": "Chức năng",
+    "scenarioType": "Edge case",
+    "technique": "Kinh nghiệm",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "",
+    "noAutoReason": "",
+    "notes": "Đề mở: chỉ có mục tiêu và ràng buộc, người làm tự chọn công cụ, dữ liệu và số lần lặp. Làm xong mới đối chiếu docs/ADVANCED_ANSWERS.md.",
+    "level": "Lead",
+    "skills": "Định lượng tác dụng và cái giá của retry, chính sách cách ly test chập chờn",
+    "catchesBugs": [],
+    "category": "Automation (test chập chờn)",
+    "role": "QA Automation",
+    "title": "Nhóm muốn bật retry cho mọi test - Đo tỉ lệ trượt khi retry 0, 1, 2 lần và tính ảnh hưởng tới cả bộ - Đề xuất chính sách có số liệu, không che lỗi thật của sản phẩm",
+    "req": "SPEC mục 16 (Playground)",
+    "preconditions": [
+      "Chế độ lỗi đang tắt: GET http://localhost:4000/api/v1/config trả bugMode = false"
+    ],
+    "steps": [
+      "Tính trước trên giấy tỉ lệ trượt của 1 test khi retry 0, 1, 2 lần nếu mỗi lần gọi có 30% lỗi",
+      "Đo thực tế từng mức với ít nhất 1.000 lượt test, so với số đã tính",
+      "Tính xác suất cả bộ 50 test như vậy cùng đạt ở từng mức retry",
+      "Lập luận: nếu 30% lỗi 503 này xảy ra ở API đặt hàng thật thì retry che mất điều gì? Cần ghi lại số liệu nào để vẫn thấy?",
+      "Viết chính sách: khi nào được retry, khi nào cách ly, thời hạn sửa, ai chịu trách nhiệm, chỉ số theo dõi"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "Khoảng 30%, 9% và 2,7%"
+      },
+      {
+        "step": 2,
+        "text": "Số đo gần với số tính; chênh lệch được giải thích bằng sai số lấy mẫu"
+      },
+      {
+        "step": 3,
+        "text": "Kết quả cho thấy retry 2 lần vẫn chưa đủ để cả bộ 50 test đạt ổn định (khoảng 25%)"
+      },
+      {
+        "step": 5,
+        "text": "Chính sách yêu cầu báo cáo riêng \"đạt sau khi retry\", không gộp vào \"đạt\"; test cách ly có hạn xử lý"
+      }
+    ],
+    "id": "TC-ADV-021"
+  },
+  {
+    "module": "Thử thách nâng cao / Hiệu năng",
+    "platform": "API, Database",
+    "data": "20 người dùng ảo, khoảng 90% xem danh sách và 10% đặt hàng; tối thiểu 10 phút, nên chạy 30 phút",
+    "priority": "Cao",
+    "testType": "Hiệu năng",
+    "scenarioType": "Edge case",
+    "technique": "Kinh nghiệm",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "",
+    "noAutoReason": "",
+    "notes": "Đề mở: chỉ có mục tiêu và ràng buộc, người làm tự chọn công cụ, dữ liệu và số lần lặp. Làm xong mới đối chiếu docs/ADVANCED_ANSWERS.md.",
+    "level": "Lead",
+    "skills": "Tải kéo dài, đọc xu hướng tài nguyên, tiêu chí dừng, báo cáo cho nhóm",
+    "catchesBugs": [],
+    "category": "Hiệu năng",
+    "role": "QA hiệu năng",
+    "title": "Hệ thống chạy liên tục với 20 người dùng vừa xem vừa đặt hàng - Giữ tải tối thiểu 10 phút và theo dõi theo từng khoảng - Tốc độ không giảm dần, dữ liệu cuối bài vẫn khớp",
+    "req": "REQ-NFR-01, REQ-DATA-02",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Chế độ lỗi đang tắt: GET http://localhost:4000/api/v1/config trả bugMode = false",
+      "Có công cụ tạo tải và cách theo dõi tài nguyên (docker stats, pg_stat_activity)",
+      "Đọc được DB shopqa (localhost:5432) bằng qa_readonly / Readonly@123"
+    ],
+    "steps": [
+      "Thiết kế kịch bản: tỉ lệ thao tác, thời gian nghỉ, dữ liệu đủ dùng đến cuối bài (tồn kho, mã), tiêu chí dừng sớm",
+      "Chia bài chạy thành ít nhất 5 khoảng bằng nhau; mỗi khoảng ghi P95, tỉ lệ lỗi, RAM của backend và số kết nối DB",
+      "So khoảng cuối với khoảng đầu, nhận xét xu hướng chứ không chỉ nhìn số trung bình cả bài",
+      "Khi tải dừng, đối chiếu số đơn thành công, tồn kho và lịch sử kho",
+      "Viết báo cáo: kết luận, điều chưa chứng minh được, đề xuất ngưỡng để PO và dev thống nhất"
+    ],
+    "expected": [
+      {
+        "step": 2,
+        "text": "Không có yêu cầu 5xx; P95 của mọi khoảng dưới 500 ms; số kết nối DB không tăng dần qua các khoảng"
+      },
+      {
+        "step": 3,
+        "text": "P95 khoảng cuối không tăng dần so với khoảng đầu; RAM có nhận xét kèm số liệu từng khoảng"
+      },
+      {
+        "step": 4,
+        "text": "Tồn kho bằng tổng lịch sử kho; số hàng bán ra bằng tổng số lượng trong các đơn"
+      },
+      {
+        "step": 5,
+        "text": "Báo cáo nói rõ SPEC chỉ đặt ngưỡng cho danh sách sản phẩm; các ngưỡng khác là đề xuất"
+      }
+    ],
+    "id": "TC-ADV-022"
+  },
+  {
+    "module": "Thử thách nâng cao / Bảo mật",
+    "platform": "Web, API",
+    "data": "Giá trị thử vô hại: AC-010 có tên chứa <Inox>, ghi chú đơn, lý do hủy, email, địa chỉ. Không dùng mã độc thật",
+    "priority": "Cao",
+    "testType": "Bảo mật",
+    "scenarioType": "Negative",
+    "technique": "Pairwise",
+    "automation": "Manual",
+    "layer": "",
+    "suite": "Regression",
+    "noAutoReason": "Cần người đọc và đánh giá cách từng nơi hiển thị dữ liệu, kể cả email và phần mềm bảng tính",
+    "notes": "Đề mở: chỉ có mục tiêu và ràng buộc, người làm tự chọn công cụ, dữ liệu và số lần lặp. Làm xong mới đối chiếu docs/ADVANCED_ANSWERS.md.",
+    "level": "Lead",
+    "skills": "Lần theo dữ liệu từ nơi nhập tới mọi nơi hiển thị, xếp hạng rủi ro",
+    "catchesBugs": [],
+    "category": "Bảo mật",
+    "role": "QA bảo mật (mức cơ bản)",
+    "title": "Dữ liệu người dùng nhập xuất hiện ở web, trang quản trị, email và file CSV - Lần theo từng trường tới mọi nơi hiển thị - Có ma trận rủi ro kèm bằng chứng cho từng ô",
+    "req": "REQ-ADM-07, SPEC mục 18 (AC-010)",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Chế độ lỗi đang tắt: GET http://localhost:4000/api/v1/config trả bugMode = false"
+    ],
+    "steps": [
+      "Liệt kê ít nhất 5 trường do người dùng hoặc nhân viên nhập và ít nhất 4 nơi hiển thị: web khách, trang quản trị, email trong Mailpit, file CSV",
+      "Với mỗi trường, chọn giá trị vô hại nhưng đủ để biết nơi hiển thị có xử lý ký tự đặc biệt hay không",
+      "Chạy luồng đặt hàng có AC-010 để dữ liệu đi tới mọi nơi; ghi lại từng ô: hiện nguyên văn, bị mất ký tự hay bị hiểu là thẻ",
+      "Với ô bất thường, xác định ai điều khiển được dữ liệu đó, ai bị ảnh hưởng và có vượt quyền không",
+      "Xếp hạng rủi ro, viết bug report cho ô đáng báo và danh sách kiểm tra cho tính năng xuất dữ liệu sau này"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "Ma trận tối thiểu 5 trường × 4 nơi; ô không áp dụng được ghi rõ"
+      },
+      {
+        "step": 3,
+        "text": "Web khách hiện nguyên văn tên AC-010 kể cả <Inox>; mọi ô còn lại có ảnh hoặc mã nguồn HTML làm bằng chứng, xem cả mã nguồn của email chứ không chỉ bản hiển thị"
+      },
+      {
+        "step": 5,
+        "text": "Mỗi bug có người điều khiển dữ liệu, người bị ảnh hưởng, điều kiện xảy ra; Severity không vượt quá điều đã chứng minh"
+      }
+    ],
+    "id": "TC-ADV-023"
+  },
+  {
+    "module": "Thử thách nâng cao / Đồng thời (deadlock)",
+    "platform": "API, Database",
+    "data": "2 sản phẩm A, B; thao tác: đặt hàng, hủy đơn, xác nhận nhận hàng trả, điều chỉnh kho",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Edge case",
+    "technique": "Pairwise",
+    "automation": "Cần tự động hóa",
+    "layer": "API",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "Đề mở: chỉ có mục tiêu và ràng buộc, người làm tự chọn công cụ, dữ liệu và số lần lặp. Làm xong mới đối chiếu docs/ADVANCED_ANSWERS.md.",
+    "level": "Lead",
+    "skills": "Tìm cặp thao tác tranh chấp, thu hẹp nguyên nhân, viết báo cáo cho dev",
+    "catchesBugs": [],
+    "category": "Đồng thời (deadlock)",
+    "role": "QA chung",
+    "title": "Đặt hàng, hủy đơn, nhận hàng trả và điều chỉnh kho cùng chạm 2 sản phẩm - Tìm tổ hợp gây tranh chấp và thu hẹp nguyên nhân - Dữ liệu luôn khớp, yêu cầu thất bại không để lại dở dang",
+    "req": "REQ-DATA-02, REQ-ORD-05, REQ-ORD-11, REQ-SEC-02",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Chế độ lỗi đang tắt: GET http://localhost:4000/api/v1/config trả bugMode = false",
+      "Đọc được DB shopqa (localhost:5432) bằng qa_readonly / Readonly@123",
+      "Đọc được log của DB (docker compose logs db)"
+    ],
+    "steps": [
+      "Lập bảng các cặp thao tác cùng cập nhật kho; với mỗi cặp nghĩ cách làm chúng chạm A và B theo thứ tự ngược nhau",
+      "Chạy trộn nhiều vòng; ghi mã HTTP, thời gian phản hồi và số deadlock DB ghi nhận trước và sau",
+      "Nếu có yêu cầu trả 500 hoặc chậm bất thường: thu hẹp về tổ hợp nhỏ nhất còn tái hiện được và tìm bằng chứng trong log DB",
+      "Kiểm tra dữ liệu sau các yêu cầu thất bại, rồi gửi lại những yêu cầu đó một mình",
+      "Viết báo cáo cho dev: tổ hợp nhỏ nhất, tần suất, bằng chứng, ảnh hưởng tới người dùng; phần nguyên nhân trong code để dev kết luận"
+    ],
+    "expected": [
+      {
+        "step": 2,
+        "text": "Bảng kết quả có số yêu cầu theo từng thao tác và mã HTTP; số deadlock tăng (nếu có) được đối chiếu với số yêu cầu 500"
+      },
+      {
+        "step": 3,
+        "text": "Kết luận nêu được cặp thao tác và điều kiện dữ liệu cần có, hoặc nêu rõ đã thử những cặp nào mà không tái hiện"
+      },
+      {
+        "step": 4,
+        "text": "Tồn kho A và B bằng tổng lịch sử kho; đối tượng của yêu cầu thất bại vẫn ở trạng thái trước đó và gửi lại một mình thì thành công"
+      },
+      {
+        "step": 5,
+        "text": "Báo cáo phân biệt điều quan sát được với phỏng đoán; Severity có tính tới việc người dùng thử lại được hay không"
+      }
+    ],
+    "id": "TC-ADV-024"
+  }
+]

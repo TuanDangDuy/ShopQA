@@ -225,7 +225,8 @@ export async function cancelOrder(code, actor, reason) {
     if (!TRANSITIONS[o.status].includes('CANCELLED')) throw transitionError(o.status, 'CANCELLED');
 
     await db.query("UPDATE orders SET status='CANCELLED', cancel_reason=$2, cancelled_at=now(), updated_at=now() WHERE id=$1", [o.id, reason]);
-    const items = (await db.query('SELECT * FROM order_items WHERE order_id=$1', [o.id])).rows;
+    // Theo thứ tự id sản phẩm, giống lúc đặt hàng, để không khóa chéo với giao dịch khác (deadlock)
+    const items = (await db.query('SELECT * FROM order_items WHERE order_id=$1 ORDER BY product_id, id', [o.id])).rows;
     const skipRestock = bug('B13') && actor?.role === 'customer';
     if (!skipRestock) {
       for (const it of items) {

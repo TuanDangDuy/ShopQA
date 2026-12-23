@@ -321,7 +321,8 @@ export async function receiveReturn(code, actor, overrides = []) {
     const ret = await lockReturn(db, code);
     if (ret.status !== 'APPROVED') throw invalidTransition(ret.status, 'xác nhận đã nhận hàng cho');
     const order = (await db.query('SELECT * FROM orders WHERE id=$1 FOR UPDATE', [ret.order_id])).rows[0];
-    const items = (await db.query('SELECT ri.*, oi.product_id FROM return_items ri JOIN order_items oi ON oi.id=ri.order_item_id WHERE ri.return_id=$1 ORDER BY ri.id', [ret.id])).rows;
+    // Cộng kho theo thứ tự id sản phẩm, giống lúc đặt hàng, để hai giao dịch không khóa chéo nhau (deadlock)
+    const items = (await db.query('SELECT ri.*, oi.product_id FROM return_items ri JOIN order_items oi ON oi.id=ri.order_item_id WHERE ri.return_id=$1 ORDER BY oi.product_id, ri.id', [ret.id])).rows;
     const ids = new Set(items.map((i) => i.id));
     for (const o of overrides) if (!ids.has(o.id)) throw E.rule('RETURN_ITEM_NOT_FOUND', `Dòng trả hàng ${o.id} không thuộc yêu cầu này`);
     const ovr = new Map(overrides.map((o) => [o.id, o.restock]));
