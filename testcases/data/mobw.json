@@ -1,0 +1,598 @@
+[
+  {
+    "module": "App mobile – Realtime",
+    "platform": "iOS, Android",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Chuyển trạng thái",
+    "automation": "Cần tự động hóa",
+    "layer": "E2E",
+    "suite": "Smoke",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Junior",
+    "skills": "Kiểm thử cập nhật không cần thao tác",
+    "catchesBugs": [],
+    "title": "Khách đang xem chi tiết đơn - Shop chuyển sang Đang giao - Trạng thái tự đổi và có thông báo",
+    "req": "REQ-MOB-66, REQ-MOB-67",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+      "App đang đăng nhập bằng customer01@shopqa.test / Customer@123",
+      "Đăng nhập admin@shopqa.test / Admin@123 bằng POST http://localhost:4000/api/v1/auth/login; lưu accessToken vào {{tokenA}}",
+      "Mở tab \"Đơn hàng\", chọn đơn \"Đã xác nhận\" (507.000 ₫); lưu mã đơn vào {{code}}"
+    ],
+    "steps": [
+      "Gọi PATCH http://localhost:4000/api/v1/admin/orders/{{code}}/status, header Authorization: Bearer {{tokenA}}, body {\"status\":\"SHIPPING\"}; không chạm vào điện thoại"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "Trong khoảng 3 giây: có \"Đơn hàng {{code}} đang được giao\" ở đầu màn hình; trạng thái \"Đang giao\"; lịch sử có dòng \"Đang giao\"; hết nút \"Hủy đơn\""
+      }
+    ],
+    "id": "TC-MOBW-001"
+  },
+  {
+    "module": "App mobile – Realtime",
+    "platform": "iOS, Android",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Chuyển trạng thái",
+    "automation": "Cần tự động hóa",
+    "layer": "E2E",
+    "suite": "Smoke",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Junior",
+    "skills": "So sánh trước và sau",
+    "catchesBugs": [],
+    "title": "Khách đang xem danh sách đơn - Shop chuyển trạng thái một đơn - Nhãn của đơn đó tự đổi",
+    "req": "REQ-MOB-67",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+      "App đang đăng nhập bằng customer01@shopqa.test / Customer@123",
+      "Đăng nhập admin@shopqa.test / Admin@123 bằng POST http://localhost:4000/api/v1/auth/login; lưu accessToken vào {{tokenA}}",
+      "Mở tab \"Đơn hàng\", chọn đơn \"Đã xác nhận\" (507.000 ₫); lưu mã đơn vào {{code}}",
+      "Quay lại danh sách đơn"
+    ],
+    "steps": [
+      "Gọi PATCH http://localhost:4000/api/v1/admin/orders/{{code}}/status, header Authorization: Bearer {{tokenA}}, body {\"status\":\"SHIPPING\"}; không chạm vào điện thoại"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "Trong khoảng 3 giây đơn {{code}} có nhãn \"Đang giao\"; các đơn khác không đổi"
+      }
+    ],
+    "id": "TC-MOBW-002"
+  },
+  {
+    "module": "App mobile – Realtime",
+    "platform": "iOS, Android",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Use case",
+    "automation": "Cần tự động hóa",
+    "layer": "E2E",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Junior",
+    "skills": "Thông báo dùng chung cho mọi màn hình",
+    "catchesBugs": [],
+    "title": "Khách đang ở Trang chủ - Shop chuyển trạng thái đơn - Vẫn có thông báo",
+    "req": "REQ-MOB-66",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+      "App đang đăng nhập bằng customer01@shopqa.test / Customer@123",
+      "Đăng nhập admin@shopqa.test / Admin@123 bằng POST http://localhost:4000/api/v1/auth/login; lưu accessToken vào {{tokenA}}",
+      "Mở tab \"Đơn hàng\", chọn đơn \"Đã xác nhận\" (507.000 ₫); lưu mã đơn vào {{code}}",
+      "Chọn tab \"Trang chủ\""
+    ],
+    "steps": [
+      "Gọi PATCH http://localhost:4000/api/v1/admin/orders/{{code}}/status, header Authorization: Bearer {{tokenA}}, body {\"status\":\"SHIPPING\"}; không chạm vào điện thoại",
+      "Chờ 5 giây"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "Có \"Đơn hàng {{code}} đang được giao\" ở đầu màn hình"
+      },
+      {
+        "step": 2,
+        "text": "Thông báo tự tắt"
+      }
+    ],
+    "id": "TC-MOBW-003"
+  },
+  {
+    "module": "App mobile – Realtime",
+    "platform": "iOS, Android",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Chuyển trạng thái",
+    "automation": "Cần tự động hóa",
+    "layer": "E2E",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Mid",
+    "skills": "Thao tác theo trạng thái",
+    "catchesBugs": [],
+    "title": "Khách đang xem đơn Đang giao - Shop chuyển sang Đã giao - Có khung và nút trả hàng",
+    "req": "REQ-MOB-67, REQ-MOB-58",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+      "App đang đăng nhập bằng customer01@shopqa.test / Customer@123",
+      "Đăng nhập admin@shopqa.test / Admin@123 bằng POST http://localhost:4000/api/v1/auth/login; lưu accessToken vào {{tokenA}}",
+      "Mở tab \"Đơn hàng\", chọn đơn \"Đã xác nhận\" (507.000 ₫); lưu mã đơn vào {{code}}",
+      "Gọi PATCH http://localhost:4000/api/v1/admin/orders/{{code}}/status, header Authorization: Bearer {{tokenA}}, body {\"status\":\"SHIPPING\"}; không chạm vào điện thoại"
+    ],
+    "steps": [
+      "Gọi PATCH http://localhost:4000/api/v1/admin/orders/{{code}}/status, header Authorization: Bearer {{tokenA}}, body {\"status\":\"DELIVERED\"}; không chạm vào điện thoại"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "Trạng thái \"Đã giao\"; có khung \"Trả hàng\" với hạn trả và nút \"Yêu cầu trả hàng\""
+      }
+    ],
+    "id": "TC-MOBW-004"
+  },
+  {
+    "module": "App mobile – Realtime",
+    "platform": "iOS, Android",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Chuyển trạng thái",
+    "automation": "Cần tự động hóa",
+    "layer": "E2E",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Mid",
+    "skills": "Kết hợp bộ lọc và cập nhật",
+    "catchesBugs": [],
+    "title": "Khách đang lọc \"Đã xác nhận\" - Shop chuyển đơn sang Đang giao - Đơn rời khỏi danh sách",
+    "req": "REQ-MOB-67, REQ-MOB-37",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+      "App đang đăng nhập bằng customer01@shopqa.test / Customer@123",
+      "Đăng nhập admin@shopqa.test / Admin@123 bằng POST http://localhost:4000/api/v1/auth/login; lưu accessToken vào {{tokenA}}",
+      "Mở tab \"Đơn hàng\", chọn đơn \"Đã xác nhận\" (507.000 ₫); lưu mã đơn vào {{code}}",
+      "Quay lại danh sách, chọn \"Đã xác nhận\""
+    ],
+    "steps": [
+      "Gọi PATCH http://localhost:4000/api/v1/admin/orders/{{code}}/status, header Authorization: Bearer {{tokenA}}, body {\"status\":\"SHIPPING\"}; không chạm vào điện thoại",
+      "Chọn \"Đang giao\""
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "Đơn {{code}} biến mất, bộ lọc vẫn là \"Đã xác nhận\""
+      },
+      {
+        "step": 2,
+        "text": "Có đơn {{code}}"
+      }
+    ],
+    "id": "TC-MOBW-005"
+  },
+  {
+    "module": "App mobile – Realtime",
+    "platform": "iOS, Android",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Use case",
+    "automation": "Cần tự động hóa",
+    "layer": "E2E",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Mid",
+    "skills": "Hai thiết bị cùng tài khoản",
+    "catchesBugs": [],
+    "title": "Khách đang mở danh sách đơn trên app - Đặt đơn mới trên website - Đơn mới tự hiện, không có thông báo",
+    "req": "REQ-MOB-67, REQ-MOB-66",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+      "App đang đăng nhập bằng customer01@shopqa.test / Customer@123",
+      "Trên máy tính đăng nhập http://localhost:3000 bằng customer01@shopqa.test / Customer@123",
+      "Trong app mở tab \"Đơn hàng\""
+    ],
+    "steps": [
+      "Trên website thêm \"Cáp USB-C bện dù 1m\" vào giỏ và đặt hàng COD",
+      "Xem app"
+    ],
+    "expected": [
+      {
+        "step": 2,
+        "text": "Đơn mới đứng đầu danh sách; app không có thông báo \"Đặt hàng thành công\""
+      }
+    ],
+    "id": "TC-MOBW-006"
+  },
+  {
+    "module": "App mobile – Realtime",
+    "platform": "iOS, Android",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Chuyển trạng thái",
+    "automation": "Cần tự động hóa",
+    "layer": "E2E",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Mid",
+    "skills": "Theo dõi luồng nhiều bước",
+    "catchesBugs": [],
+    "title": "Khách đang xem yêu cầu trả hàng - Shop duyệt, nhận hàng, hoàn tiền - Trạng thái tự đổi tới Đã hoàn tiền",
+    "req": "REQ-MOB-67, REQ-MOB-66, REQ-MOB-64",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Tạo đơn thẻ đã giao: POST http://localhost:4000/api/v1/test/orders/delivered, header X-Test-Key: qa-secret-key, body {\"email\":\"customer02@shopqa.test\",\"paymentMethod\":\"CARD\",\"items\":[{\"sku\":\"AC-003\",\"quantity\":2}],\"deliveredDaysAgo\":1}; lưu code vào {{code}}",
+      "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+      "App đang đăng nhập bằng customer02@shopqa.test / Customer@123",
+      "Trong app mở đơn {{code}}, gửi yêu cầu trả 1 sản phẩm, lý do \"Đổi ý\"; lưu mã yêu cầu vào {{rt}} và để nguyên màn hình chi tiết trả hàng",
+      "Đăng nhập staff@shopqa.test / Staff@123 bằng POST http://localhost:4000/api/v1/auth/login; lưu accessToken vào {{tokenS}}"
+    ],
+    "steps": [
+      "Gọi POST http://localhost:4000/api/v1/admin/returns/{{rt}}/approve bằng {{tokenS}}; không chạm vào điện thoại",
+      "Gọi POST http://localhost:4000/api/v1/admin/returns/{{rt}}/receive bằng {{tokenS}}, chờ 5 giây"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "Có \"Yêu cầu trả hàng {{rt}} đã được duyệt\"; \"Đã duyệt, chờ nhận hàng\"; hết nút \"Hủy yêu cầu\" và nút thêm ảnh"
+      },
+      {
+        "step": 2,
+        "text": "Có \"Đã hoàn tiền yêu cầu trả hàng {{rt}}\"; trạng thái \"Đã hoàn tiền\", \"Đã hoàn 99.000 ₫ về thẻ của bạn.\""
+      }
+    ],
+    "id": "TC-MOBW-007"
+  },
+  {
+    "module": "App mobile – Realtime",
+    "platform": "iOS, Android",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Negative",
+    "technique": "Phân vùng tương đương",
+    "automation": "Cần tự động hóa",
+    "layer": "E2E",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Mid",
+    "skills": "Phân biệt loại thông báo",
+    "catchesBugs": [],
+    "title": "Thẻ bị từ chối hoàn tiền - Khách đang xem yêu cầu - Báo hoàn tiền thất bại bằng thông báo màu đỏ",
+    "req": "REQ-MOB-66, REQ-MOB-67, REQ-RET-11",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Tạo đơn thẻ đã giao: POST http://localhost:4000/api/v1/test/orders/delivered, header X-Test-Key: qa-secret-key, body {\"email\":\"customer02@shopqa.test\",\"paymentMethod\":\"CARD\",\"items\":[{\"sku\":\"AC-003\",\"quantity\":2}],\"deliveredDaysAgo\":1,\"cardLast4\":\"0259\"}; lưu code vào {{code}}",
+      "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+      "App đang đăng nhập bằng customer02@shopqa.test / Customer@123",
+      "Trong app mở đơn {{code}}, gửi yêu cầu trả 1 sản phẩm, lý do \"Đổi ý\"; lưu mã yêu cầu vào {{rt}} và để nguyên màn hình chi tiết trả hàng",
+      "Đăng nhập staff@shopqa.test / Staff@123 bằng POST http://localhost:4000/api/v1/auth/login; lưu accessToken vào {{tokenS}}"
+    ],
+    "steps": [
+      "Gọi POST http://localhost:4000/api/v1/admin/returns/{{rt}}/approve rồi /receive bằng {{tokenS}}, chờ 5 giây"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "Có thông báo màu đỏ \"Hoàn tiền yêu cầu {{rt}} chưa thành công\"; trạng thái \"Hoàn tiền thất bại\""
+      }
+    ],
+    "id": "TC-MOBW-008"
+  },
+  {
+    "module": "App mobile – Realtime",
+    "platform": "iOS, Android",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Edge case",
+    "technique": "Đoán lỗi",
+    "automation": "Cần tự động hóa",
+    "layer": "E2E",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Mid",
+    "skills": "Hai nguồn thông báo cùng lúc",
+    "catchesBugs": [],
+    "title": "Khách tự hủy đơn - Xem thông báo - Kết quả của thao tác không bị thông báo realtime che mất",
+    "req": "REQ-MOB-66, REQ-MOB-41",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+      "App đang đăng nhập bằng customer01@shopqa.test / Customer@123",
+      "Mở tab \"Đơn hàng\", chọn đơn \"Đã xác nhận\" (507.000 ₫); lưu mã đơn vào {{code}}"
+    ],
+    "steps": [
+      "Chọn \"Hủy đơn\", nhập \"Đổi ý không mua nữa\", chọn \"Xác nhận hủy\""
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "Có \"Đã hủy đơn hàng\", hiện đủ 4 giây; trạng thái \"Đã hủy\""
+      }
+    ],
+    "id": "TC-MOBW-009"
+  },
+  {
+    "module": "App mobile – Realtime",
+    "platform": "iOS, Android",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Edge case",
+    "technique": "Chuyển trạng thái",
+    "automation": "Cần tự động hóa",
+    "layer": "E2E",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Senior",
+    "skills": "Vòng đời app; bù sự kiện đã lỡ",
+    "catchesBugs": [],
+    "title": "App ở nền - Shop chuyển trạng thái rồi khách mở lại app - Màn hình hiện trạng thái mới",
+    "req": "REQ-MOB-65, REQ-MOB-67",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+      "App đang đăng nhập bằng customer01@shopqa.test / Customer@123",
+      "Đăng nhập admin@shopqa.test / Admin@123 bằng POST http://localhost:4000/api/v1/auth/login; lưu accessToken vào {{tokenA}}",
+      "Mở tab \"Đơn hàng\", chọn đơn \"Đã xác nhận\" (507.000 ₫); lưu mã đơn vào {{code}}"
+    ],
+    "steps": [
+      "Đưa app xuống nền bằng cách về màn hình chính của điện thoại, chờ 5 giây",
+      "Gọi PATCH http://localhost:4000/api/v1/admin/orders/{{code}}/status, header Authorization: Bearer {{tokenA}}, body {\"status\":\"SHIPPING\"}; không chạm vào điện thoại",
+      "Mở lại app từ danh sách ứng dụng gần đây"
+    ],
+    "expected": [
+      {
+        "step": 2,
+        "text": "Điện thoại không có thông báo đẩy"
+      },
+      {
+        "step": 3,
+        "text": "Trong khoảng 3 giây trạng thái đổi sang \"Đang giao\" mà không cần kéo xuống"
+      }
+    ],
+    "id": "TC-MOBW-010"
+  },
+  {
+    "module": "App mobile – Realtime",
+    "platform": "iOS, Android",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Edge case",
+    "technique": "Đoán lỗi",
+    "automation": "Cần tự động hóa",
+    "layer": "E2E",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Senior",
+    "skills": "Cập nhật nền trong lúc nhập liệu",
+    "catchesBugs": [],
+    "title": "Khách đang nhập lý do hủy - Shop chuyển sang Đang giao - Hộp thoại không đóng, xác nhận thì bị từ chối",
+    "req": "REQ-MOB-67, REQ-MOB-41",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+      "App đang đăng nhập bằng customer01@shopqa.test / Customer@123",
+      "Đăng nhập admin@shopqa.test / Admin@123 bằng POST http://localhost:4000/api/v1/auth/login; lưu accessToken vào {{tokenA}}",
+      "Mở tab \"Đơn hàng\", chọn đơn \"Đã xác nhận\" (507.000 ₫); lưu mã đơn vào {{code}}",
+      "Chọn \"Hủy đơn\", nhập \"Đổi ý không mua nữa\""
+    ],
+    "steps": [
+      "Gọi PATCH http://localhost:4000/api/v1/admin/orders/{{code}}/status, header Authorization: Bearer {{tokenA}}, body {\"status\":\"SHIPPING\"}; không chạm vào điện thoại, chờ 5 giây",
+      "Chọn \"Xác nhận hủy\""
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "Hộp thoại vẫn mở, lý do còn nguyên"
+      },
+      {
+        "step": 2,
+        "text": "Hộp thoại đóng; có \"Không thể chuyển đơn từ \"Đang giao\" sang \"Đã hủy\"\"; trạng thái \"Đang giao\""
+      }
+    ],
+    "id": "TC-MOBW-011"
+  },
+  {
+    "module": "App mobile – Realtime",
+    "platform": "iOS, Android",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Bảo mật",
+    "scenarioType": "Negative",
+    "technique": "Chuyển trạng thái",
+    "automation": "Cần tự động hóa",
+    "layer": "E2E",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Senior",
+    "skills": "Thu hồi quyền tức thời",
+    "catchesBugs": [],
+    "title": "Admin khóa tài khoản - Khách đang mở app - Về màn hình Đăng nhập ngay kèm lý do",
+    "req": "REQ-MOB-65",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+      "App đang đăng nhập bằng customer01@shopqa.test / Customer@123",
+      "Đăng nhập admin@shopqa.test / Admin@123 bằng POST http://localhost:4000/api/v1/auth/login; lưu accessToken vào {{tokenA}}",
+      "Lấy id của customer01: GET http://localhost:4000/api/v1/admin/users?q=customer01 bằng {{tokenA}}; lưu vào {{uid}}",
+      "Trong app mở tab \"Đơn hàng\""
+    ],
+    "steps": [
+      "Gọi PATCH http://localhost:4000/api/v1/admin/users/{{uid}}/status, header Authorization: Bearer {{tokenA}}, body {\"status\":\"blocked\"}; không chạm vào điện thoại"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "Trong khoảng 3 giây app về màn hình Đăng nhập với \"Tài khoản đã bị khóa. Vui lòng liên hệ hỗ trợ\""
+      }
+    ],
+    "id": "TC-MOBW-012"
+  },
+  {
+    "module": "App mobile – Realtime",
+    "platform": "iOS, Android",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Bảo mật",
+    "scenarioType": "Negative",
+    "technique": "Đoán lỗi",
+    "automation": "Cần tự động hóa",
+    "layer": "E2E",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Senior",
+    "skills": "Tách dữ liệu giữa các tài khoản",
+    "catchesBugs": [],
+    "title": "Hai khách khác nhau - Shop chuyển trạng thái đơn của một khách - Khách còn lại không nhận được gì",
+    "req": "REQ-MOB-66, REQ-NTF-03",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+      "App đang đăng nhập bằng customer01@shopqa.test / Customer@123",
+      "Đăng nhập admin@shopqa.test / Admin@123 bằng POST http://localhost:4000/api/v1/auth/login; lưu accessToken vào {{tokenA}}",
+      "Đặt một đơn COD cho customer02 trên http://localhost:3000; lưu mã đơn vào {{code2}}",
+      "Trong app mở tab \"Đơn hàng\""
+    ],
+    "steps": [
+      "Gọi PATCH http://localhost:4000/api/v1/admin/orders/{{code2}}/status, header Authorization: Bearer {{tokenA}}, body {\"status\":\"SHIPPING\"}; không chạm vào điện thoại, chờ 5 giây"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "App của customer01 không có thông báo, danh sách không đổi và không có {{code2}}"
+      }
+    ],
+    "id": "TC-MOBW-013"
+  },
+  {
+    "module": "App mobile – Realtime",
+    "platform": "iOS, Android",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Edge case",
+    "technique": "Đoán lỗi",
+    "automation": "Manual",
+    "layer": "",
+    "suite": "Regression",
+    "noAutoReason": "Cần dừng và chạy lại backend giữa các bước",
+    "notes": "",
+    "level": "Lead",
+    "skills": "Nối lại và đồng bộ sau khi mất sự kiện",
+    "catchesBugs": [],
+    "title": "Backend khởi động lại và đơn đổi trạng thái trước khi app nối lại - Chờ - App tự nối lại, không sót thay đổi",
+    "req": "REQ-MOB-65, REQ-MOB-67",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+      "App đang đăng nhập bằng customer01@shopqa.test / Customer@123",
+      "Đăng nhập admin@shopqa.test / Admin@123 bằng POST http://localhost:4000/api/v1/auth/login; lưu accessToken vào {{tokenA}}",
+      "Mở tab \"Đơn hàng\", chọn đơn \"Đã xác nhận\" (507.000 ₫); lưu mã đơn vào {{code}}"
+    ],
+    "steps": [
+      "Chạy docker stop shopqa-backend, chờ 10 giây",
+      "Chạy docker start shopqa-backend; ngay khi http://localhost:4000/api/v1/health trả 200: Gọi PATCH http://localhost:4000/api/v1/admin/orders/{{code}}/status, header Authorization: Bearer {{tokenA}}, body {\"status\":\"SHIPPING\"}; không chạm vào điện thoại",
+      "Gọi PATCH http://localhost:4000/api/v1/admin/orders/{{code}}/status, header Authorization: Bearer {{tokenA}}, body {\"status\":\"DELIVERED\"}; không chạm vào điện thoại"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "App không báo lỗi, chi tiết đơn còn nguyên"
+      },
+      {
+        "step": 2,
+        "text": "Trong khoảng 15 giây trạng thái đổi sang \"Đang giao\" (có thể không có thông báo vì đã lỡ sự kiện)"
+      },
+      {
+        "step": 3,
+        "text": "Có \"Đơn hàng {{code}} đã giao thành công\", trạng thái \"Đã giao\""
+      }
+    ],
+    "id": "TC-MOBW-014"
+  },
+  {
+    "module": "App mobile – Realtime",
+    "platform": "iOS, Android",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Edge case",
+    "technique": "Đoán lỗi",
+    "automation": "Manual",
+    "layer": "",
+    "suite": "Regression",
+    "noAutoReason": "Phải chờ hết hạn thật 15 phút; chỉ nên tự động hóa trên môi trường đặt ACCESS_TOKEN_TTL_SECONDS ngắn (ví dụ 60)",
+    "notes": "",
+    "level": "Lead",
+    "skills": "WebSocket dùng token có hạn",
+    "catchesBugs": [],
+    "title": "Access token đã hết hạn khi app ở nền - Mở lại app - Tự refresh, realtime chạy tiếp",
+    "req": "REQ-MOB-65, REQ-MOB-11",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+      "App đang đăng nhập bằng customer01@shopqa.test / Customer@123",
+      "Đăng nhập admin@shopqa.test / Admin@123 bằng POST http://localhost:4000/api/v1/auth/login; lưu accessToken vào {{tokenA}}",
+      "Mở tab \"Đơn hàng\", chọn đơn \"Đã xác nhận\" (507.000 ₫); lưu mã đơn vào {{code}}"
+    ],
+    "steps": [
+      "Đưa app xuống nền, chờ 16 phút (access token sống 15 phút)",
+      "Mở lại app, chờ 5 giây",
+      "Gọi PATCH http://localhost:4000/api/v1/admin/orders/{{code}}/status, header Authorization: Bearer {{tokenA}}, body {\"status\":\"SHIPPING\"}; không chạm vào điện thoại",
+      "Chạy docker logs shopqa-backend --since 1m"
+    ],
+    "expected": [
+      {
+        "step": 2,
+        "text": "Không bị đăng xuất"
+      },
+      {
+        "step": 3,
+        "text": "Trong khoảng 3 giây có thông báo và trạng thái \"Đang giao\""
+      },
+      {
+        "step": 4,
+        "text": "Có đúng một POST /api/v1/auth/refresh 200 của lần mở lại"
+      }
+    ],
+    "id": "TC-MOBW-015"
+  }
+]

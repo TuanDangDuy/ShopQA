@@ -84,7 +84,7 @@ Email: muốn xem email thì cài Mailpit (`brew install mailpit`, rồi chạy 
 
 ## App mobile
 
-App iOS và Android viết bằng React Native + Expo (SDK 58), nằm trong `mobile/`, dùng chung backend với website. **Đang phát triển:** hiện có đăng ký, đăng nhập (kèm mã 2FA, Google giả lập), quên mật khẩu, xác thực email, mở app từ link trong email, giữ phiên, đăng xuất, xem sản phẩm (cuộn vô hạn, tìm, lọc, chi tiết, đánh giá), flash sale (đếm ngược, mua ngay), giỏ hàng, mã giảm giá, đặt hàng COD và thẻ (chọn và thêm địa chỉ, cách giao, phí ship, VAT, trang MockPay ngay trong app), đơn hàng (danh sách, lọc theo trạng thái và ngày, chi tiết, thanh toán lại, hủy đơn), trả hàng (chọn sản phẩm, lý do, chụp hoặc chọn ảnh, xem trước tiền hoàn, theo dõi, hủy yêu cầu). Test case: các sheet có chữ "Mobile", mỗi tính năng một sheet. Quy tắc: mục 25 của [docs/SPEC.md](docs/SPEC.md).
+App iOS và Android viết bằng React Native + Expo (SDK 58), nằm trong `mobile/`, dùng chung backend với website. **Đang phát triển:** hiện có đăng ký, đăng nhập (kèm mã 2FA, Google giả lập), quên mật khẩu, xác thực email, mở app từ link trong email, giữ phiên, đăng xuất, xem sản phẩm (cuộn vô hạn, tìm, lọc, chi tiết, đánh giá), flash sale (đếm ngược, mua ngay), giỏ hàng, mã giảm giá, đặt hàng COD và thẻ (chọn và thêm địa chỉ, cách giao, phí ship, VAT, trang MockPay ngay trong app), đơn hàng (danh sách, lọc theo trạng thái và ngày, chi tiết, thanh toán lại, hủy đơn), trả hàng (chọn sản phẩm, lý do, chụp hoặc chọn ảnh, xem trước tiền hoàn, theo dõi, hủy yêu cầu), tự cập nhật trạng thái đơn và yêu cầu trả hàng qua WebSocket. Test case: các sheet có chữ "Mobile", mỗi tính năng một sheet. Quy tắc: mục 25 của [docs/SPEC.md](docs/SPEC.md).
 
 Chạy backend trước (xem [Cài đặt](#cài-đặt)), rồi:
 
