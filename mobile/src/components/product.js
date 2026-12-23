@@ -2,9 +2,12 @@ import { useRouter } from 'expo-router';
 import { memo } from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { config } from '../config';
+import { currentPricing } from '../flash';
+import { useFlash } from '../hooks/useFlash';
 import { useSubmit } from '../hooks/useSubmit';
 import { colors, radius } from '../theme';
 import { formatVnd } from '../utils/format';
+import { FlashInfo } from './FlashInfo';
 import { Button } from './ui';
 
 // Cùng màu và biểu tượng thay ảnh với website (frontend/src/components/ui.jsx)
@@ -42,43 +45,62 @@ export function Price({ pricing, ids, large = false }) {
     <View style={styles.priceRow}>
       <Text testID={ids.price} style={[styles.price, large && styles.priceLarge]}>{formatVnd(currentPrice.amount)}</Text>
       {reduced && <Text testID={ids.original} accessibilityLabel={`Giá gốc ${formatVnd(listPrice.amount)}`} style={styles.original}>{formatVnd(listPrice.amount)}</Text>}
-      {reduced && large && <Text testID={ids.discount} style={[styles.badge, styles.sale]}>-{discountPercent}%</Text>}
+      {reduced && large && <SaleBadge testID={ids.discount} percent={discountPercent} />}
     </View>
   );
 }
 
-/** Trạng thái nút Thêm vào giỏ (REQ-MOB-22) */
-export function addToCartState({ inventory, flashSale }) {
-  const flashSoldOut = flashSale?.state === 'SOLD_OUT';
+export const SaleBadge = ({ testID, percent }) => <Text testID={testID} style={[styles.badge, styles.sale]}>{`-${percent}%`}</Text>;
+
+/** Trạng thái nút Thêm vào giỏ (REQ-MOB-22). flash: kết quả của flashState */
+export function addToCartState({ inventory }, flash) {
+  const flashSoldOut = flash === 'SOLD_OUT';
   return { title: flashSoldOut ? 'Hết suất flash sale' : 'Thêm vào giỏ', disabled: flashSoldOut || inventory.quantity === 0 };
 }
+
+/** Khung thẻ trong lưới: ảnh, nhãn trên ảnh, tên; chạm để mở chi tiết sản phẩm */
+export function CardShell({ testID, nameTestID, product, width, badges, children }) {
+  const router = useRouter();
+  const open = () => router.navigate(`/products/${product.id}`);
+  // accessible={false}: trên iOS nếu gộp cả thẻ thành một phần tử thì công cụ kiểm thử không thấy tên và giá bên trong
+  return (
+    <Pressable testID={testID} accessible={false} onPress={open} style={({ pressed }) => [styles.card, { width }, pressed && styles.pressed]}>
+      <ProductImage product={product} height={120} />
+      <View style={styles.badges}>{badges}</View>
+      <View style={styles.body}>
+        <Text testID={nameTestID} accessibilityRole="link" onPress={open} numberOfLines={2} style={styles.name}>{product.name}</Text>
+        {children}
+      </View>
+    </Pressable>
+  );
+}
+
+/** Nút ở đáy thẻ. Nhận cú chạm cả khi nút đang khóa, để không lọt xuống thẻ và mở trang chi tiết */
+export const CardAction = ({ children }) => <View style={styles.action} onStartShouldSetResponder={() => true}>{children}</View>;
 
 const CARD_IDS = { price: 'product-price', original: 'product-original-price' };
 
 export const ProductCard = memo(function ProductCard({ product, width, onAdd }) {
-  const router = useRouter();
   const { busy, submit } = useSubmit();
-  const { id, name, pricing, inventory, rating } = product;
-  const { title, disabled } = addToCartState(product);
-  const open = () => router.navigate(`/products/${id}`);
-  // accessible={false}: trên iOS nếu gộp cả thẻ thành một phần tử thì công cụ kiểm thử không thấy tên và giá bên trong
+  const { id, inventory, rating, flashSale } = product;
+  const { state, now } = useFlash(flashSale);
+  const pricing = currentPricing(product, state);
+  const { title, disabled } = addToCartState(product, state);
+  const badges = (
+    <>
+      {pricing.currentPrice.amount < pricing.listPrice.amount && <SaleBadge testID="product-discount" percent={pricing.discountPercent} />}
+      {inventory.quantity === 0 && <Text testID="product-out-of-stock" style={[styles.badge, styles.out]}>Hết hàng</Text>}
+    </>
+  );
   return (
-    <Pressable testID="product-card" accessible={false} onPress={open} style={({ pressed }) => [styles.card, { width }, pressed && styles.pressed]}>
-      <ProductImage product={product} height={120} />
-      <View style={styles.badges}>
-        {pricing.currentPrice.amount < pricing.listPrice.amount && <Text testID="product-discount" style={[styles.badge, styles.sale]}>-{pricing.discountPercent}%</Text>}
-        {inventory.quantity === 0 && <Text testID="product-out-of-stock" style={[styles.badge, styles.out]}>Hết hàng</Text>}
-      </View>
-      <View style={styles.body}>
-        <Text testID="product-name" accessibilityRole="link" onPress={open} numberOfLines={2} style={styles.name}>{name}</Text>
-        <Text testID="product-rating" style={styles.muted}>{rating.count ? `★ ${rating.average.toFixed(1)} (${rating.count})` : 'Chưa có đánh giá'}</Text>
-        <Price pricing={pricing} ids={CARD_IDS} />
-        {/* Nhận cú chạm cả khi nút đang khóa, để không lọt xuống thẻ và mở trang chi tiết */}
-        <View style={styles.add} onStartShouldSetResponder={() => true}>
-          <Button testID="add-to-cart" title={title} small disabled={disabled || busy} onPress={() => submit(() => onAdd(id))} />
-        </View>
-      </View>
-    </Pressable>
+    <CardShell testID="product-card" nameTestID="product-name" product={product} width={width} badges={badges}>
+      <Text testID="product-rating" style={styles.muted}>{rating.count ? `★ ${rating.average.toFixed(1)} (${rating.count})` : 'Chưa có đánh giá'}</Text>
+      <Price pricing={pricing} ids={CARD_IDS} />
+      <FlashInfo flash={flashSale} state={state} now={now} />
+      <CardAction>
+        <Button testID="add-to-cart" title={title} small disabled={disabled || busy} onPress={() => submit(() => onAdd(id))} />
+      </CardAction>
+    </CardShell>
   );
 });
 
@@ -97,7 +119,7 @@ const styles = StyleSheet.create({
   card: { backgroundColor: colors.card, borderColor: colors.border, borderWidth: 1, borderRadius: radius, overflow: 'hidden' },
   pressed: { opacity: 0.7 },
   body: { flex: 1, padding: 10, gap: 4 },
-  add: { flex: 1, justifyContent: 'flex-end', marginTop: 4 },
+  action: { flex: 1, justifyContent: 'flex-end', marginTop: 4 },
   name: { fontSize: 15, fontWeight: '500', color: colors.text, minHeight: 40, lineHeight: 20 },
   muted: { fontSize: 13, color: colors.muted },
 });

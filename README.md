@@ -84,7 +84,7 @@ Email: muốn xem email thì cài Mailpit (`brew install mailpit`, rồi chạy 
 
 ## App mobile
 
-App iOS và Android viết bằng React Native + Expo (SDK 58), nằm trong `mobile/`, dùng chung backend với website. **Đang phát triển:** hiện có đăng ký, đăng nhập (kèm mã 2FA, Google giả lập), quên mật khẩu, xác thực email, mở app từ link trong email, giữ phiên, đăng xuất, xem sản phẩm (cuộn vô hạn, tìm, lọc, chi tiết, đánh giá), giỏ hàng, mã giảm giá, đặt hàng COD và thẻ (chọn và thêm địa chỉ, cách giao, phí ship, VAT, trang MockPay ngay trong app), đơn hàng (danh sách, lọc theo trạng thái và ngày, chi tiết, thanh toán lại, hủy đơn). Test case: các sheet có chữ "Mobile", mỗi tính năng một sheet. Quy tắc: mục 25 của [docs/SPEC.md](docs/SPEC.md).
+App iOS và Android viết bằng React Native + Expo (SDK 58), nằm trong `mobile/`, dùng chung backend với website. **Đang phát triển:** hiện có đăng ký, đăng nhập (kèm mã 2FA, Google giả lập), quên mật khẩu, xác thực email, mở app từ link trong email, giữ phiên, đăng xuất, xem sản phẩm (cuộn vô hạn, tìm, lọc, chi tiết, đánh giá), flash sale (đếm ngược, mua ngay), giỏ hàng, mã giảm giá, đặt hàng COD và thẻ (chọn và thêm địa chỉ, cách giao, phí ship, VAT, trang MockPay ngay trong app), đơn hàng (danh sách, lọc theo trạng thái và ngày, chi tiết, thanh toán lại, hủy đơn). Test case: các sheet có chữ "Mobile", mỗi tính năng một sheet. Quy tắc: mục 25 của [docs/SPEC.md](docs/SPEC.md).
 
 Chạy backend trước (xem [Cài đặt](#cài-đặt)), rồi:
 
@@ -111,6 +111,8 @@ cd mobile && npm run ios
 **Mở app từ link trong email:** email có thêm liên kết `Mở trong app ShopQA`. Dùng Expo Go thì đặt trong `.env` ở thư mục gốc `MOBILE_APP_URL=exp://<IP máy tính>:8081/--/` rồi chạy `docker compose up -d backend`; dùng app build riêng thì để mặc định `shopqa://`. Xem email trên điện thoại bằng Mailpit: `http://<IP máy tính>:8025`. Trên iPhone nên dùng Safari: tab ẩn danh của Chrome báo `The application couldn't be opened`.
 
 Yêu cầu: Android cần Android Studio (SDK 37) và một máy ảo; iOS cần macOS với Xcode 26.4 trở lên và một iOS Simulator runtime.
+
+Màn hình có đếm ngược flash sale được vẽ lại mỗi giây nên UiAutomator báo `could not get idle state`. Với Appium, đặt `waitForIdleTimeout` bằng `0` trước khi tìm phần tử trên các màn hình này.
 
 Nếu Expo Go báo `Failed to download remote update`, đóng hẳn Expo Go rồi mở lại (Expo Go phải là bản 58.x).
 

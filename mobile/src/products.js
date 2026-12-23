@@ -1,5 +1,6 @@
 // Gọi API sản phẩm và quy tắc của bộ lọc (REQ-MOB-15..18)
 import { apiV1, apiV2, toQuery } from './api';
+import { fetchFlashSale } from './flash';
 
 export const PAGE_SIZE = 20;
 
@@ -21,6 +22,15 @@ export function fetchProducts({ q, sort, minPrice, maxPrice, inStock, category }
   return apiV2(`/products?${query}`);
 }
 
-export const fetchProduct = async (id) => (await apiV2(`/products/${encodeURIComponent(id)}`)).data;
+export async function fetchProduct(id) {
+  const { data } = await apiV2(`/products/${encodeURIComponent(id)}`);
+  if (!data.flashSale) return data;
+  // API v2 không có tổng số suất và hạn mức. Không lấy được thì vẫn xem và mua bình thường (REQ-MOB-54)
+  const sale = await fetchFlashSale(data.flashSale.id).catch(() => null);
+  if (!sale) return data;
+  const { quota, sold, remaining, perUserLimit } = sale;
+  return { ...data, flashSale: { ...data.flashSale, quota, sold, remaining, perUserLimit } };
+}
+
 export const fetchCategories = async () => (await apiV1('/categories')).items;
 export const fetchReviews = (id, page) => apiV1(`/products/${encodeURIComponent(id)}/reviews?page=${page}&limit=5`);

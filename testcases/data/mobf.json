@@ -1,0 +1,686 @@
+[
+ {
+  "module": "App mobile – Flash sale",
+  "platform": "iOS, Android",
+  "data": "",
+  "priority": "Cao",
+  "testType": "Chức năng",
+  "scenarioType": "Positive",
+  "technique": "Use case",
+  "automation": "Cần tự động hóa",
+  "layer": "UI",
+  "suite": "Smoke",
+  "noAutoReason": "",
+  "notes": "App vẽ lại mỗi giây khi có đếm ngược: UiAutomator cần đặt waitForIdleTimeout = 0, xem mục \"App mobile\" trong README",
+  "level": "Junior",
+  "skills": "Đối chiếu giao diện với dữ liệu",
+  "catchesBugs": [],
+  "title": "Có chương trình đang diễn ra - Mở màn hình Flash sale - Thẻ có đủ thông tin",
+  "req": "REQ-MOB-56, REQ-MOB-54",
+  "preconditions": [
+   "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+   "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+   "Đăng nhập admin@shopqa.test / Admin@123 bằng POST http://localhost:4000/api/v1/auth/login; lưu accessToken vào {{tokenA}}",
+   "Tạo flash sale: POST http://localhost:4000/api/v1/admin/flash-sales, header Authorization: Bearer {{tokenA}}, body {\"productId\":14,\"name\":\"Flash cáp\",\"flashPrice\":59000,\"quota\":5,\"perUserLimit\":2,\"startsAt\":<1 phút trước, ISO 8601>,\"endsAt\":<1 giờ sau, ISO 8601>}; lưu id trong phản hồi vào {{flashId}}"
+  ],
+  "steps": [
+   "Trang chủ, chọn \"Xem flash sale\"",
+   "Xem thẻ \"Cáp USB-C bện dù 1m\"",
+   "Chạm tên sản phẩm"
+  ],
+  "expected": [
+   {
+    "step": 1,
+    "text": "Mở màn hình \"Flash sale\" có một thẻ"
+   },
+   {
+    "step": 2,
+    "text": "Nhãn \"-40%\"; \"Flash cáp · tối đa 2 sản phẩm/khách\"; giá 59.000 ₫, 99.000 ₫ gạch ngang; nhãn \"⚡ FLASH SALE\"; \"Đã bán 0/5\"; \"Kết thúc sau 00:5x:xx\"; nút \"Mua ngay\""
+   },
+   {
+    "step": 3,
+    "text": "Mở trang chi tiết \"Cáp USB-C bện dù 1m\""
+   }
+  ],
+  "id": "TC-MOBF-001"
+ },
+ {
+  "module": "App mobile – Flash sale",
+  "platform": "iOS, Android",
+  "data": "",
+  "priority": "Trung bình",
+  "testType": "Chức năng",
+  "scenarioType": "Edge case",
+  "technique": "Phân vùng tương đương",
+  "automation": "Cần tự động hóa",
+  "layer": "UI",
+  "suite": "Regression",
+  "noAutoReason": "",
+  "notes": "",
+  "level": "Junior",
+  "skills": "",
+  "catchesBugs": [],
+  "title": "Không có chương trình nào - Mở màn hình Flash sale - Hiện thông báo trống",
+  "req": "REQ-MOB-56",
+  "preconditions": [
+   "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+   "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\""
+  ],
+  "steps": [
+   "Trang chủ, chọn \"Xem flash sale\""
+  ],
+  "expected": [
+   {
+    "step": 1,
+    "text": "Có \"Hiện chưa có chương trình flash sale nào\", không có thẻ sản phẩm"
+   }
+  ],
+  "id": "TC-MOBF-002"
+ },
+ {
+  "module": "App mobile – Flash sale",
+  "platform": "iOS, Android",
+  "data": "",
+  "priority": "Cao",
+  "testType": "Chức năng",
+  "scenarioType": "Positive",
+  "technique": "Use case",
+  "automation": "Cần tự động hóa",
+  "layer": "UI",
+  "suite": "Smoke",
+  "noAutoReason": "",
+  "notes": "",
+  "level": "Junior",
+  "skills": "",
+  "catchesBugs": [],
+  "title": "Khách đã đăng nhập - Chọn \"Mua ngay\" - Thêm 1 sản phẩm giá flash và mở Giỏ hàng",
+  "req": "REQ-MOB-57",
+  "preconditions": [
+   "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+   "Tạo user: POST http://localhost:4000/api/v1/test/users (header X-Test-Key: qa-secret-key) body {\"email\":\"tc.mobf003@shopqa.test\",\"fullName\":\"Khách Di Động\"}; mật khẩu Customer@123; lưu accessToken trong phản hồi vào {{token}}",
+   "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+   "App đang đăng nhập bằng tc.mobf003@shopqa.test / Customer@123",
+   "Đăng nhập admin@shopqa.test / Admin@123 bằng POST http://localhost:4000/api/v1/auth/login; lưu accessToken vào {{tokenA}}",
+   "Tạo flash sale: POST http://localhost:4000/api/v1/admin/flash-sales, header Authorization: Bearer {{tokenA}}, body {\"productId\":14,\"name\":\"Flash cáp\",\"flashPrice\":59000,\"quota\":5,\"perUserLimit\":2,\"startsAt\":<1 phút trước, ISO 8601>,\"endsAt\":<1 giờ sau, ISO 8601>}; lưu id trong phản hồi vào {{flashId}}"
+  ],
+  "steps": [
+   "Trang chủ, chọn \"Xem flash sale\"",
+   "Chọn \"Mua ngay\" ở thẻ \"Cáp USB-C bện dù 1m\""
+  ],
+  "expected": [
+   {
+    "step": 2,
+    "text": "Mở tab \"Giỏ hàng\", có \"Đã thêm vào giỏ hàng\"; dòng \"Cáp USB-C bện dù 1m\" số lượng 1, đơn giá 59.000 ₫"
+   }
+  ],
+  "id": "TC-MOBF-003"
+ },
+ {
+  "module": "App mobile – Flash sale",
+  "platform": "iOS, Android",
+  "data": "",
+  "priority": "Cao",
+  "testType": "Chức năng",
+  "scenarioType": "Positive",
+  "technique": "Use case",
+  "automation": "Cần tự động hóa",
+  "layer": "UI",
+  "suite": "Regression",
+  "noAutoReason": "",
+  "notes": "App vẽ lại mỗi giây khi có đếm ngược: UiAutomator cần đặt waitForIdleTimeout = 0, xem mục \"App mobile\" trong README",
+  "level": "Junior",
+  "skills": "",
+  "catchesBugs": [],
+  "title": "Sản phẩm có flash sale - Xem thẻ và trang chi tiết - Có nhãn, số suất, đếm ngược và hạn mức",
+  "req": "REQ-MOB-54",
+  "preconditions": [
+   "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+   "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+   "Đăng nhập admin@shopqa.test / Admin@123 bằng POST http://localhost:4000/api/v1/auth/login; lưu accessToken vào {{tokenA}}",
+   "Tạo flash sale: POST http://localhost:4000/api/v1/admin/flash-sales, header Authorization: Bearer {{tokenA}}, body {\"productId\":14,\"name\":\"Flash cáp\",\"flashPrice\":59000,\"quota\":5,\"perUserLimit\":2,\"startsAt\":<1 phút trước, ISO 8601>,\"endsAt\":<1 giờ sau, ISO 8601>}; lưu id trong phản hồi vào {{flashId}}"
+  ],
+  "steps": [
+   "Tab \"Sản phẩm\", tìm \"AC-003\"",
+   "Chạm thẻ sản phẩm"
+  ],
+  "expected": [
+   {
+    "step": 1,
+    "text": "Thẻ có giá 59.000 ₫, 99.000 ₫ gạch ngang, \"-40%\", nhãn \"⚡ FLASH SALE\", \"Còn 5 suất\", \"Kết thúc sau 00:5x:xx\""
+   },
+   {
+    "step": 2,
+    "text": "Cùng giá và nhãn; \"Đã bán 0/5\"; \"Giới hạn 2 sản phẩm cho mỗi khách trong chương trình \"Flash cáp\"\""
+   }
+  ],
+  "id": "TC-MOBF-004"
+ },
+ {
+  "module": "App mobile – Flash sale",
+  "platform": "iOS, Android",
+  "data": "",
+  "priority": "Cao",
+  "testType": "Chức năng",
+  "scenarioType": "Positive",
+  "technique": "Bảng quyết định",
+  "automation": "Cần tự động hóa",
+  "layer": "UI",
+  "suite": "Regression",
+  "noAutoReason": "",
+  "notes": "",
+  "level": "Mid",
+  "skills": "Tính giá hiện hành",
+  "catchesBugs": [],
+  "title": "Sản phẩm đang có giá khuyến mãi - Có flash sale - Phần trăm giảm tính theo giá khuyến mãi",
+  "req": "REQ-MOB-54",
+  "preconditions": [
+   "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+   "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+   "Đăng nhập admin@shopqa.test / Admin@123 bằng POST http://localhost:4000/api/v1/auth/login; lưu accessToken vào {{tokenA}}",
+   "Tạo flash sale: POST http://localhost:4000/api/v1/admin/flash-sales, header Authorization: Bearer {{tokenA}}, body {\"productId\":15,\"name\":\"Flash chuột\",\"flashPrice\":99000,\"quota\":5,\"perUserLimit\":2,\"startsAt\":<1 phút trước, ISO 8601>,\"endsAt\":<1 giờ sau, ISO 8601>}; lưu id trong phản hồi vào {{flashId}}"
+  ],
+  "steps": [
+   "Mở chi tiết AC-004 (giá gốc 250.000 ₫, giá khuyến mãi 199.000 ₫)"
+  ],
+  "expected": [
+   {
+    "step": 1,
+    "text": "Giá 99.000 ₫, giá gạch ngang 199.000 ₫, nhãn \"-50%\""
+   }
+  ],
+  "id": "TC-MOBF-005"
+ },
+ {
+  "module": "App mobile – Flash sale",
+  "platform": "iOS, Android",
+  "data": "",
+  "priority": "Trung bình",
+  "testType": "Chức năng",
+  "scenarioType": "Edge case",
+  "technique": "Giá trị biên",
+  "automation": "Cần tự động hóa",
+  "layer": "UI",
+  "suite": "Regression",
+  "noAutoReason": "",
+  "notes": "",
+  "level": "Mid",
+  "skills": "",
+  "catchesBugs": [],
+  "title": "Flash sale còn hơn 24 giờ - Xem đếm ngược - Có số ngày ở trước",
+  "req": "REQ-MOB-54",
+  "preconditions": [
+   "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+   "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+   "Đăng nhập admin@shopqa.test / Admin@123 bằng POST http://localhost:4000/api/v1/auth/login; lưu accessToken vào {{tokenA}}",
+   "Tạo flash sale: POST http://localhost:4000/api/v1/admin/flash-sales, header Authorization: Bearer {{tokenA}}, body {\"productId\":14,\"name\":\"Flash cáp\",\"flashPrice\":59000,\"quota\":5,\"perUserLimit\":2,\"startsAt\":<1 phút trước, ISO 8601>,\"endsAt\":<25 giờ sau, ISO 8601>}; lưu id trong phản hồi vào {{flashId}}"
+  ],
+  "steps": [
+   "Trang chủ, chọn \"Xem flash sale\""
+  ],
+  "expected": [
+   {
+    "step": 1,
+    "text": "Đếm ngược có dạng \"Kết thúc sau 1 ngày 00:5x:xx\""
+   }
+  ],
+  "id": "TC-MOBF-006"
+ },
+ {
+  "module": "App mobile – Flash sale",
+  "platform": "iOS, Android",
+  "data": "",
+  "priority": "Cao",
+  "testType": "Chức năng",
+  "scenarioType": "Positive",
+  "technique": "Chuyển trạng thái",
+  "automation": "Cần tự động hóa",
+  "layer": "UI",
+  "suite": "Regression",
+  "noAutoReason": "",
+  "notes": "App vẽ lại mỗi giây khi có đếm ngược: UiAutomator cần đặt waitForIdleTimeout = 0, xem mục \"App mobile\" trong README",
+  "level": "Mid",
+  "skills": "Điều khiển thời gian bằng API test",
+  "catchesBugs": [],
+  "title": "Khách đang xem chi tiết - Flash sale bắt đầu rồi kết thúc - Tự đổi giá và nhãn không cần tải lại",
+  "req": "REQ-MOB-55, REQ-MOB-54",
+  "preconditions": [
+   "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+   "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+   "Đăng nhập admin@shopqa.test / Admin@123 bằng POST http://localhost:4000/api/v1/auth/login; lưu accessToken vào {{tokenA}}",
+   "Tạo flash sale: POST http://localhost:4000/api/v1/admin/flash-sales, header Authorization: Bearer {{tokenA}}, body {\"productId\":14,\"name\":\"Flash cáp\",\"flashPrice\":59000,\"quota\":5,\"perUserLimit\":2,\"startsAt\":<1 giờ sau, ISO 8601>,\"endsAt\":<2 giờ sau, ISO 8601>}; lưu id trong phản hồi vào {{flashId}}"
+  ],
+  "steps": [
+   "Gọi POST http://localhost:4000/api/v1/test/flash-sales/{{flashId}}/shift (header X-Test-Key: qa-secret-key) body {\"startsInSeconds\":40,\"endsInSeconds\":80}, mở ngay chi tiết AC-003",
+   "Chờ đếm ngược về 0",
+   "Chờ đếm ngược về 0 lần nữa"
+  ],
+  "expected": [
+   {
+    "step": 1,
+    "text": "Giá 99.000 ₫, \"Bắt đầu sau 00:00:xx\", nút \"Thêm vào giỏ\" bấm được"
+   },
+   {
+    "step": 2,
+    "text": "Trong 2 giây: giá 59.000 ₫, \"-40%\", \"Kết thúc sau 00:00:xx\", có dòng \"Giới hạn 2 sản phẩm…\""
+   },
+   {
+    "step": 3,
+    "text": "Trong 2 giây: giá 99.000 ₫, mất nhãn, thanh tiến độ và đếm ngược"
+   }
+  ],
+  "id": "TC-MOBF-007"
+ },
+ {
+  "module": "App mobile – Flash sale",
+  "platform": "iOS, Android",
+  "data": "",
+  "priority": "Cao",
+  "testType": "Chức năng",
+  "scenarioType": "Positive",
+  "technique": "Chuyển trạng thái",
+  "automation": "Cần tự động hóa",
+  "layer": "UI",
+  "suite": "Regression",
+  "noAutoReason": "",
+  "notes": "",
+  "level": "Mid",
+  "skills": "",
+  "catchesBugs": [],
+  "title": "Chương trình sắp diễn ra - Xem màn hình Flash sale tới lúc bắt đầu - Nút chuyển từ khóa sang \"Mua ngay\"",
+  "req": "REQ-MOB-57, REQ-MOB-55, REQ-MOB-56",
+  "preconditions": [
+   "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+   "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+   "Đăng nhập admin@shopqa.test / Admin@123 bằng POST http://localhost:4000/api/v1/auth/login; lưu accessToken vào {{tokenA}}",
+   "Tạo flash sale: POST http://localhost:4000/api/v1/admin/flash-sales, header Authorization: Bearer {{tokenA}}, body {\"productId\":14,\"name\":\"Flash cáp\",\"flashPrice\":59000,\"quota\":5,\"perUserLimit\":2,\"startsAt\":<1 giờ sau, ISO 8601>,\"endsAt\":<2 giờ sau, ISO 8601>}; lưu id trong phản hồi vào {{flashId}}"
+  ],
+  "steps": [
+   "Gọi POST http://localhost:4000/api/v1/test/flash-sales/{{flashId}}/shift (header X-Test-Key: qa-secret-key) body {\"startsInSeconds\":40,\"endsInSeconds\":80}; Trang chủ, chọn \"Xem flash sale\"",
+   "Chờ đếm ngược về 0",
+   "Chờ đếm ngược về 0 lần nữa"
+  ],
+  "expected": [
+   {
+    "step": 1,
+    "text": "Nút \"Sắp diễn ra\" bị khóa, \"Bắt đầu sau 00:00:xx\""
+   },
+   {
+    "step": 2,
+    "text": "Nút \"Mua ngay\" bấm được, \"Kết thúc sau 00:00:xx\""
+   },
+   {
+    "step": 3,
+    "text": "Thẻ biến mất, có \"Hiện chưa có chương trình flash sale nào\""
+   }
+  ],
+  "id": "TC-MOBF-008"
+ },
+ {
+  "module": "App mobile – Flash sale",
+  "platform": "iOS, Android",
+  "data": "",
+  "priority": "Cao",
+  "testType": "Chức năng",
+  "scenarioType": "Positive",
+  "technique": "Chuyển trạng thái",
+  "automation": "Cần tự động hóa",
+  "layer": "UI",
+  "suite": "Regression",
+  "noAutoReason": "",
+  "notes": "",
+  "level": "Mid",
+  "skills": "Kết hợp API và giao diện",
+  "catchesBugs": [],
+  "title": "Khách khác mua suất cuối - Khách đang mở màn hình Flash sale - Tự đổi sang hết suất",
+  "req": "REQ-MOB-56, REQ-MOB-57, REQ-MOB-54",
+  "preconditions": [
+   "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+   "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+   "Đăng nhập admin@shopqa.test / Admin@123 bằng POST http://localhost:4000/api/v1/auth/login; lưu accessToken vào {{tokenA}}",
+   "Tạo flash sale: POST http://localhost:4000/api/v1/admin/flash-sales, header Authorization: Bearer {{tokenA}}, body {\"productId\":14,\"name\":\"Flash cáp\",\"flashPrice\":59000,\"quota\":1,\"perUserLimit\":1,\"startsAt\":<1 phút trước, ISO 8601>,\"endsAt\":<1 giờ sau, ISO 8601>}; lưu id trong phản hồi vào {{flashId}}"
+  ],
+  "steps": [
+   "Trang chủ, chọn \"Xem flash sale\", để nguyên màn hình",
+   "Đăng nhập customer02@shopqa.test / Customer@123 bằng API, dùng token đó: DELETE http://localhost:4000/api/v1/cart; POST http://localhost:4000/api/v1/cart/items body {\"productId\":14,\"quantity\":1}; lấy id địa chỉ từ GET http://localhost:4000/api/v1/addresses; POST http://localhost:4000/api/v1/orders body {\"addressId\":<id>,\"paymentMethod\":\"COD\"}",
+   "Chờ tối đa 11 giây, không chạm vào app"
+  ],
+  "expected": [
+   {
+    "step": 3,
+    "text": "Nhãn \"⚡ FLASH SALE – HẾT SUẤT\", \"Đã bán 1/1\", nút \"Hết suất\" bị khóa"
+   }
+  ],
+  "id": "TC-MOBF-009"
+ },
+ {
+  "module": "App mobile – Flash sale",
+  "platform": "iOS, Android",
+  "data": "",
+  "priority": "Cao",
+  "testType": "Chức năng",
+  "scenarioType": "Positive",
+  "technique": "Use case",
+  "automation": "Cần tự động hóa",
+  "layer": "UI",
+  "suite": "Regression",
+  "noAutoReason": "",
+  "notes": "",
+  "level": "Mid",
+  "skills": "Giữ ngữ cảnh sau đăng nhập",
+  "catchesBugs": [],
+  "title": "Khách chưa đăng nhập - Chọn \"Mua ngay\" rồi đăng nhập - Quay lại màn hình Flash sale, giỏ không đổi",
+  "req": "REQ-MOB-57, REQ-MOB-56",
+  "preconditions": [
+   "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+   "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+   "App đang ở trạng thái chưa đăng nhập",
+   "Đăng nhập admin@shopqa.test / Admin@123 bằng POST http://localhost:4000/api/v1/auth/login; lưu accessToken vào {{tokenA}}",
+   "Tạo flash sale: POST http://localhost:4000/api/v1/admin/flash-sales, header Authorization: Bearer {{tokenA}}, body {\"productId\":14,\"name\":\"Flash cáp\",\"flashPrice\":59000,\"quota\":5,\"perUserLimit\":2,\"startsAt\":<1 phút trước, ISO 8601>,\"endsAt\":<1 giờ sau, ISO 8601>}; lưu id trong phản hồi vào {{flashId}}"
+  ],
+  "steps": [
+   "Trang chủ, chọn \"Xem flash sale\", chọn \"Mua ngay\"",
+   "Đăng nhập customer01@shopqa.test / Customer@123",
+   "Mở tab \"Giỏ hàng\""
+  ],
+  "expected": [
+   {
+    "step": 1,
+    "text": "Mở màn hình Đăng nhập"
+   },
+   {
+    "step": 2,
+    "text": "Trở về màn hình \"Flash sale\""
+   },
+   {
+    "step": 3,
+    "text": "Giỏ không có \"Cáp USB-C bện dù 1m\""
+   }
+  ],
+  "id": "TC-MOBF-010"
+ },
+ {
+  "module": "App mobile – Flash sale",
+  "platform": "iOS, Android",
+  "data": "",
+  "priority": "Cao",
+  "testType": "Chức năng",
+  "scenarioType": "Negative",
+  "technique": "Giá trị biên",
+  "automation": "Cần tự động hóa",
+  "layer": "UI",
+  "suite": "Regression",
+  "noAutoReason": "",
+  "notes": "",
+  "level": "Mid",
+  "skills": "",
+  "catchesBugs": [],
+  "title": "Khách đã có đủ hạn mức trong giỏ - Chọn \"Mua ngay\" - Báo lỗi hạn mức và ở lại màn hình",
+  "req": "REQ-MOB-57, REQ-FLS-05",
+  "preconditions": [
+   "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+   "Tạo user: POST http://localhost:4000/api/v1/test/users (header X-Test-Key: qa-secret-key) body {\"email\":\"tc.mobf011@shopqa.test\",\"fullName\":\"Khách Di Động\"}; mật khẩu Customer@123; lưu accessToken trong phản hồi vào {{token}}",
+   "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+   "App đang đăng nhập bằng tc.mobf011@shopqa.test / Customer@123",
+   "Đăng nhập admin@shopqa.test / Admin@123 bằng POST http://localhost:4000/api/v1/auth/login; lưu accessToken vào {{tokenA}}",
+   "Tạo flash sale: POST http://localhost:4000/api/v1/admin/flash-sales, header Authorization: Bearer {{tokenA}}, body {\"productId\":14,\"name\":\"Flash cáp\",\"flashPrice\":59000,\"quota\":5,\"perUserLimit\":1,\"startsAt\":<1 phút trước, ISO 8601>,\"endsAt\":<1 giờ sau, ISO 8601>}; lưu id trong phản hồi vào {{flashId}}"
+  ],
+  "steps": [
+   "Trang chủ, chọn \"Xem flash sale\", chọn \"Mua ngay\" ở thẻ \"Cáp USB-C bện dù 1m\"",
+   "Quay lại màn hình Flash sale, chọn \"Mua ngay\" lần nữa"
+  ],
+  "expected": [
+   {
+    "step": 1,
+    "text": "Giỏ có 1 sản phẩm"
+   },
+   {
+    "step": 2,
+    "text": "Có \"Bạn chỉ được mua tối đa 1 sản phẩm trong flash sale \"Flash cáp\" (đã mua 0)\", vẫn ở màn hình \"Flash sale\", giỏ vẫn 1 sản phẩm"
+   }
+  ],
+  "id": "TC-MOBF-011"
+ },
+ {
+  "module": "App mobile – Flash sale",
+  "platform": "iOS, Android",
+  "data": "",
+  "priority": "Trung bình",
+  "testType": "Chức năng",
+  "scenarioType": "Positive",
+  "technique": "Use case",
+  "automation": "Cần tự động hóa",
+  "layer": "UI",
+  "suite": "Regression",
+  "noAutoReason": "",
+  "notes": "",
+  "level": "Mid",
+  "skills": "Deep link",
+  "catchesBugs": [],
+  "title": "Mở app bằng link flash-sales - Bấm quay lại - Vào màn hình Flash sale rồi về Trang chủ",
+  "req": "REQ-MOB-46, REQ-MOB-56",
+  "preconditions": [
+   "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+   "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+   "Đăng nhập admin@shopqa.test / Admin@123 bằng POST http://localhost:4000/api/v1/auth/login; lưu accessToken vào {{tokenA}}",
+   "Tạo flash sale: POST http://localhost:4000/api/v1/admin/flash-sales, header Authorization: Bearer {{tokenA}}, body {\"productId\":14,\"name\":\"Flash cáp\",\"flashPrice\":59000,\"quota\":5,\"perUserLimit\":2,\"startsAt\":<1 phút trước, ISO 8601>,\"endsAt\":<1 giờ sau, ISO 8601>}; lưu id trong phản hồi vào {{flashId}}"
+  ],
+  "steps": [
+   "Tắt hẳn app, mở link shopqa://flash-sales (Expo Go: exp://<IP máy tính>:8081/--/flash-sales)",
+   "Bấm quay lại"
+  ],
+  "expected": [
+   {
+    "step": 1,
+    "text": "Mở màn hình \"Flash sale\" có thẻ \"Cáp USB-C bện dù 1m\""
+   },
+   {
+    "step": 2,
+    "text": "Về Trang chủ"
+   }
+  ],
+  "id": "TC-MOBF-012"
+ },
+ {
+  "module": "App mobile – Flash sale",
+  "platform": "iOS, Android",
+  "data": "",
+  "priority": "Cao",
+  "testType": "Chức năng",
+  "scenarioType": "Edge case",
+  "technique": "Đoán lỗi",
+  "automation": "Cần tự động hóa",
+  "layer": "UI",
+  "suite": "Regression",
+  "noAutoReason": "",
+  "notes": "App vẽ lại mỗi giây khi có đếm ngược: UiAutomator cần đặt waitForIdleTimeout = 0, xem mục \"App mobile\" trong README",
+  "level": "Senior",
+  "skills": "Vòng đời app",
+  "catchesBugs": [],
+  "title": "App xuống nền đúng lúc flash sale bắt đầu - Mở lại app - Đếm ngược và giá theo giờ hiện tại",
+  "req": "REQ-MOB-55",
+  "preconditions": [
+   "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+   "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+   "Đăng nhập admin@shopqa.test / Admin@123 bằng POST http://localhost:4000/api/v1/auth/login; lưu accessToken vào {{tokenA}}",
+   "Tạo flash sale: POST http://localhost:4000/api/v1/admin/flash-sales, header Authorization: Bearer {{tokenA}}, body {\"productId\":14,\"name\":\"Flash cáp\",\"flashPrice\":59000,\"quota\":5,\"perUserLimit\":2,\"startsAt\":<1 giờ sau, ISO 8601>,\"endsAt\":<2 giờ sau, ISO 8601>}; lưu id trong phản hồi vào {{flashId}}"
+  ],
+  "steps": [
+   "Gọi POST http://localhost:4000/api/v1/test/flash-sales/{{flashId}}/shift (header X-Test-Key: qa-secret-key) body {\"startsInSeconds\":20,\"endsInSeconds\":120}, mở ngay chi tiết AC-003",
+   "Đưa app xuống nền 30 giây rồi mở lại"
+  ],
+  "expected": [
+   {
+    "step": 1,
+    "text": "\"Bắt đầu sau 00:00:xx\", giá 99.000 ₫"
+   },
+   {
+    "step": 2,
+    "text": "Giá 59.000 ₫, \"Kết thúc sau 00:01:xx\", lệch không quá 2 giây so với endsAt trong GET http://localhost:4000/api/v1/flash-sales/{{flashId}} trừ serverTime"
+   }
+  ],
+  "id": "TC-MOBF-013"
+ },
+ {
+  "module": "App mobile – Flash sale",
+  "platform": "iOS, Android",
+  "data": "",
+  "priority": "Cao",
+  "testType": "Chức năng",
+  "scenarioType": "Edge case",
+  "technique": "Đoán lỗi",
+  "automation": "Manual",
+  "layer": "",
+  "suite": "Regression",
+  "noAutoReason": "Phải chỉnh giờ hệ thống của điện thoại",
+  "notes": "",
+  "level": "Senior",
+  "skills": "Kiểm thử thời gian",
+  "catchesBugs": [],
+  "title": "Đồng hồ điện thoại nhanh 1 giờ - Xem đếm ngược - Vẫn theo giờ máy chủ",
+  "req": "REQ-MOB-55",
+  "preconditions": [
+   "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+   "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+   "Đăng nhập admin@shopqa.test / Admin@123 bằng POST http://localhost:4000/api/v1/auth/login; lưu accessToken vào {{tokenA}}",
+   "Tạo flash sale: POST http://localhost:4000/api/v1/admin/flash-sales, header Authorization: Bearer {{tokenA}}, body {\"productId\":14,\"name\":\"Flash cáp\",\"flashPrice\":59000,\"quota\":5,\"perUserLimit\":2,\"startsAt\":<1 phút trước, ISO 8601>,\"endsAt\":<30 phút sau, ISO 8601>}; lưu id trong phản hồi vào {{flashId}}"
+  ],
+  "steps": [
+   "Tắt giờ tự động trong cài đặt điện thoại, chỉnh nhanh 1 giờ, mở lại app",
+   "Mở chi tiết AC-003, so đếm ngược với endsAt trừ serverTime của GET http://localhost:4000/api/v1/flash-sales/{{flashId}}",
+   "Bật lại giờ tự động"
+  ],
+  "expected": [
+   {
+    "step": 2,
+    "text": "Giá 59.000 ₫, đếm ngược lệch không quá 2 giây"
+   }
+  ],
+  "id": "TC-MOBF-014"
+ },
+ {
+  "module": "App mobile – Flash sale",
+  "platform": "iOS, Android",
+  "data": "",
+  "priority": "Cao",
+  "testType": "Chức năng",
+  "scenarioType": "Edge case",
+  "technique": "Đoán lỗi",
+  "automation": "Cần tự động hóa",
+  "layer": "UI",
+  "suite": "Regression",
+  "noAutoReason": "",
+  "notes": "",
+  "level": "Senior",
+  "skills": "Chống gửi trùng",
+  "catchesBugs": [],
+  "title": "Khách chạm \"Mua ngay\" nhiều lần thật nhanh - Xem giỏ - Chỉ thêm một lần",
+  "req": "REQ-MOB-57",
+  "preconditions": [
+   "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+   "Tạo user: POST http://localhost:4000/api/v1/test/users (header X-Test-Key: qa-secret-key) body {\"email\":\"tc.mobf015@shopqa.test\",\"fullName\":\"Khách Di Động\"}; mật khẩu Customer@123; lưu accessToken trong phản hồi vào {{token}}",
+   "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+   "App đang đăng nhập bằng tc.mobf015@shopqa.test / Customer@123",
+   "Đăng nhập admin@shopqa.test / Admin@123 bằng POST http://localhost:4000/api/v1/auth/login; lưu accessToken vào {{tokenA}}",
+   "Tạo flash sale: POST http://localhost:4000/api/v1/admin/flash-sales, header Authorization: Bearer {{tokenA}}, body {\"productId\":14,\"name\":\"Flash cáp\",\"flashPrice\":59000,\"quota\":5,\"perUserLimit\":2,\"startsAt\":<1 phút trước, ISO 8601>,\"endsAt\":<1 giờ sau, ISO 8601>}; lưu id trong phản hồi vào {{flashId}}"
+  ],
+  "steps": [
+   "Trang chủ, chọn \"Xem flash sale\", chạm \"Mua ngay\" 3 lần liên tiếp thật nhanh"
+  ],
+  "expected": [
+   {
+    "step": 1,
+    "text": "Giỏ có \"Cáp USB-C bện dù 1m\" số lượng 1"
+   }
+  ],
+  "id": "TC-MOBF-015"
+ },
+ {
+  "module": "App mobile – Flash sale",
+  "platform": "iOS, Android",
+  "data": "",
+  "priority": "Cao",
+  "testType": "Chức năng",
+  "scenarioType": "Negative",
+  "technique": "Đoán lỗi",
+  "automation": "Cần tự động hóa",
+  "layer": "UI",
+  "suite": "Regression",
+  "noAutoReason": "",
+  "notes": "",
+  "level": "Senior",
+  "skills": "Kiểm thử mất kết nối",
+  "catchesBugs": [],
+  "title": "Backend tắt - Xem và mở màn hình Flash sale - Giữ dữ liệu cũ hoặc cho thử lại",
+  "req": "REQ-MOB-56, REQ-MOB-04",
+  "preconditions": [
+   "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+   "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+   "Đăng nhập admin@shopqa.test / Admin@123 bằng POST http://localhost:4000/api/v1/auth/login; lưu accessToken vào {{tokenA}}",
+   "Tạo flash sale: POST http://localhost:4000/api/v1/admin/flash-sales, header Authorization: Bearer {{tokenA}}, body {\"productId\":14,\"name\":\"Flash cáp\",\"flashPrice\":59000,\"quota\":5,\"perUserLimit\":2,\"startsAt\":<1 phút trước, ISO 8601>,\"endsAt\":<1 giờ sau, ISO 8601>}; lưu id trong phản hồi vào {{flashId}}"
+  ],
+  "steps": [
+   "Trang chủ, chọn \"Xem flash sale\"",
+   "Chạy docker stop shopqa-backend, chờ 11 giây",
+   "Tắt hẳn app rồi mở lại, trang chủ, chọn \"Xem flash sale\"",
+   "Chạy docker start shopqa-backend, chờ 10 giây, chọn \"Thử lại\""
+  ],
+  "expected": [
+   {
+    "step": 2,
+    "text": "Danh sách cũ còn nguyên, có \"Không kết nối được máy chủ. Vui lòng kiểm tra mạng và thử lại\""
+   },
+   {
+    "step": 3,
+    "text": "Cùng thông báo và nút \"Thử lại\""
+   },
+   {
+    "step": 4,
+    "text": "Danh sách hiện lại"
+   }
+  ],
+  "id": "TC-MOBF-016"
+ },
+ {
+  "module": "App mobile – Flash sale",
+  "platform": "iOS, Android",
+  "data": "",
+  "priority": "Trung bình",
+  "testType": "Chức năng",
+  "scenarioType": "Negative",
+  "technique": "Đoán lỗi",
+  "automation": "Manual",
+  "layer": "",
+  "suite": "Regression",
+  "noAutoReason": "Cần cài proxy trên điện thoại",
+  "notes": "",
+  "level": "Lead",
+  "skills": "Giả lập lỗi bằng proxy",
+  "catchesBugs": [],
+  "title": "Không lấy được chi tiết flash sale - Mở trang sản phẩm - Vẫn xem và mua được",
+  "req": "REQ-MOB-54",
+  "preconditions": [
+   "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+   "Tạo user: POST http://localhost:4000/api/v1/test/users (header X-Test-Key: qa-secret-key) body {\"email\":\"tc.mobf017@shopqa.test\",\"fullName\":\"Khách Di Động\"}; mật khẩu Customer@123; lưu accessToken trong phản hồi vào {{token}}",
+   "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+   "App đang đăng nhập bằng tc.mobf017@shopqa.test / Customer@123",
+   "Đăng nhập admin@shopqa.test / Admin@123 bằng POST http://localhost:4000/api/v1/auth/login; lưu accessToken vào {{tokenA}}",
+   "Tạo flash sale: POST http://localhost:4000/api/v1/admin/flash-sales, header Authorization: Bearer {{tokenA}}, body {\"productId\":14,\"name\":\"Flash cáp\",\"flashPrice\":59000,\"quota\":5,\"perUserLimit\":2,\"startsAt\":<1 phút trước, ISO 8601>,\"endsAt\":<1 giờ sau, ISO 8601>}; lưu id trong phản hồi vào {{flashId}}"
+  ],
+  "steps": [
+   "Mở proxy (Charles hoặc mitmproxy) cho điện thoại, chặn GET /api/v1/flash-sales/* trả về 500",
+   "Mở chi tiết AC-003",
+   "Chọn \"Thêm vào giỏ\""
+  ],
+  "expected": [
+   {
+    "step": 2,
+    "text": "Giá 59.000 ₫, \"⚡ FLASH SALE\", \"Còn 5 suất\" thay cho thanh \"Đã bán\"; không có dòng hạn mức"
+   },
+   {
+    "step": 3,
+    "text": "Có \"Đã thêm vào giỏ hàng\""
+   }
+  ],
+  "id": "TC-MOBF-017"
+ }
+]
