@@ -25,6 +25,7 @@ function Guest() {
 }
 
 function Profile({ user }) {
+  const router = useRouter();
   const { logout } = useAuth();
   const { busy: refreshing, submit: refresh } = useSubmit();
   const [error, setError] = useState('');
@@ -63,6 +64,7 @@ function Profile({ user }) {
         <Row label="Số điện thoại" value={user.phone || 'Chưa có'} testID="account-phone" />
         <Row label="Xác thực hai bước" value={user.twoFactorEnabled ? 'Đang bật' : 'Đang tắt'} testID="account-twofa" />
       </Card>
+      <Button testID="menu-returns" title="Yêu cầu trả hàng" variant="outline" onPress={() => router.navigate('/returns')} />
       <Button testID="account-logout" title="Đăng xuất" variant="danger" onPress={confirmLogout} />
     </ScrollView>
   );

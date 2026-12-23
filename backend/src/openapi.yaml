@@ -4350,7 +4350,7 @@ paths:
 
         REQ-RET-02..05. Đơn phải **Đã giao** (409 `ORDER_NOT_RETURNABLE`), còn trong **7 ngày** kể từ `deliveredAt` (422 `RETURN_WINDOW_EXPIRED`), số lượng mỗi dòng ≤ `returnableQty` của đơn (422 `RETURN_QTY_EXCEEDED`, `RETURN_ITEM_NOT_IN_ORDER`). Đơn không phải của mình → 404. Thứ tự kiểm tra: dữ liệu (400) → sở hữu (404) → trạng thái (409) → thời hạn (422) → số lượng (422).
 
-        Số tiền hoàn = tiền hàng − phần giảm giá phân bổ theo tỷ lệ (làm tròn xuống; yêu cầu trả nốt phần còn lại nhận phần giảm giá còn dư); **phí vận chuyển không hoàn** (REQ-RET-05). Hai yêu cầu đồng thời cho cùng sản phẩm: chỉ một thành công.
+        Số tiền hoàn = tiền hàng − phần giảm giá phân bổ theo tỷ lệ (làm tròn xuống; yêu cầu trả nốt phần còn lại nhận phần giảm giá còn dư); phí vận chuyển chỉ hoàn khi trả **toàn bộ** đơn vì lỗi của shop (`DEFECTIVE`, `WRONG_ITEM`, `NOT_AS_DESCRIBED`) (REQ-RET-05). Hai yêu cầu đồng thời cho cùng sản phẩm: chỉ một thành công.
       security: [{bearerAuth: []}]
       parameters:
         - $ref: "#/components/parameters/OrderCode"
@@ -4506,6 +4506,71 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           description: 409 `INVALID_RETURN_TRANSITION`
+  /api/v1/returns/{code}/photos:
+    post:
+      tags: [Returns]
+      summary: Khách thêm ảnh vào yêu cầu trả hàng
+      operationId: addReturnPhoto
+      description: |-
+        **Quyền:** chủ yêu cầu. REQ-RET-16. `multipart/form-data`, field **`photo`**, mỗi lần một ảnh, tối đa **2 MB**, mỗi yêu cầu tối đa **5 ảnh**. Kiểm tra cả nội dung và đuôi file. Thứ tự: file (400) → sở hữu (404) → trạng thái REQUESTED (409) → số ảnh (422).
+      security: [{bearerAuth: []}]
+      parameters:
+        - $ref: "#/components/parameters/ReturnCode"
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [photo]
+              properties:
+                photo:
+                  type: string
+                  format: binary
+                  description: File .jpg/.jpeg/.png/.webp, ≤ 2 MB
+            encoding:
+              photo:
+                contentType: image/jpeg, image/png, image/webp
+      responses:
+        "201":
+          description: Chi tiết yêu cầu, `photos` có ảnh mới
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReturnDetail"
+        "400":
+          description: 400 `INVALID_FILE` – thiếu file, sai định dạng hoặc quá 2 MB
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          description: 409 `INVALID_RETURN_TRANSITION` – yêu cầu không còn Chờ duyệt
+        "422":
+          description: 422 `RETURN_PHOTO_LIMIT` – đã đủ 5 ảnh
+  /api/v1/returns/{code}/photos/{id}:
+    get:
+      tags: [Returns]
+      summary: Xem ảnh của yêu cầu trả hàng
+      operationId: getReturnPhoto
+      description: |-
+        **Quyền:** chủ yêu cầu, staff, admin. REQ-RET-16. Người khác → **404**. Phản hồi có `Cache-Control: private, no-store`.
+      security: [{bearerAuth: []}]
+      parameters:
+        - $ref: "#/components/parameters/ReturnCode"
+        - $ref: "#/components/parameters/IdPath"
+      responses:
+        "200":
+          description: Nội dung ảnh
+          content:
+            image/*:
+              schema: {type: string, format: binary}
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
   /api/v1/admin/returns:
     get:
       tags: [Admin - Returns]
@@ -10382,6 +10447,15 @@ components:
                       name: {type: string}
                       role: {type: string}
                   note: {type: string, nullable: true}
+                  createdAt: {type: string, format: date-time}
+            photos:
+              type: array
+              description: Ảnh khách gửi kèm, theo thứ tự thêm (REQ-RET-16)
+              items:
+                type: object
+                properties:
+                  id: {type: integer}
+                  url: {type: string, example: /api/v1/returns/RT26122300001/photos/1, description: Cần gửi kèm token để xem}
                   createdAt: {type: string, format: date-time}
             canCancel: {type: boolean, description: true khi REQUESTED}
             canRetryRefund: {type: boolean, description: true khi REFUND_FAILED}

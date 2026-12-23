@@ -1,11 +1,12 @@
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { CursorList, EmptyText } from '../../components/CursorList';
 import { DateField } from '../../components/DateField';
 import { LinkButton, Message } from '../../components/form';
 import { LoginPrompt } from '../../components/LoginPrompt';
-import { OrderStatusBadge } from '../../components/OrderStatusBadge';
+import { OrderStatusBadge } from '../../components/StatusBadge';
+import { StatusTabs } from '../../components/StatusTabs';
 import { Button } from '../../components/ui';
 import { useAuth } from '../../context/AuthContext';
 import { useCursorList } from '../../hooks/useCursorList';
@@ -13,7 +14,6 @@ import { fetchOrders, ORDER_STATUS_LABELS } from '../../orders';
 import { colors, radius } from '../../theme';
 import { formatDateTime, formatVnd } from '../../utils/format';
 
-const TABS = [['', 'Tất cả'], ...Object.entries(ORDER_STATUS_LABELS)];
 const NO_FILTERS = { status: '', from: '', to: '' };
 
 export default function Orders() {
@@ -30,16 +30,7 @@ function UserOrders() {
   return (
     <View testID="orders-screen" style={styles.screen}>
       <View style={styles.toolbar}>
-        <ScrollView testID="order-tabs" accessibilityRole="tablist" horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tabs}>
-          {TABS.map(([value, label]) => {
-            const selected = status === value;
-            return (
-              <Pressable key={value} testID={`order-tab-${value || 'ALL'}`} accessibilityRole="tab" accessibilityState={{ selected }} onPress={() => set({ status: value })} style={[styles.tab, selected && styles.tabOn]}>
-                <Text style={[styles.tabText, selected && styles.tabTextOn]}>{label}</Text>
-              </Pressable>
-            );
-          })}
-        </ScrollView>
+        <StatusTabs testID="order-tabs" itemTestID={(v) => `order-tab-${v || 'ALL'}`} labels={ORDER_STATUS_LABELS} value={status} onChange={(v) => set({ status: v })} />
         <View style={styles.dates}>
           <DateField testID="orders-from" label="Từ ngày" value={from} onChange={(v) => set({ from: v })} />
           <DateField testID="orders-to" label="Đến ngày" value={to} onChange={(v) => set({ to: v })} />
@@ -113,11 +104,6 @@ function OrderCard({ order, onPress }) {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
   toolbar: { paddingVertical: 8, gap: 8, backgroundColor: colors.card, borderBottomWidth: 1, borderColor: colors.border },
-  tabs: { paddingHorizontal: 12, gap: 8 },
-  tab: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 14, borderRadius: 22, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.bg },
-  tabOn: { backgroundColor: colors.primary, borderColor: colors.primary },
-  tabText: { fontSize: 14, fontWeight: '500', color: colors.text },
-  tabTextOn: { color: '#fff' },
   dates: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12 },
   message: { padding: 12 },
   card: { backgroundColor: colors.card, borderColor: colors.border, borderWidth: 1, borderRadius: radius, padding: 14, gap: 6 },

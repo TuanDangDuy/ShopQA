@@ -5,7 +5,8 @@ import { requireAuth } from '../middleware/auth.js';
 import { E, asyncRouter } from '../utils/errors.js';
 import { rules, validate } from '../utils/validate.js';
 import { RETURN_REASON_LABELS } from '../utils/helpers.js';
-import { cancelReturn, createReturn, loadReturn, toReturnSummaryDto } from '../services/returns.js';
+import { PRIVATE_DIR, imageUpload } from '../utils/images.js';
+import { addReturnPhoto, cancelReturn, createReturn, findReturnPhoto, loadReturn, toReturnSummaryDto } from '../services/returns.js';
 
 const r = asyncRouter();
 const STATUSES = ['REQUESTED', 'APPROVED', 'REJECTED', 'CANCELLED', 'REFUNDING', 'REFUNDED', 'REFUND_FAILED'];
@@ -67,6 +68,16 @@ r.get('/returns/:code', requireAuth, async (req, res) => {
 
 r.post('/returns/:code/cancel', requireAuth, async (req, res) => {
   res.json(await cancelReturn(req.user, req.params.code));
+});
+
+// REQ-RET-16: ảnh kèm yêu cầu, mỗi lần gửi một ảnh
+r.post('/returns/:code/photos', requireAuth, imageUpload('photo'), async (req, res) => {
+  res.status(201).json(await addReturnPhoto(req.user, req.params.code, req.file));
+});
+
+r.get('/returns/:code/photos/:id', requireAuth, validate(z.object({ code: z.string(), id: rules.id }), 'params'), async (req, res) => {
+  const filename = await findReturnPhoto(req.user, req.params.code, req.params.id);
+  res.set('Cache-Control', 'private, no-store').sendFile(filename, { root: PRIVATE_DIR });
 });
 
 export default r;

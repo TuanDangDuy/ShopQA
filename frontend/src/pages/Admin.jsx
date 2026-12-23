@@ -4,7 +4,7 @@ import { api, download } from '../api.js';
 import { useApp } from '../context/AppContext.jsx';
 import { Alert, ConfirmDialog, Field, Forbidden, Modal, Money, Pagination, Spinner, StatusBadge } from '../components/ui.jsx';
 import { RETURN_STATUS_LABELS, STATUS_LABELS, formatDateTime, formatVnd, todayVn } from '../utils/format.js';
-import { ReturnStatusBadge } from './Returns.jsx';
+import { ReturnPhotos, ReturnStatusBadge } from './Returns.jsx';
 
 const NEXT = { PENDING_PAYMENT: ['CANCELLED'], CONFIRMED: ['SHIPPING', 'CANCELLED'], SHIPPING: ['DELIVERED'], DELIVERED: [], CANCELLED: [] };
 
@@ -779,6 +779,7 @@ function AdminReturnModal({ code, onClose, onChanged }) {
             Lý do: <b data-testid="admin-return-reason">{r.reasonLabel}</b>
             {r.note && <> – {r.note}</>}
           </p>
+          <ReturnPhotos photos={r.photos} />
           <Alert testId="admin-return-error">{error}</Alert>
           <table className="table table-sm" data-testid="admin-return-items">
             <thead>

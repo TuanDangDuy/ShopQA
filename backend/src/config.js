@@ -53,6 +53,7 @@ export const config = {
     maxCartLines: 20,
     maxAddresses: 5,
     returnWindowDays: 7,
+    maxReturnPhotos: 5,
     expressFee: 25000,
     maxShipments: 5,
     // Phí giao tiêu chuẩn theo vùng (REQ-SHP-01). Tên tỉnh/thành so khớp sau khi bỏ dấu, bỏ "TP."/"Tỉnh".

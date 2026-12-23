@@ -3,6 +3,7 @@ dist/
 .env
 backend/uploads/*
 !backend/uploads/.gitkeep
+backend/private/
 .DS_Store
 test-results/
 playwright-report/

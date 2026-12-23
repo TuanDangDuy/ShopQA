@@ -4,6 +4,7 @@ import { config } from '../config.js';
 import { pool, query, withTx } from '../db/pool.js';
 import { AppError, E } from '../utils/errors.js';
 import { RETURN_REASON_LABELS, RETURN_STATUS_LABELS, formatVnd, sleep, vnDateCode } from '../utils/helpers.js';
+import { PRIVATE_DIR, checkImage, saveImage } from '../utils/images.js';
 import { buildEvent, sendWebhook } from '../mockpay/sender.js';
 import { mails } from './mailer.js';
 import { notify } from './notify.js';
@@ -89,7 +90,7 @@ export async function loadReturn(db, code) {
     )
   ).rows[0];
   if (!r) return null;
-  const [items, refunds, hist] = await Promise.all([
+  const [items, refunds, hist, photos] = await Promise.all([
     db.query(
       `SELECT ri.*, oi.product_id, oi.product_name, oi.sku, oi.unit_price FROM return_items ri JOIN order_items oi ON oi.id=ri.order_item_id
        WHERE ri.return_id=$1 ORDER BY ri.id`,
@@ -101,6 +102,7 @@ export async function loadReturn(db, code) {
        WHERE h.return_id=$1 ORDER BY h.created_at, h.id`,
       [r.id]
     ),
+    db.query('SELECT id, created_at FROM return_photos WHERE return_id=$1 ORDER BY id', [r.id]),
   ]);
   const refundDto = (f) => ({ id: f.id, amount: f.amount, method: f.method, status: f.status, failureReason: f.failure_reason, createdAt: f.created_at, updatedAt: f.updated_at });
   return {
@@ -119,6 +121,7 @@ export async function loadReturn(db, code) {
     paymentMethod: r.payment_method,
     customer: { id: r.user_id, email: r.customer_email, fullName: r.customer_name },
     items: items.rows.map((i) => ({ id: i.id, orderItemId: i.order_item_id, productId: i.product_id, sku: i.sku, name: i.product_name, unitPrice: i.unit_price, quantity: i.quantity, restock: i.restock })),
+    photos: photos.rows.map((p) => ({ id: p.id, url: `/api/v1/returns/${r.code}/photos/${p.id}`, createdAt: p.created_at })),
     refunds: refunds.rows.map(refundDto),
     refund: refunds.rows.length ? refundDto(refunds.rows[refunds.rows.length - 1]) : null,
     history: hist.rows.map((h) => ({
@@ -223,6 +226,30 @@ export async function cancelReturn(user, code) {
     return r;
   });
   return loadReturn(pool, ret.code);
+}
+
+/** Khách gửi thêm một ảnh cho yêu cầu đang chờ duyệt (REQ-RET-16) */
+export async function addReturnPhoto(user, code, file) {
+  const ext = checkImage(file, 'photo');
+  await withTx(async (db) => {
+    const r = (await db.query('SELECT * FROM returns WHERE code=$1 FOR UPDATE', [code])).rows[0];
+    if (!r || r.user_id !== user.id) throw E.notFound('Không tìm thấy yêu cầu trả hàng');
+    if (r.status !== 'REQUESTED') throw invalidTransition(r.status, 'thêm ảnh cho');
+    const max = config.business.maxReturnPhotos;
+    const { n } = (await db.query('SELECT count(*)::int AS n FROM return_photos WHERE return_id=$1', [r.id])).rows[0];
+    if (n >= max) throw E.rule('RETURN_PHOTO_LIMIT', `Mỗi yêu cầu tối đa ${max} ảnh`);
+    await db.query('INSERT INTO return_photos(return_id, filename) VALUES ($1,$2)', [r.id, saveImage(PRIVATE_DIR, r.code, ext, file.buffer)]);
+  });
+  return loadReturn(pool, code);
+}
+
+/** Tên file ảnh, chỉ trả cho chủ yêu cầu hoặc staff/admin */
+export async function findReturnPhoto(user, code, photoId) {
+  const p = (
+    await query('SELECT p.filename, r.user_id FROM return_photos p JOIN returns r ON r.id=p.return_id WHERE r.code=$1 AND p.id=$2', [code, photoId])
+  ).rows[0];
+  if (!p || (p.user_id !== user.id && user.role === 'customer')) throw E.notFound('Không tìm thấy ảnh');
+  return p.filename;
 }
 
 // ------------------------------------------------------------------

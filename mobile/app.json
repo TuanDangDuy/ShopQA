@@ -37,6 +37,14 @@
         }
       ],
       "expo-secure-store",
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "ShopQA dùng máy ảnh để chụp ảnh sản phẩm cần trả.",
+          "photosPermission": "ShopQA dùng ảnh bạn chọn để gửi kèm yêu cầu trả hàng.",
+          "microphonePermission": false
+        }
+      ],
       "@react-native-community/datetimepicker"
     ]
   }

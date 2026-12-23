@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { PRIVATE_DIR, UPLOAD_DIR } from '../utils/images.js';
 import { pool } from './pool.js';
 import { seed } from './seed.js';
 
@@ -11,11 +12,11 @@ const flashSql = fs.readFileSync(path.join(__dirname, 'schema-flash.sql'), 'utf8
 const shipSql = fs.readFileSync(path.join(__dirname, 'schema-ship.sql'), 'utf8');
 const authSql = fs.readFileSync(path.join(__dirname, 'schema-auth.sql'), 'utf8');
 
-/** Xóa ảnh sản phẩm đã upload (dữ liệu mẫu không dùng file trong uploads/) */
+/** Xóa ảnh đã upload của sản phẩm và yêu cầu trả hàng (dữ liệu mẫu không dùng các file này) */
 function removeUploadedImages() {
-  const dir = path.resolve(process.cwd(), 'uploads');
-  if (!fs.existsSync(dir)) return;
-  for (const f of fs.readdirSync(dir)) if (/^p\d+-[0-9a-f]+\.(png|jpe?g|webp)$/i.test(f)) fs.rmSync(path.join(dir, f), { force: true });
+  for (const [dir, pattern] of [[UPLOAD_DIR, /^p\d+-[0-9a-f]+\.(png|jpe?g|webp)$/i], [PRIVATE_DIR, /^RT\d+-[0-9a-f]+\.(png|jpg|webp)$/]]) {
+    for (const f of fs.readdirSync(dir)) if (pattern.test(f)) fs.rmSync(path.join(dir, f), { force: true });
+  }
 }
 
 /** Xóa sạch schema public, tạo lại bảng và nạp dữ liệu mẫu */

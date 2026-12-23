@@ -1,20 +1,15 @@
-import fs from 'node:fs';
-import path from 'node:path';
-import crypto from 'node:crypto';
-import multer from 'multer';
 import { z } from 'zod';
 import { bug } from '../../bugs.js';
 import { query, withTx } from '../../db/pool.js';
 import { requireAuth, requireRole } from '../../middleware/auth.js';
-import { AppError, E, asyncRouter } from '../../utils/errors.js';
+import { E, asyncRouter } from '../../utils/errors.js';
+import { UPLOAD_DIR, checkImage, imageUpload, saveImage } from '../../utils/images.js';
 import { rules, validate } from '../../utils/validate.js';
 import { escapeLike, slugify } from '../../utils/helpers.js';
 import { toProductDto } from '../catalog.js';
 import { audit } from './audit.js';
 
 const r = asyncRouter();
-export const UPLOAD_DIR = path.resolve(process.cwd(), 'uploads');
-fs.mkdirSync(UPLOAD_DIR, { recursive: true });
 
 const staffOrAdmin = [requireAuth, requireRole('staff', 'admin')];
 const adminOnly = [requireAuth, requireRole('admin')];
@@ -166,23 +161,10 @@ r.get('/admin/products/:id/inventory', staffOrAdmin, validate(z.object({ id: rul
 });
 
 // ---------------- Upload ảnh (REQ-ADM-03) ----------------
-const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 2 * 1024 * 1024 } });
-
-function sniffImage(buf) {
-  if (buf.length > 3 && buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) return 'jpg';
-  if (buf.length > 8 && buf.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))) return 'png';
-  if (buf.length > 12 && buf.subarray(0, 4).toString() === 'RIFF' && buf.subarray(8, 12).toString() === 'WEBP') return 'webp';
-  return null;
-}
-
-r.post('/admin/products/:id/image', adminOnly, validate(z.object({ id: rules.id }), 'params'), upload.single('image'), async (req, res) => {
-  if (!req.file) throw E.badRequest('Vui lòng chọn ảnh (field "image")', undefined, 'INVALID_FILE');
-  const ext = sniffImage(req.file.buffer);
-  const allowedExt = /\.(jpe?g|png|webp)$/i.test(req.file.originalname);
-  if (!ext || !allowedExt) throw new AppError(400, 'INVALID_FILE', 'Chỉ chấp nhận ảnh JPG, PNG, WEBP');
+r.post('/admin/products/:id/image', adminOnly, validate(z.object({ id: rules.id }), 'params'), imageUpload('image'), async (req, res) => {
+  const ext = checkImage(req.file, 'image');
   const before = await loadProduct({ query }, req.params.id);
-  const filename = `p${before.id}-${crypto.randomBytes(6).toString('hex')}.${ext}`;
-  fs.writeFileSync(path.join(UPLOAD_DIR, filename), req.file.buffer);
+  const filename = saveImage(UPLOAD_DIR, `p${before.id}`, ext, req.file.buffer);
   await query('UPDATE products SET image_url=$2 WHERE id=$1', [before.id, `/uploads/${filename}`]);
   await audit({ query }, req.user.id, 'PRODUCT_IMAGE', 'product', before.id, { imageUrl: before.image_url }, { imageUrl: `/uploads/${filename}` });
   res.json(toProductDto(await loadProduct({ query }, before.id)));

@@ -1,0 +1,912 @@
+[
+  {
+    "module": "App mobile – Trả hàng",
+    "platform": "iOS, Android",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Use case",
+    "automation": "Cần tự động hóa",
+    "layer": "UI",
+    "suite": "Smoke",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Junior",
+    "skills": "Đối chiếu giao diện với dữ liệu",
+    "catchesBugs": [],
+    "title": "Đơn đã giao còn hạn - Mở chi tiết đơn rồi form trả hàng - Có hạn trả và số lượng có thể trả",
+    "req": "REQ-MOB-58, REQ-MOB-59",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Tạo đơn đã giao: POST http://localhost:4000/api/v1/test/orders/delivered, header X-Test-Key: qa-secret-key, body {\"email\":\"customer02@shopqa.test\",\"paymentMethod\":\"COD\",\"items\":[{\"sku\":\"AC-003\",\"quantity\":2}],\"deliveredDaysAgo\":1}; lưu code vào {{code}}",
+      "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+      "App đang đăng nhập bằng customer02@shopqa.test / Customer@123"
+    ],
+    "steps": [
+      "Mở tab \"Đơn hàng\", chọn đơn {{code}}",
+      "Chọn \"Yêu cầu trả hàng\""
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "Có khung \"Trả hàng\" với \"Hạn trả hàng: <6 ngày sau>\" và nút \"Yêu cầu trả hàng\""
+      },
+      {
+        "step": 2,
+        "text": "Form có \"Cáp USB-C bện dù 1m\", \"99.000 ₫\", \"Có thể trả: 2\", số lượng 0; 4 lý do chưa chọn; \"0/5 ảnh\"; \"Dự kiến hoàn\" là \"—\""
+      }
+    ],
+    "id": "TC-MOBR-001"
+  },
+  {
+    "module": "App mobile – Trả hàng",
+    "platform": "iOS, Android",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Use case",
+    "automation": "Cần tự động hóa",
+    "layer": "E2E",
+    "suite": "Smoke",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Junior",
+    "skills": "Luồng chính",
+    "catchesBugs": [],
+    "title": "Khách chọn đủ thông tin, không kèm ảnh - Gửi yêu cầu - Tạo yêu cầu \"Chờ duyệt\" và mở chi tiết",
+    "req": "REQ-MOB-62, REQ-MOB-64",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Tạo đơn đã giao: POST http://localhost:4000/api/v1/test/orders/delivered, header X-Test-Key: qa-secret-key, body {\"email\":\"customer02@shopqa.test\",\"paymentMethod\":\"COD\",\"items\":[{\"sku\":\"AC-003\",\"quantity\":2}],\"deliveredDaysAgo\":1}; lưu code vào {{code}}",
+      "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+      "App đang đăng nhập bằng customer02@shopqa.test / Customer@123",
+      "Mở form trả hàng: tab \"Đơn hàng\", chọn đơn {{code}}, chọn \"Yêu cầu trả hàng\""
+    ],
+    "steps": [
+      "Tăng \"Cáp USB-C bện dù 1m\" lên 1, chọn \"Đổi ý\"",
+      "Chọn \"Gửi yêu cầu\"",
+      "Bấm quay lại"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "\"Dự kiến hoàn\" là \"99.000 ₫\""
+      },
+      {
+        "step": 2,
+        "text": "Có \"Đã gửi yêu cầu trả hàng\"; màn hình \"Chi tiết trả hàng\" có mã RT..., \"Chờ duyệt\", lý do \"Đổi ý\", số tiền hoàn \"99.000 ₫\""
+      },
+      {
+        "step": 3,
+        "text": "Về chi tiết đơn, không về form; khung \"Trả hàng\" có yêu cầu vừa tạo"
+      }
+    ],
+    "id": "TC-MOBR-002"
+  },
+  {
+    "module": "App mobile – Trả hàng",
+    "platform": "iOS, Android",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Negative",
+    "technique": "Phân vùng tương đương",
+    "automation": "Cần tự động hóa",
+    "layer": "UI",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Junior",
+    "skills": "Kiểm tra trường bắt buộc",
+    "catchesBugs": [],
+    "title": "Form để trống - Gửi yêu cầu - Báo thiếu sản phẩm và lý do, không tạo yêu cầu",
+    "req": "REQ-MOB-59",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Tạo đơn đã giao: POST http://localhost:4000/api/v1/test/orders/delivered, header X-Test-Key: qa-secret-key, body {\"email\":\"customer02@shopqa.test\",\"paymentMethod\":\"COD\",\"items\":[{\"sku\":\"AC-003\",\"quantity\":2}],\"deliveredDaysAgo\":1}; lưu code vào {{code}}",
+      "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+      "App đang đăng nhập bằng customer02@shopqa.test / Customer@123",
+      "Mở form trả hàng: tab \"Đơn hàng\", chọn đơn {{code}}, chọn \"Yêu cầu trả hàng\""
+    ],
+    "steps": [
+      "Chọn \"Gửi yêu cầu\"",
+      "Tăng sản phẩm lên 1, chọn \"Gửi yêu cầu\"",
+      "Mở tab \"Tài khoản\", chọn \"Yêu cầu trả hàng\""
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "Có \"Chọn ít nhất một sản phẩm để trả\", \"Vui lòng chọn lý do trả hàng\", \"Vui lòng kiểm tra lại thông tin\""
+      },
+      {
+        "step": 2,
+        "text": "Chỉ còn \"Vui lòng chọn lý do trả hàng\""
+      },
+      {
+        "step": 3,
+        "text": "\"Bạn chưa có yêu cầu trả hàng nào\""
+      }
+    ],
+    "id": "TC-MOBR-003"
+  },
+  {
+    "module": "App mobile – Trả hàng",
+    "platform": "iOS, Android",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Use case",
+    "automation": "Manual",
+    "layer": "",
+    "suite": "Smoke",
+    "noAutoReason": "Cần chụp ảnh thật và so sánh ảnh bằng mắt",
+    "notes": "",
+    "level": "Junior",
+    "skills": "Quyền máy ảnh; đối chiếu app và web",
+    "catchesBugs": [],
+    "title": "Khách chụp ảnh sản phẩm - Gửi yêu cầu - Ảnh có trong chi tiết và trên website quản trị",
+    "req": "REQ-MOB-61, REQ-MOB-62, REQ-RET-16",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Tạo đơn đã giao: POST http://localhost:4000/api/v1/test/orders/delivered, header X-Test-Key: qa-secret-key, body {\"email\":\"customer02@shopqa.test\",\"paymentMethod\":\"COD\",\"items\":[{\"sku\":\"AC-003\",\"quantity\":2}],\"deliveredDaysAgo\":1}; lưu code vào {{code}}",
+      "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+      "App đang đăng nhập bằng customer02@shopqa.test / Customer@123",
+      "Mở form trả hàng: tab \"Đơn hàng\", chọn đơn {{code}}, chọn \"Yêu cầu trả hàng\""
+    ],
+    "steps": [
+      "Tăng sản phẩm lên 1, chọn \"Sản phẩm lỗi\"",
+      "Chọn \"Chụp ảnh\", cho phép dùng máy ảnh, chụp một ảnh và xác nhận",
+      "Chọn \"Gửi yêu cầu\"",
+      "Trên máy tính đăng nhập http://localhost:3000 bằng staff@shopqa.test / Staff@123, mở /admin/returns, mở yêu cầu vừa tạo"
+    ],
+    "expected": [
+      {
+        "step": 2,
+        "text": "Form hiện ảnh vừa chụp, \"1/5 ảnh\""
+      },
+      {
+        "step": 3,
+        "text": "Chi tiết có ảnh vừa chụp"
+      },
+      {
+        "step": 4,
+        "text": "Cửa sổ chi tiết có cùng ảnh"
+      }
+    ],
+    "id": "TC-MOBR-004"
+  },
+  {
+    "module": "App mobile – Trả hàng",
+    "platform": "iOS, Android",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Use case",
+    "automation": "Cần tự động hóa",
+    "layer": "UI",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Junior",
+    "skills": "Lọc danh sách",
+    "catchesBugs": [],
+    "title": "Khách có 2 yêu cầu khác trạng thái - Mở danh sách và lọc - Hiện đúng yêu cầu",
+    "req": "REQ-MOB-63",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Tạo đơn đã giao: POST http://localhost:4000/api/v1/test/orders/delivered, header X-Test-Key: qa-secret-key, body {\"email\":\"customer02@shopqa.test\",\"paymentMethod\":\"COD\",\"items\":[{\"sku\":\"AC-003\",\"quantity\":2}],\"deliveredDaysAgo\":1}; lưu code vào {{code}}",
+      "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+      "App đang đăng nhập bằng customer02@shopqa.test / Customer@123",
+      "Đăng nhập customer02@shopqa.test / Customer@123 bằng POST http://localhost:4000/api/v1/auth/login; lưu accessToken vào {{tokenC}}",
+      "Tạo 2 yêu cầu trả AC-003 x1 (CHANGED_MIND) cho {{code}} bằng {{tokenC}}: POST http://localhost:4000/api/v1/orders/{{code}}/returns; hủy yêu cầu thứ nhất: POST http://localhost:4000/api/v1/returns/<mã>/cancel"
+    ],
+    "steps": [
+      "Mở tab \"Tài khoản\", chọn \"Yêu cầu trả hàng\"",
+      "Chọn \"Khách đã hủy\"",
+      "Chọn \"Bị từ chối\"",
+      "Chọn \"Xóa bộ lọc\""
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "2 yêu cầu, mới nhất ở trên; mỗi dòng có mã, trạng thái, mã đơn, ngày gửi, lý do, \"99.000 ₫\""
+      },
+      {
+        "step": 2,
+        "text": "Chỉ còn yêu cầu thứ nhất"
+      },
+      {
+        "step": 3,
+        "text": "\"Không có yêu cầu phù hợp\""
+      },
+      {
+        "step": 4,
+        "text": "Hiện lại 2 yêu cầu"
+      }
+    ],
+    "id": "TC-MOBR-005"
+  },
+  {
+    "module": "App mobile – Trả hàng",
+    "platform": "iOS, Android",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Negative",
+    "technique": "Bảng quyết định",
+    "automation": "Cần tự động hóa",
+    "layer": "UI",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Mid",
+    "skills": "Điều kiện để hiện một thao tác",
+    "catchesBugs": [],
+    "title": "Đơn quá hạn 7 ngày và đơn đã trả hết - Mở chi tiết đơn - Không có nút, có dòng giải thích",
+    "req": "REQ-MOB-58, REQ-MOB-59",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Tạo đơn đã giao: POST http://localhost:4000/api/v1/test/orders/delivered, header X-Test-Key: qa-secret-key, body {\"email\":\"customer02@shopqa.test\",\"paymentMethod\":\"COD\",\"items\":[{\"sku\":\"AC-003\",\"quantity\":2}],\"deliveredDaysAgo\":1}; lưu code vào {{code}}",
+      "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+      "App đang đăng nhập bằng customer02@shopqa.test / Customer@123",
+      "Tạo đơn đã giao: POST http://localhost:4000/api/v1/test/orders/delivered, header X-Test-Key: qa-secret-key, body {\"email\":\"customer02@shopqa.test\",\"paymentMethod\":\"COD\",\"items\":[{\"sku\":\"AC-003\",\"quantity\":1}],\"deliveredDaysAgo\":8}; lưu code vào {{codeOld}}",
+      "Đăng nhập customer02@shopqa.test / Customer@123 bằng POST http://localhost:4000/api/v1/auth/login; lưu accessToken vào {{tokenC}}",
+      "Tạo yêu cầu trả hết AC-003 x2 cho {{code}} bằng {{tokenC}}: POST http://localhost:4000/api/v1/orders/{{code}}/returns"
+    ],
+    "steps": [
+      "Mở đơn {{codeOld}}",
+      "Mở đơn {{code}}",
+      "Mở link <LINK>return-new?order={{codeOld}} (Expo Go: exp://<IP máy tính>:8081/--/, app build riêng: shopqa://)"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "Không có nút \"Yêu cầu trả hàng\"; có \"Không thể yêu cầu trả hàng (đã hết hạn ... hoặc đã trả hết sản phẩm).\""
+      },
+      {
+        "step": 2,
+        "text": "Cùng dòng giải thích và có yêu cầu \"Chờ duyệt\""
+      },
+      {
+        "step": 3,
+        "text": "\"Đơn hàng này không thể yêu cầu trả hàng: chưa giao, đã hết hạn hoặc đã trả hết sản phẩm.\" và nút \"Xem đơn hàng\""
+      }
+    ],
+    "id": "TC-MOBR-006"
+  },
+  {
+    "module": "App mobile – Trả hàng",
+    "platform": "iOS, Android",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Bảng quyết định",
+    "automation": "Cần tự động hóa",
+    "layer": "UI",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Mid",
+    "skills": "Quy tắc hoàn phí vận chuyển",
+    "catchesBugs": [],
+    "title": "Đơn có phí ship 30.000 ₫ - Đổi số lượng và lý do - Số tiền dự kiến hoàn đổi theo",
+    "req": "REQ-MOB-60, REQ-RET-05",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Tạo đơn đã giao: POST http://localhost:4000/api/v1/test/orders/delivered, header X-Test-Key: qa-secret-key, body {\"email\":\"customer02@shopqa.test\",\"paymentMethod\":\"COD\",\"items\":[{\"sku\":\"AC-003\",\"quantity\":2}],\"deliveredDaysAgo\":1}; lưu code vào {{code}}",
+      "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+      "App đang đăng nhập bằng customer02@shopqa.test / Customer@123",
+      "Mở form trả hàng: tab \"Đơn hàng\", chọn đơn {{code}}, chọn \"Yêu cầu trả hàng\""
+    ],
+    "steps": [
+      "Tăng sản phẩm lên 1, chọn \"Sản phẩm lỗi\"",
+      "Tăng lên 2",
+      "Chọn \"Đổi ý\"",
+      "Giảm về 0"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "\"99.000 ₫\", không có dòng \"Hoàn phí vận chuyển\""
+      },
+      {
+        "step": 2,
+        "text": "\"228.000 ₫\", có \"Hoàn phí vận chuyển +30.000 ₫\""
+      },
+      {
+        "step": 3,
+        "text": "\"198.000 ₫\", không còn dòng phí vận chuyển"
+      },
+      {
+        "step": 4,
+        "text": "\"—\""
+      }
+    ],
+    "id": "TC-MOBR-007"
+  },
+  {
+    "module": "App mobile – Trả hàng",
+    "platform": "iOS, Android",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Phân vùng tương đương",
+    "automation": "Cần tự động hóa",
+    "layer": "UI",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Mid",
+    "skills": "Tính phân bổ giảm giá: 50.000 × 500.000 / 1.297.000, làm tròn xuống",
+    "catchesBugs": [],
+    "title": "Đơn dùng mã WELCOME10 - Trả 1 trong 2 tai nghe - Trừ phần giảm giá đã hưởng",
+    "req": "REQ-MOB-60, REQ-RET-05",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Tạo đơn đã giao: POST http://localhost:4000/api/v1/test/orders/delivered, header X-Test-Key: qa-secret-key, body {\"email\":\"customer02@shopqa.test\",\"paymentMethod\":\"CARD\",\"couponCode\":\"WELCOME10\",\"items\":[{\"sku\":\"AC-001\",\"quantity\":2},{\"sku\":\"AC-003\",\"quantity\":3}],\"deliveredDaysAgo\":1}; lưu code vào {{code}}",
+      "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+      "App đang đăng nhập bằng customer02@shopqa.test / Customer@123",
+      "Đơn trên có tổng 1.247.000 ₫, giảm giá 50.000 ₫",
+      "Mở form trả hàng: tab \"Đơn hàng\", chọn đơn {{code}}, chọn \"Yêu cầu trả hàng\""
+    ],
+    "steps": [
+      "Tăng \"Tai nghe Bluetooth Sóng Âm X5\" lên 1, chọn \"Sản phẩm lỗi\"",
+      "Chọn \"Gửi yêu cầu\""
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "\"Tiền hàng trả lại 500.000 ₫\", \"Trừ phần giảm giá đã hưởng -19.275 ₫\", dự kiến hoàn \"480.725 ₫\""
+      },
+      {
+        "step": 2,
+        "text": "Chi tiết có cùng các số tiền"
+      }
+    ],
+    "id": "TC-MOBR-008"
+  },
+  {
+    "module": "App mobile – Trả hàng",
+    "platform": "iOS, Android",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Negative",
+    "technique": "Đoán lỗi",
+    "automation": "Cần tự động hóa",
+    "layer": "UI",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "Chạy bằng Expo Go thì quyền thuộc về app Expo Go",
+    "level": "Mid",
+    "skills": "Quyền của hệ điều hành",
+    "catchesBugs": [],
+    "title": "Khách từ chối quyền máy ảnh - Chọn \"Chụp ảnh\" - Có hướng dẫn, vẫn chọn được từ thư viện",
+    "req": "REQ-MOB-61",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Tạo đơn đã giao: POST http://localhost:4000/api/v1/test/orders/delivered, header X-Test-Key: qa-secret-key, body {\"email\":\"customer02@shopqa.test\",\"paymentMethod\":\"COD\",\"items\":[{\"sku\":\"AC-003\",\"quantity\":2}],\"deliveredDaysAgo\":1}; lưu code vào {{code}}",
+      "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+      "App đang đăng nhập bằng customer02@shopqa.test / Customer@123",
+      "Quyền máy ảnh của app chưa được cấp (Cài đặt > Ứng dụng > Quyền)",
+      "Trong thư viện ảnh của điện thoại có ít nhất 6 ảnh",
+      "Mở form trả hàng: tab \"Đơn hàng\", chọn đơn {{code}}, chọn \"Yêu cầu trả hàng\""
+    ],
+    "steps": [
+      "Chọn \"Chụp ảnh\", chọn \"Không cho phép\"",
+      "Chọn \"Mở Cài đặt\" rồi quay lại app",
+      "Chọn \"Chọn từ thư viện\", chọn 1 ảnh"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "\"ShopQA chưa được phép dùng máy ảnh. Hãy cấp quyền trong Cài đặt hoặc chọn ảnh từ thư viện\" và \"Mở Cài đặt\""
+      },
+      {
+        "step": 2,
+        "text": "Mở trang cài đặt của app; quay lại, form còn nguyên"
+      },
+      {
+        "step": 3,
+        "text": "Không hỏi quyền; form có 1 ảnh, dòng cảnh báo mất"
+      }
+    ],
+    "id": "TC-MOBR-009"
+  },
+  {
+    "module": "App mobile – Trả hàng",
+    "platform": "iOS, Android",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Edge case",
+    "technique": "Giá trị biên",
+    "automation": "Cần tự động hóa",
+    "layer": "UI",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Mid",
+    "skills": "Biên số lượng ảnh",
+    "catchesBugs": [],
+    "title": "Khách chọn nhiều ảnh - Thêm tới 5 ảnh rồi bỏ 1 ảnh - Nút thêm bị khóa khi đủ 5",
+    "req": "REQ-MOB-61",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Tạo đơn đã giao: POST http://localhost:4000/api/v1/test/orders/delivered, header X-Test-Key: qa-secret-key, body {\"email\":\"customer02@shopqa.test\",\"paymentMethod\":\"COD\",\"items\":[{\"sku\":\"AC-003\",\"quantity\":2}],\"deliveredDaysAgo\":1}; lưu code vào {{code}}",
+      "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+      "App đang đăng nhập bằng customer02@shopqa.test / Customer@123",
+      "Trong thư viện ảnh của điện thoại có ít nhất 6 ảnh",
+      "Mở form trả hàng: tab \"Đơn hàng\", chọn đơn {{code}}, chọn \"Yêu cầu trả hàng\""
+    ],
+    "steps": [
+      "Chọn \"Chọn từ thư viện\", chọn 3 ảnh",
+      "Chọn \"Chọn từ thư viện\", chọn 2 ảnh",
+      "Chọn ✕ ở ảnh thứ 2"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "\"3/5 ảnh\""
+      },
+      {
+        "step": 2,
+        "text": "\"5/5 ảnh\"; \"Chụp ảnh\" và \"Chọn từ thư viện\" bị khóa"
+      },
+      {
+        "step": 3,
+        "text": "Đúng ảnh thứ 2 mất, \"4/5 ảnh\", hai nút dùng lại được"
+      }
+    ],
+    "id": "TC-MOBR-010"
+  },
+  {
+    "module": "App mobile – Trả hàng",
+    "platform": "iOS, Android",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Chuyển trạng thái",
+    "automation": "Cần tự động hóa",
+    "layer": "UI",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Mid",
+    "skills": "Thao tác theo trạng thái",
+    "catchesBugs": [],
+    "title": "Yêu cầu đang \"Chờ duyệt\" - Thêm ảnh trong chi tiết rồi shop duyệt - Hết thêm được ảnh",
+    "req": "REQ-MOB-64, REQ-MOB-61",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Tạo đơn đã giao: POST http://localhost:4000/api/v1/test/orders/delivered, header X-Test-Key: qa-secret-key, body {\"email\":\"customer02@shopqa.test\",\"paymentMethod\":\"COD\",\"items\":[{\"sku\":\"AC-003\",\"quantity\":2}],\"deliveredDaysAgo\":1}; lưu code vào {{code}}",
+      "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+      "App đang đăng nhập bằng customer02@shopqa.test / Customer@123",
+      "Đăng nhập customer02@shopqa.test / Customer@123 bằng POST http://localhost:4000/api/v1/auth/login; lưu accessToken vào {{tokenC}}",
+      "Đăng nhập staff@shopqa.test / Staff@123 bằng POST http://localhost:4000/api/v1/auth/login; lưu accessToken vào {{tokenS}}",
+      "Trong thư viện ảnh của điện thoại có ít nhất 6 ảnh",
+      "Tạo yêu cầu trả AC-003 x1, lý do DEFECTIVE, cho đơn đó bằng {{tokenC}} (POST http://localhost:4000/api/v1/orders/{{code}}/returns); lưu code vào {{rt}}",
+      "Trong app mở {{rt}} từ \"Yêu cầu trả hàng\" ở tab \"Tài khoản\""
+    ],
+    "steps": [
+      "Chọn \"Chọn từ thư viện\", chọn 1 ảnh",
+      "Duyệt: POST http://localhost:4000/api/v1/admin/returns/{{rt}}/approve bằng {{tokenS}}; kéo xuống để tải lại"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "Có \"Đã thêm ảnh\", ảnh hiện, \"1/5 ảnh\""
+      },
+      {
+        "step": 2,
+        "text": "\"Đã duyệt, chờ nhận hàng\"; \"Yêu cầu đã được duyệt. Vui lòng gửi hàng về cho shop để được hoàn tiền.\"; ảnh còn, không còn nút thêm ảnh và \"Hủy yêu cầu\""
+      }
+    ],
+    "id": "TC-MOBR-011"
+  },
+  {
+    "module": "App mobile – Trả hàng",
+    "platform": "iOS, Android",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Chuyển trạng thái",
+    "automation": "Cần tự động hóa",
+    "layer": "UI",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Mid",
+    "skills": "Khôi phục số lượng sau khi hủy",
+    "catchesBugs": [],
+    "title": "Yêu cầu đang \"Chờ duyệt\" - Hủy yêu cầu - Hỏi lại trước khi hủy, sản phẩm trả lại được",
+    "req": "REQ-MOB-64, REQ-MOB-58",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Tạo đơn đã giao: POST http://localhost:4000/api/v1/test/orders/delivered, header X-Test-Key: qa-secret-key, body {\"email\":\"customer02@shopqa.test\",\"paymentMethod\":\"COD\",\"items\":[{\"sku\":\"AC-003\",\"quantity\":2}],\"deliveredDaysAgo\":1}; lưu code vào {{code}}",
+      "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+      "App đang đăng nhập bằng customer02@shopqa.test / Customer@123",
+      "Đăng nhập customer02@shopqa.test / Customer@123 bằng POST http://localhost:4000/api/v1/auth/login; lưu accessToken vào {{tokenC}}",
+      "Tạo yêu cầu trả AC-003 x1, lý do DEFECTIVE, cho đơn đó bằng {{tokenC}} (POST http://localhost:4000/api/v1/orders/{{code}}/returns); lưu code vào {{rt}}",
+      "Trong app mở {{rt}} từ \"Yêu cầu trả hàng\" ở tab \"Tài khoản\""
+    ],
+    "steps": [
+      "Chọn \"Hủy yêu cầu\", chọn \"Đóng\"",
+      "Chọn \"Hủy yêu cầu\", chọn \"Hủy yêu cầu\" trong hộp thoại",
+      "Chọn \"Xem đơn hàng\", chọn \"Yêu cầu trả hàng\""
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "Hộp thoại \"Bạn chắc chắn muốn hủy yêu cầu trả hàng này?\"; chọn Đóng thì vẫn \"Chờ duyệt\""
+      },
+      {
+        "step": 2,
+        "text": "\"Đã hủy yêu cầu trả hàng\"; trạng thái \"Khách đã hủy\", không còn nút hủy"
+      },
+      {
+        "step": 3,
+        "text": "\"Có thể trả: 2\""
+      }
+    ],
+    "id": "TC-MOBR-012"
+  },
+  {
+    "module": "App mobile – Trả hàng",
+    "platform": "iOS, Android",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Chuyển trạng thái",
+    "automation": "Cần tự động hóa",
+    "layer": "E2E",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Mid",
+    "skills": "Theo dõi luồng hoàn tiền",
+    "catchesBugs": [],
+    "title": "Đơn thẻ được hoàn tiền - Khách theo dõi trên app - Trạng thái và tiền đã hoàn đúng",
+    "req": "REQ-MOB-64, REQ-MOB-58",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Tạo đơn đã giao: POST http://localhost:4000/api/v1/test/orders/delivered, header X-Test-Key: qa-secret-key, body {\"email\":\"customer02@shopqa.test\",\"paymentMethod\":\"CARD\",\"items\":[{\"sku\":\"AC-003\",\"quantity\":2}],\"deliveredDaysAgo\":1}; lưu code vào {{code}}",
+      "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+      "App đang đăng nhập bằng customer02@shopqa.test / Customer@123",
+      "Đăng nhập customer02@shopqa.test / Customer@123 bằng POST http://localhost:4000/api/v1/auth/login; lưu accessToken vào {{tokenC}}",
+      "Đăng nhập staff@shopqa.test / Staff@123 bằng POST http://localhost:4000/api/v1/auth/login; lưu accessToken vào {{tokenS}}",
+      "Tạo yêu cầu trả AC-003 x1, lý do DEFECTIVE, cho đơn đó bằng {{tokenC}} (POST http://localhost:4000/api/v1/orders/{{code}}/returns); lưu code vào {{rt}}"
+    ],
+    "steps": [
+      "Duyệt rồi nhận hàng bằng {{tokenS}}: POST http://localhost:4000/api/v1/admin/returns/{{rt}}/approve, sau đó /receive; chờ 5 giây",
+      "Trong app mở {{rt}} từ \"Yêu cầu trả hàng\" ở tab \"Tài khoản\"",
+      "Chọn \"Xem đơn hàng\""
+    ],
+    "expected": [
+      {
+        "step": 2,
+        "text": "\"Đã hoàn tiền\", \"Đã hoàn 99.000 ₫ về thẻ của bạn.\"; lịch sử có Chờ duyệt, Đã duyệt, Đang hoàn tiền, Đã hoàn tiền"
+      },
+      {
+        "step": 3,
+        "text": "Khung \"Trả hàng\" có \"Đã hoàn tiền 99.000 ₫\""
+      }
+    ],
+    "id": "TC-MOBR-013"
+  },
+  {
+    "module": "App mobile – Trả hàng",
+    "platform": "iOS, Android",
+    "data": "",
+    "priority": "Trung bình",
+    "testType": "Chức năng",
+    "scenarioType": "Positive",
+    "technique": "Use case",
+    "automation": "Cần tự động hóa",
+    "layer": "UI",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Mid",
+    "skills": "Deep link khi chưa đăng nhập",
+    "catchesBugs": [],
+    "title": "Email báo đã duyệt - Chạm \"Mở trong app ShopQA\" khi chưa đăng nhập - Đăng nhập xong mở đúng yêu cầu",
+    "req": "REQ-MOB-47, REQ-MOB-46, REQ-MOB-64",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Trong .env ở thư mục gốc đặt MOBILE_APP_URL: app build riêng dùng shopqa://, Expo Go dùng exp://<IP máy tính>:8081/--/; chạy docker compose up -d backend",
+      "Tạo đơn đã giao: POST http://localhost:4000/api/v1/test/orders/delivered, header X-Test-Key: qa-secret-key, body {\"email\":\"customer02@shopqa.test\",\"paymentMethod\":\"COD\",\"items\":[{\"sku\":\"AC-003\",\"quantity\":2}],\"deliveredDaysAgo\":1}; lưu code vào {{code}}",
+      "Đăng nhập customer02@shopqa.test / Customer@123 bằng POST http://localhost:4000/api/v1/auth/login; lưu accessToken vào {{tokenC}}",
+      "Đăng nhập staff@shopqa.test / Staff@123 bằng POST http://localhost:4000/api/v1/auth/login; lưu accessToken vào {{tokenS}}",
+      "Tạo yêu cầu trả AC-003 x1, lý do DEFECTIVE, cho đơn đó bằng {{tokenC}} (POST http://localhost:4000/api/v1/orders/{{code}}/returns); lưu code vào {{rt}}",
+      "Duyệt {{rt}} bằng {{tokenS}}: POST http://localhost:4000/api/v1/admin/returns/{{rt}}/approve",
+      "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+      "App chưa đăng nhập"
+    ],
+    "steps": [
+      "Trên điện thoại mở http://<IP máy tính>:8025 bằng trình duyệt, mở email mới nhất về {{rt}}, chạm \"Mở trong app ShopQA\"",
+      "Chọn đăng nhập, đăng nhập customer02@shopqa.test / Customer@123"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "App mở và mời \"Đăng nhập để xem yêu cầu trả hàng của bạn\""
+      },
+      {
+        "step": 2,
+        "text": "Hiện chi tiết {{rt}}, \"Đã duyệt, chờ nhận hàng\""
+      }
+    ],
+    "id": "TC-MOBR-014"
+  },
+  {
+    "module": "App mobile – Trả hàng",
+    "platform": "iOS, Android",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Bảo mật",
+    "scenarioType": "Edge case",
+    "technique": "Đoán lỗi",
+    "automation": "Manual",
+    "layer": "",
+    "suite": "Regression",
+    "noAutoReason": "Cần chuẩn bị ảnh trên máy và đọc EXIF của file đã lưu",
+    "notes": "",
+    "level": "Senior",
+    "skills": "Đọc EXIF; dữ liệu cá nhân trong ảnh",
+    "catchesBugs": [],
+    "title": "Ảnh trên 2 MB, ảnh HEIC và ảnh có vị trí chụp - Gửi kèm yêu cầu - Ảnh được thu nhỏ và không còn vị trí",
+    "req": "REQ-MOB-61, REQ-RET-16",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Tạo đơn đã giao: POST http://localhost:4000/api/v1/test/orders/delivered, header X-Test-Key: qa-secret-key, body {\"email\":\"customer02@shopqa.test\",\"paymentMethod\":\"COD\",\"items\":[{\"sku\":\"AC-003\",\"quantity\":2}],\"deliveredDaysAgo\":1}; lưu code vào {{code}}",
+      "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+      "App đang đăng nhập bằng customer02@shopqa.test / Customer@123",
+      "Thư viện ảnh có 1 ảnh JPEG trên 2 MB có vị trí chụp và 1 ảnh HEIC (iPhone chụp mặc định là HEIC)",
+      "Mở form trả hàng: tab \"Đơn hàng\", chọn đơn {{code}}, chọn \"Yêu cầu trả hàng\""
+    ],
+    "steps": [
+      "Tăng sản phẩm lên 1, chọn \"Sản phẩm lỗi\", chọn 2 ảnh trên từ thư viện",
+      "Chọn \"Gửi yêu cầu\"",
+      "Trên máy tính chạy docker cp shopqa-backend:/app/private ./anh, mở các file có mã yêu cầu vừa tạo và xem kích thước, thông tin EXIF"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "Form hiện cả hai ảnh"
+      },
+      {
+        "step": 2,
+        "text": "Gửi thành công, chi tiết có 2 ảnh"
+      },
+      {
+        "step": 3,
+        "text": "Cả hai là JPEG, cạnh dài không quá 1600 px, dưới 2 MB, không có tọa độ GPS"
+      }
+    ],
+    "id": "TC-MOBR-015"
+  },
+  {
+    "module": "App mobile – Trả hàng",
+    "platform": "iOS, Android",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Edge case",
+    "technique": "Đoán lỗi",
+    "automation": "Cần tự động hóa",
+    "layer": "UI",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Senior",
+    "skills": "Chống gửi trùng ở giao diện",
+    "catchesBugs": [],
+    "title": "Khách chạm \"Gửi yêu cầu\" nhiều lần thật nhanh - Xem danh sách - Chỉ có một yêu cầu",
+    "req": "REQ-MOB-62",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Tạo đơn đã giao: POST http://localhost:4000/api/v1/test/orders/delivered, header X-Test-Key: qa-secret-key, body {\"email\":\"customer02@shopqa.test\",\"paymentMethod\":\"COD\",\"items\":[{\"sku\":\"AC-003\",\"quantity\":2}],\"deliveredDaysAgo\":1}; lưu code vào {{code}}",
+      "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+      "App đang đăng nhập bằng customer02@shopqa.test / Customer@123",
+      "Mở form trả hàng: tab \"Đơn hàng\", chọn đơn {{code}}, chọn \"Yêu cầu trả hàng\""
+    ],
+    "steps": [
+      "Tăng sản phẩm lên 1, chọn \"Đổi ý\", chạm \"Gửi yêu cầu\" 5 lần liên tiếp",
+      "Mở tab \"Tài khoản\", chọn \"Yêu cầu trả hàng\""
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "Mở chi tiết của một yêu cầu"
+      },
+      {
+        "step": 2,
+        "text": "Đúng 1 yêu cầu"
+      }
+    ],
+    "id": "TC-MOBR-016"
+  },
+  {
+    "module": "App mobile – Trả hàng",
+    "platform": "iOS, Android",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Edge case",
+    "technique": "Chuyển trạng thái",
+    "automation": "Cần tự động hóa",
+    "layer": "UI",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Senior",
+    "skills": "Dữ liệu trên màn hình đã cũ",
+    "catchesBugs": [],
+    "title": "Khách đang xem yêu cầu - Shop duyệt rồi khách bấm hủy - Báo lỗi và hiện trạng thái mới",
+    "req": "REQ-MOB-64, REQ-RET-07",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Tạo đơn đã giao: POST http://localhost:4000/api/v1/test/orders/delivered, header X-Test-Key: qa-secret-key, body {\"email\":\"customer02@shopqa.test\",\"paymentMethod\":\"COD\",\"items\":[{\"sku\":\"AC-003\",\"quantity\":2}],\"deliveredDaysAgo\":1}; lưu code vào {{code}}",
+      "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+      "App đang đăng nhập bằng customer02@shopqa.test / Customer@123",
+      "Đăng nhập customer02@shopqa.test / Customer@123 bằng POST http://localhost:4000/api/v1/auth/login; lưu accessToken vào {{tokenC}}",
+      "Đăng nhập staff@shopqa.test / Staff@123 bằng POST http://localhost:4000/api/v1/auth/login; lưu accessToken vào {{tokenS}}",
+      "Tạo yêu cầu trả AC-003 x1, lý do DEFECTIVE, cho đơn đó bằng {{tokenC}} (POST http://localhost:4000/api/v1/orders/{{code}}/returns); lưu code vào {{rt}}",
+      "Trong app mở {{rt}} từ \"Yêu cầu trả hàng\" ở tab \"Tài khoản\""
+    ],
+    "steps": [
+      "Duyệt: POST http://localhost:4000/api/v1/admin/returns/{{rt}}/approve bằng {{tokenS}}; không tải lại app",
+      "Trong app chọn \"Hủy yêu cầu\", xác nhận hủy"
+    ],
+    "expected": [
+      {
+        "step": 2,
+        "text": "\"Không thể hủy yêu cầu đang ở trạng thái \"Đã duyệt, chờ nhận hàng\"\"; màn hình đổi sang \"Đã duyệt, chờ nhận hàng\", không còn nút hủy"
+      }
+    ],
+    "id": "TC-MOBR-017"
+  },
+  {
+    "module": "App mobile – Trả hàng",
+    "platform": "iOS, Android",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Bảo mật",
+    "scenarioType": "Negative",
+    "technique": "Đoán lỗi",
+    "automation": "Cần tự động hóa",
+    "layer": "UI",
+    "suite": "Regression",
+    "noAutoReason": "",
+    "notes": "",
+    "level": "Senior",
+    "skills": "IDOR qua deep link",
+    "catchesBugs": [],
+    "title": "Yêu cầu và đơn của khách khác - Mở bằng link - \"Không tìm thấy\", không lộ dữ liệu",
+    "req": "REQ-MOB-64, REQ-MOB-59",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Tạo đơn đã giao: POST http://localhost:4000/api/v1/test/orders/delivered, header X-Test-Key: qa-secret-key, body {\"email\":\"customer02@shopqa.test\",\"paymentMethod\":\"COD\",\"items\":[{\"sku\":\"AC-003\",\"quantity\":2}],\"deliveredDaysAgo\":1}; lưu code vào {{code}}",
+      "Đăng nhập customer02@shopqa.test / Customer@123 bằng POST http://localhost:4000/api/v1/auth/login; lưu accessToken vào {{tokenC}}",
+      "Tạo yêu cầu trả AC-003 x1, lý do DEFECTIVE, cho đơn đó bằng {{tokenC}} (POST http://localhost:4000/api/v1/orders/{{code}}/returns); lưu code vào {{rt}}",
+      "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+      "App đang đăng nhập bằng customer03@shopqa.test / Customer@123"
+    ],
+    "steps": [
+      "Mở link <LINK>returns/{{rt}} (Expo Go: exp://<IP máy tính>:8081/--/, app build riêng: shopqa://)",
+      "Mở link <LINK>return-new?order={{code}}"
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "\"Không tìm thấy yêu cầu trả hàng\""
+      },
+      {
+        "step": 2,
+        "text": "\"Không tìm thấy đơn hàng\""
+      }
+    ],
+    "id": "TC-MOBR-018"
+  },
+  {
+    "module": "App mobile – Trả hàng",
+    "platform": "iOS, Android",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Edge case",
+    "technique": "Đoán lỗi",
+    "automation": "Manual",
+    "layer": "",
+    "suite": "Regression",
+    "noAutoReason": "Cần dừng và chạy tiếp backend giữa các bước",
+    "notes": "",
+    "level": "Lead",
+    "skills": "Trạng thái không chắc chắn khi API không có Idempotency-Key",
+    "catchesBugs": [],
+    "title": "Máy chủ đã tạo yêu cầu nhưng app không nhận được phản hồi - Gửi lại - Không tạo yêu cầu trùng",
+    "req": "REQ-MOB-62",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Tạo đơn đã giao: POST http://localhost:4000/api/v1/test/orders/delivered, header X-Test-Key: qa-secret-key, body {\"email\":\"customer02@shopqa.test\",\"paymentMethod\":\"COD\",\"items\":[{\"sku\":\"AC-003\",\"quantity\":2}],\"deliveredDaysAgo\":1}; lưu code vào {{code}}",
+      "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+      "App đang đăng nhập bằng customer02@shopqa.test / Customer@123",
+      "Mở form trả hàng: tab \"Đơn hàng\", chọn đơn {{code}}, chọn \"Yêu cầu trả hàng\""
+    ],
+    "steps": [
+      "Tăng sản phẩm lên 1, chọn \"Đổi ý\"; chạy docker pause shopqa-backend; chọn \"Gửi yêu cầu\" và chờ khoảng 15 giây",
+      "Chạy docker unpause shopqa-backend, chờ 3 giây",
+      "Chọn \"Gửi yêu cầu\"",
+      "Mở tab \"Tài khoản\", chọn \"Yêu cầu trả hàng\""
+    ],
+    "expected": [
+      {
+        "step": 1,
+        "text": "\"Chưa nhận được phản hồi nên chưa biết yêu cầu đã được gửi hay chưa...\", dữ liệu trong form còn nguyên"
+      },
+      {
+        "step": 3,
+        "text": "Mở chi tiết yêu cầu đã tạo ở bước 1"
+      },
+      {
+        "step": 4,
+        "text": "Đúng 1 yêu cầu"
+      }
+    ],
+    "id": "TC-MOBR-019"
+  },
+  {
+    "module": "App mobile – Trả hàng",
+    "platform": "iOS, Android",
+    "data": "",
+    "priority": "Cao",
+    "testType": "Chức năng",
+    "scenarioType": "Edge case",
+    "technique": "Đoán lỗi",
+    "automation": "Manual",
+    "layer": "",
+    "suite": "Regression",
+    "noAutoReason": "Cần dừng backend đúng lúc đang tải ảnh",
+    "notes": "Tải ảnh qua Wi-Fi rất nhanh: chuẩn bị sẵn lệnh, hoặc giới hạn tốc độ mạng của điện thoại bằng proxy",
+    "level": "Lead",
+    "skills": "Thành công một phần",
+    "catchesBugs": [],
+    "title": "Máy chủ dừng giữa lúc tải ảnh - Gửi yêu cầu kèm 5 ảnh - Yêu cầu được giữ và thêm lại được ảnh",
+    "req": "REQ-MOB-62, REQ-MOB-64",
+    "preconditions": [
+      "Dữ liệu mẫu ở trạng thái ban đầu: chạy POST http://localhost:4000/api/v1/test/reset (header X-Test-Key: qa-secret-key) ngay trước khi chạy case",
+      "Tạo đơn đã giao: POST http://localhost:4000/api/v1/test/orders/delivered, header X-Test-Key: qa-secret-key, body {\"email\":\"customer02@shopqa.test\",\"paymentMethod\":\"COD\",\"items\":[{\"sku\":\"AC-003\",\"quantity\":2}],\"deliveredDaysAgo\":1}; lưu code vào {{code}}",
+      "Mở app ShopQA trên điện thoại hoặc máy ảo theo mục \"App mobile\" trong README; Trang chủ hiện \"Đã kết nối\"",
+      "App đang đăng nhập bằng customer02@shopqa.test / Customer@123",
+      "Trong thư viện ảnh của điện thoại có ít nhất 6 ảnh",
+      "Mở form trả hàng: tab \"Đơn hàng\", chọn đơn {{code}}, chọn \"Yêu cầu trả hàng\""
+    ],
+    "steps": [
+      "Tăng sản phẩm lên 1, chọn \"Sản phẩm lỗi\", chọn 5 ảnh",
+      "Chọn \"Gửi yêu cầu\"; ngay khi nút hiện \"Đang tải ảnh 1/5...\" hoặc 2/5 thì chạy docker kill shopqa-backend",
+      "Chạy docker start shopqa-backend, chờ 10 giây; nếu app hiện \"Thử lại\" thì chọn",
+      "Thêm lại các ảnh còn thiếu"
+    ],
+    "expected": [
+      {
+        "step": 3,
+        "text": "Chi tiết yêu cầu có \"Yêu cầu đã được gửi nhưng N ảnh chưa tải lên được. Hãy thêm lại ảnh ở bên dưới.\"; số ảnh đã có cộng N bằng 5"
+      },
+      {
+        "step": 4,
+        "text": "\"5/5 ảnh\", thông báo mất"
+      }
+    ],
+    "id": "TC-MOBR-020"
+  }
+]

@@ -13,6 +13,47 @@ export function ReturnStatusBadge({ status }) {
   );
 }
 
+/** Ảnh khách gửi từ app mobile (REQ-RET-16). Ảnh riêng tư nên phải tải kèm token rồi mới hiện được */
+export function ReturnPhotos({ photos }) {
+  if (!photos.length) return null;
+  return (
+    <div className="return-photos" data-testid="return-photos">
+      {photos.map((p, i) => (
+        <ReturnPhoto key={p.id} photo={p} label={`Ảnh ${i + 1}`} />
+      ))}
+    </div>
+  );
+}
+
+function ReturnPhoto({ photo, label }) {
+  const [src, setSrc] = useState('');
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    let url = '';
+    let cancelled = false;
+    api(photo.url.replace('/api/v1', ''), { raw: true })
+      .then(async (res) => {
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const blob = await res.blob();
+        if (cancelled) return;
+        url = URL.createObjectURL(blob);
+        setSrc(url);
+      })
+      .catch(() => !cancelled && setFailed(true));
+    return () => {
+      cancelled = true;
+      if (url) URL.revokeObjectURL(url);
+    };
+  }, [photo.url]);
+  if (failed) return <span className="muted" data-testid="return-photo-error">Không tải được ảnh</span>;
+  if (!src) return null;
+  return (
+    <a href={src} target="_blank" rel="noreferrer" title="Mở ảnh đầy đủ">
+      <img src={src} alt={label} data-testid="return-photo" />
+    </a>
+  );
+}
+
 // ---------------- Biểu mẫu yêu cầu trả hàng (REQ-RET-02..05) ----------------
 export function ReturnRequestModal({ order, onClose, onCreated }) {
   const { toast } = useApp();
@@ -367,6 +408,7 @@ export function ReturnDetailPage() {
               <b>Mô tả:</b> {r.note}
             </div>
           )}
+          <ReturnPhotos photos={r.photos} />
           <div className="summary">
             <div className="row">
               <span>Tiền hàng trả lại</span>

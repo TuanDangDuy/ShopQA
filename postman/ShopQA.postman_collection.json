@@ -18527,7 +18527,7 @@
 		{
 			"id": "37a14ce8-69c4-4be8-a8b8-1353f6c32bf7",
 			"name": "13 Returns",
-			"description": "**Trả hàng, hoàn tiền một phần, hoàn kho (REQ-RET-01..15).** Dùng customer02 (khách), customer03 (IDOR), staff và admin.\n\nBài học: **state machine** (REQUESTED → APPROVED → REFUNDING → REFUNDED, nhánh REFUND_FAILED và thử lại), **đối soát tiền** (giảm giá phân bổ theo tỷ lệ, phần dư dồn cho lần trả cuối, phí ship chỉ hoàn khi trả cả đơn vì lỗi shop, tổng hoàn = số đã trả), **webhook hoàn tiền bất đồng bộ** (chờ rồi kiểm tra), thẻ 4000 0000 0000 0259 (hoàn bị từ chối), hạn 7 ngày, race condition, hoàn mã giảm giá.\n\nChạy cả folder theo thứ tự (Runner/Newman). Nếu gặp `COUPON_USER_LIMIT`, gọi `POST /test/reset` rồi chạy lại.",
+			"description": "**Trả hàng, hoàn tiền một phần, hoàn kho (REQ-RET-01..16).** Dùng customer02 (khách), customer03 (IDOR), staff và admin.\n\nBài học: **state machine** (REQUESTED → APPROVED → REFUNDING → REFUNDED, nhánh REFUND_FAILED và thử lại), **đối soát tiền** (giảm giá phân bổ theo tỷ lệ, phần dư dồn cho lần trả cuối, phí ship chỉ hoàn khi trả cả đơn vì lỗi shop, tổng hoàn = số đã trả), **webhook hoàn tiền bất đồng bộ** (chờ rồi kiểm tra), thẻ 4000 0000 0000 0259 (hoàn bị từ chối), hạn 7 ngày, race condition, hoàn mã giảm giá.\n\nChạy cả folder theo thứ tự (Runner/Newman). Nếu gặp `COUPON_USER_LIMIT`, gọi `POST /test/reset` rồi chạy lại.",
 			"item": [
 				{
 					"id": "36c4c6d0-e2b8-4623-92e6-06ae94efa82d",
@@ -20170,6 +20170,792 @@
 								],
 								"url": "{{baseUrl}}/orders/{{k_code}}",
 								"description": "Pre-request bắn hai yêu cầu cùng lúc bằng `pm.sendRequest`. Khi bật lỗi cố ý về race, cả hai trả 201."
+							}
+						}
+					]
+				},
+				{
+					"id": "da27e2a3-f235-40d8-8060-add818d0fad2",
+					"name": "Ảnh kèm yêu cầu trả hàng",
+					"description": "Tải ảnh bằng multipart/form-data, field `photo`. Ảnh là dữ liệu riêng của khách: chỉ chủ yêu cầu, staff và admin xem được.\n\nNewman đọc file theo đường dẫn tương đối với thư mục chạy lệnh (gốc project). Trong Postman app: chọn lại file ở tab Body nếu báo thiếu.",
+					"item": [
+						{
+							"id": "d20cdf52-42ec-4292-a732-2cbd5420e120",
+							"name": "Tạo đơn đã giao để trả hàng (AC-003 x2)",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 201', function () { pm.response.to.have.status(201); });",
+											"var o = pm.response.json();",
+											"pm.collectionVariables.set('p_code', o.code);",
+											"pm.collectionVariables.set('p_AC003', o.items[0].id);"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "noauth"
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "X-Prefetch-Token",
+										"value": "{{token_customer02}} {{token_customer03}} {{token_staff}} {{token_admin}}",
+										"disabled": true
+									},
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": "{{baseUrl}}/test/orders/delivered",
+								"description": "",
+								"body": {
+									"mode": "raw",
+									"raw": "{\"email\":\"customer02@shopqa.test\",\"paymentMethod\":\"COD\",\"items\":[{\"sku\":\"AC-003\",\"quantity\":2}],\"deliveredDaysAgo\":1}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"id": "60fc6182-dfc1-46af-adb2-476aab5a4389",
+							"name": "Tạo yêu cầu trả hàng → photos rỗng",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 201', function () { pm.response.to.have.status(201); });",
+											"var r = pm.response.json();",
+											"pm.collectionVariables.set('p_rt', r.code);",
+											"pm.test('photos là mảng rỗng', function () { pm.expect(r.photos).to.eql([]); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_customer02}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "X-Prefetch-Token",
+										"value": "{{token_customer02}} {{token_customer03}} {{token_staff}} {{token_admin}}",
+										"disabled": true
+									},
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": "{{baseUrl}}/orders/{{p_code}}/returns",
+								"description": "REQ-RET-16",
+								"body": {
+									"mode": "raw",
+									"raw": "{\"reason\":\"DEFECTIVE\",\"items\":[{\"orderItemId\":{{p_AC003}},\"quantity\":1}]}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"id": "eb09b1d7-cc0a-47fc-bc59-f6f72fc25cc0",
+							"name": "Thêm ảnh PNG → 201",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 201', function () { pm.response.to.have.status(201); });",
+											"var photos = pm.response.json().photos;",
+											"pm.test('Có 1 ảnh', function () { pm.expect(photos).to.have.lengthOf(1); });",
+											"pm.collectionVariables.set('p_photo', photos[0].id);"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_customer02}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "X-Prefetch-Token",
+										"value": "{{token_customer02}} {{token_customer03}} {{token_staff}} {{token_admin}}",
+										"disabled": true
+									}
+								],
+								"url": "{{baseUrl}}/returns/{{p_rt}}/photos",
+								"description": "REQ-RET-16",
+								"body": {
+									"mode": "formdata",
+									"formdata": [
+										{
+											"key": "photo",
+											"type": "file",
+											"src": "postman/data/sample.png"
+										}
+									]
+								}
+							}
+						},
+						{
+							"id": "c335485f-0e39-4e1b-93b9-5896e372b6d4",
+							"name": "Khách xem ảnh của mình → 200, không lưu cache",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 200', function () { pm.response.to.have.status(200); });",
+											"pm.test('Là ảnh PNG, không lưu cache', function () {",
+											"  pm.expect(pm.response.headers.get('Content-Type')).to.include('image/png');",
+											"  pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store');",
+											"});"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_customer02}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "GET",
+								"header": [
+									{
+										"key": "X-Prefetch-Token",
+										"value": "{{token_customer02}} {{token_customer03}} {{token_staff}} {{token_admin}}",
+										"disabled": true
+									}
+								],
+								"url": "{{baseUrl}}/returns/{{p_rt}}/photos/{{p_photo}}",
+								"description": "REQ-RET-16"
+							}
+						},
+						{
+							"id": "b23c261d-02c6-49b3-af6f-e80f6e10032e",
+							"name": "staff xem ảnh → 200",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 200', function () { pm.response.to.have.status(200); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_staff}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "GET",
+								"header": [
+									{
+										"key": "X-Prefetch-Token",
+										"value": "{{token_customer02}} {{token_customer03}} {{token_staff}} {{token_admin}}",
+										"disabled": true
+									}
+								],
+								"url": "{{baseUrl}}/returns/{{p_rt}}/photos/{{p_photo}}",
+								"description": "REQ-RET-16"
+							}
+						},
+						{
+							"id": "b1137412-8141-476c-9082-3c38dce780da",
+							"name": "IDOR: customer03 xem ảnh của customer02 → 404",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 404', function () { pm.response.to.have.status(404); });",
+											"pm.test('error.code = NOT_FOUND', function () { pm.expect(pm.response.json().error.code).to.eql('NOT_FOUND'); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_customer03}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "GET",
+								"header": [
+									{
+										"key": "X-Prefetch-Token",
+										"value": "{{token_customer02}} {{token_customer03}} {{token_staff}} {{token_admin}}",
+										"disabled": true
+									}
+								],
+								"url": "{{baseUrl}}/returns/{{p_rt}}/photos/{{p_photo}}",
+								"description": "REQ-RET-16"
+							}
+						},
+						{
+							"id": "e7529175-e3cc-4032-badf-99daee09a13c",
+							"name": "Xem ảnh khi chưa đăng nhập → 401",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 401', function () { pm.response.to.have.status(401); });",
+											"pm.test('error.code = UNAUTHORIZED', function () { pm.expect(pm.response.json().error.code).to.eql('UNAUTHORIZED'); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "noauth"
+								},
+								"method": "GET",
+								"header": [
+									{
+										"key": "X-Prefetch-Token",
+										"value": "{{token_customer02}} {{token_customer03}} {{token_staff}} {{token_admin}}",
+										"disabled": true
+									}
+								],
+								"url": "{{baseUrl}}/returns/{{p_rt}}/photos/{{p_photo}}",
+								"description": "REQ-RET-16"
+							}
+						},
+						{
+							"id": "46502d0a-9775-4a39-b1b6-f24212f37251",
+							"name": "IDOR: customer03 thêm ảnh vào yêu cầu của customer02 → 404",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 404', function () { pm.response.to.have.status(404); });",
+											"pm.test('error.code = NOT_FOUND', function () { pm.expect(pm.response.json().error.code).to.eql('NOT_FOUND'); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_customer03}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "X-Prefetch-Token",
+										"value": "{{token_customer02}} {{token_customer03}} {{token_staff}} {{token_admin}}",
+										"disabled": true
+									}
+								],
+								"url": "{{baseUrl}}/returns/{{p_rt}}/photos",
+								"description": "REQ-RET-16",
+								"body": {
+									"mode": "formdata",
+									"formdata": [
+										{
+											"key": "photo",
+											"type": "file",
+											"src": "postman/data/sample.png"
+										}
+									]
+								}
+							}
+						},
+						{
+							"id": "c699d8c6-60db-478a-9bcd-2b8e9d1c2f17",
+							"name": "File giả ảnh → 400 INVALID_FILE",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 400', function () { pm.response.to.have.status(400); });",
+											"pm.test('error.code = INVALID_FILE', function () { pm.expect(pm.response.json().error.code).to.eql('INVALID_FILE'); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_customer02}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "X-Prefetch-Token",
+										"value": "{{token_customer02}} {{token_customer03}} {{token_staff}} {{token_admin}}",
+										"disabled": true
+									}
+								],
+								"url": "{{baseUrl}}/returns/{{p_rt}}/photos",
+								"description": "REQ-RET-16",
+								"body": {
+									"mode": "formdata",
+									"formdata": [
+										{
+											"key": "photo",
+											"type": "file",
+											"src": "postman/data/fake-image.png"
+										}
+									]
+								}
+							}
+						},
+						{
+							"id": "9c326f27-87d3-4656-a073-530e04fab6a1",
+							"name": "Sai tên field → 400 INVALID_FILE",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 400', function () { pm.response.to.have.status(400); });",
+											"pm.test('error.code = INVALID_FILE', function () { pm.expect(pm.response.json().error.code).to.eql('INVALID_FILE'); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_customer02}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "X-Prefetch-Token",
+										"value": "{{token_customer02}} {{token_customer03}} {{token_staff}} {{token_admin}}",
+										"disabled": true
+									}
+								],
+								"url": "{{baseUrl}}/returns/{{p_rt}}/photos",
+								"description": "REQ-RET-16",
+								"body": {
+									"mode": "formdata",
+									"formdata": [
+										{
+											"key": "image",
+											"type": "file",
+											"src": "postman/data/sample.png"
+										}
+									]
+								}
+							}
+						},
+						{
+							"id": "aa75b023-4c2a-463d-b1aa-f79627198240",
+							"name": "Thêm ảnh thứ 2 → 201",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 201', function () { pm.response.to.have.status(201); });",
+											"pm.test('Có 2 ảnh', function () { pm.expect(pm.response.json().photos).to.have.lengthOf(2); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_customer02}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "X-Prefetch-Token",
+										"value": "{{token_customer02}} {{token_customer03}} {{token_staff}} {{token_admin}}",
+										"disabled": true
+									}
+								],
+								"url": "{{baseUrl}}/returns/{{p_rt}}/photos",
+								"description": "REQ-RET-16",
+								"body": {
+									"mode": "formdata",
+									"formdata": [
+										{
+											"key": "photo",
+											"type": "file",
+											"src": "postman/data/sample.png"
+										}
+									]
+								}
+							}
+						},
+						{
+							"id": "70e506bc-28d5-4eda-8a3c-554ba88bfc2b",
+							"name": "Thêm ảnh thứ 3 → 201",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 201', function () { pm.response.to.have.status(201); });",
+											"pm.test('Có 3 ảnh', function () { pm.expect(pm.response.json().photos).to.have.lengthOf(3); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_customer02}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "X-Prefetch-Token",
+										"value": "{{token_customer02}} {{token_customer03}} {{token_staff}} {{token_admin}}",
+										"disabled": true
+									}
+								],
+								"url": "{{baseUrl}}/returns/{{p_rt}}/photos",
+								"description": "REQ-RET-16",
+								"body": {
+									"mode": "formdata",
+									"formdata": [
+										{
+											"key": "photo",
+											"type": "file",
+											"src": "postman/data/sample.png"
+										}
+									]
+								}
+							}
+						},
+						{
+							"id": "fbc580a5-bd73-4cda-b78a-91eeaa58e927",
+							"name": "Thêm ảnh thứ 4 → 201",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 201', function () { pm.response.to.have.status(201); });",
+											"pm.test('Có 4 ảnh', function () { pm.expect(pm.response.json().photos).to.have.lengthOf(4); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_customer02}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "X-Prefetch-Token",
+										"value": "{{token_customer02}} {{token_customer03}} {{token_staff}} {{token_admin}}",
+										"disabled": true
+									}
+								],
+								"url": "{{baseUrl}}/returns/{{p_rt}}/photos",
+								"description": "REQ-RET-16",
+								"body": {
+									"mode": "formdata",
+									"formdata": [
+										{
+											"key": "photo",
+											"type": "file",
+											"src": "postman/data/sample.png"
+										}
+									]
+								}
+							}
+						},
+						{
+							"id": "b11be5b5-1f89-487f-a11f-a3615d5e548b",
+							"name": "Thêm ảnh thứ 5 → 201",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 201', function () { pm.response.to.have.status(201); });",
+											"pm.test('Có 5 ảnh', function () { pm.expect(pm.response.json().photos).to.have.lengthOf(5); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_customer02}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "X-Prefetch-Token",
+										"value": "{{token_customer02}} {{token_customer03}} {{token_staff}} {{token_admin}}",
+										"disabled": true
+									}
+								],
+								"url": "{{baseUrl}}/returns/{{p_rt}}/photos",
+								"description": "REQ-RET-16",
+								"body": {
+									"mode": "formdata",
+									"formdata": [
+										{
+											"key": "photo",
+											"type": "file",
+											"src": "postman/data/sample.png"
+										}
+									]
+								}
+							}
+						},
+						{
+							"id": "2d7943e3-56a7-4919-824e-1a805d2ad543",
+							"name": "Thêm ảnh thứ 6 → 422 RETURN_PHOTO_LIMIT",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 422', function () { pm.response.to.have.status(422); });",
+											"pm.test('error.code = RETURN_PHOTO_LIMIT', function () { pm.expect(pm.response.json().error.code).to.eql('RETURN_PHOTO_LIMIT'); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_customer02}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "X-Prefetch-Token",
+										"value": "{{token_customer02}} {{token_customer03}} {{token_staff}} {{token_admin}}",
+										"disabled": true
+									}
+								],
+								"url": "{{baseUrl}}/returns/{{p_rt}}/photos",
+								"description": "REQ-RET-16",
+								"body": {
+									"mode": "formdata",
+									"formdata": [
+										{
+											"key": "photo",
+											"type": "file",
+											"src": "postman/data/sample.png"
+										}
+									]
+								}
+							}
+						},
+						{
+							"id": "0caa7ca2-4043-4218-8799-f45ab46863a3",
+							"name": "staff duyệt yêu cầu có ảnh",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 200', function () { pm.response.to.have.status(200); });",
+											"pm.test('Còn đủ 5 ảnh', function () { pm.expect(pm.response.json().photos).to.have.lengthOf(5); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_staff}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "X-Prefetch-Token",
+										"value": "{{token_customer02}} {{token_customer03}} {{token_staff}} {{token_admin}}",
+										"disabled": true
+									},
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": "{{baseUrl}}/admin/returns/{{p_rt}}/approve",
+								"description": "REQ-RET-16",
+								"body": {
+									"mode": "raw",
+									"raw": "{}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"id": "7f6fcc77-af67-47ee-a1c7-25c96df27fcf",
+							"name": "Thêm ảnh sau khi đã duyệt → 409",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status code là 409', function () { pm.response.to.have.status(409); });",
+											"pm.test('error.code = INVALID_RETURN_TRANSITION', function () { pm.expect(pm.response.json().error.code).to.eql('INVALID_RETURN_TRANSITION'); });"
+										]
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{token_customer02}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "X-Prefetch-Token",
+										"value": "{{token_customer02}} {{token_customer03}} {{token_staff}} {{token_admin}}",
+										"disabled": true
+									}
+								],
+								"url": "{{baseUrl}}/returns/{{p_rt}}/photos",
+								"description": "REQ-RET-16",
+								"body": {
+									"mode": "formdata",
+									"formdata": [
+										{
+											"key": "photo",
+											"type": "file",
+											"src": "postman/data/sample.png"
+										}
+									]
+								}
 							}
 						}
 					]
